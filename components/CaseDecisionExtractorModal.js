@@ -40,6 +40,18 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
     opposing_party: ''
   });
 
+  // Polo representado (autor vs reu)
+  const [representedRole, setRepresentedRole] = useState('autor');
+
+  // Dados do cliente para cadastro na aba Clientes (conversations)
+  const [clientDetails, setClientDetails] = useState({
+    name: '',
+    birth_date: '',
+    phone: '',
+    document_number: '',
+    person_type: 'fisica'
+  });
+
   // Valores editáveis de condenação e honorários
   const [editableCondenacao, setEditableCondenacao] = useState('');
   const [editableHonorariosPercentual, setEditableHonorariosPercentual] = useState(20);
@@ -64,6 +76,39 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
     });
   };
 
+  const formatDatePtBr = (dateStr) => {
+    if (!dateStr || typeof dateStr !== 'string') return null;
+    const trimmed = dateStr.trim();
+    if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(trimmed)) {
+      const parts = trimmed.split('/');
+      const d = parts[0].padStart(2, '0');
+      const m = parts[1].padStart(2, '0');
+      const y = parts[2].length === 2 ? `20${parts[2]}` : parts[2];
+      return `${d}/${m}/${y}`;
+    }
+    if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+      const [year, month, day] = trimmed.split('T')[0].split('-');
+      return `${day}/${month}/${year}`;
+    }
+    return null;
+  };
+
+  const toIsoDate = (dateStr) => {
+    if (!dateStr || typeof dateStr !== 'string') return null;
+    const trimmed = dateStr.trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+      return trimmed.slice(0, 10);
+    }
+    if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(trimmed)) {
+      const parts = trimmed.split('/');
+      const d = parts[0].padStart(2, '0');
+      const m = parts[1].padStart(2, '0');
+      const y = parts[2].length === 2 ? `20${parts[2]}` : parts[2];
+      return `${y}-${m}-${d}`;
+    }
+    return null;
+  };
+
   const handleAnalyze = async (e) => {
     e.preventDefault();
     if (!text.trim() || analyzing) return;
@@ -73,9 +118,69 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
     setAnalysis(null);
 
     try {
-      const caseContext = targetCase
-        ? `Título: ${targetCase.title || ''}, Processo: ${targetCase.process_number || ''}, Tribunal: ${targetCase.court || ''}, Fase atual: ${targetCase.procedural_step || ''}`
-        : '';
+      // 1. Identificação prévia do caso antes da chamada à IA para enriquecer o contexto
+      let effectiveCase = (caseItem && caseItem.id ? caseItem : null) || (targetCase && targetCase.id ? targetCase : null);
+
+      if (!effectiveCase) {
+        const cnjMatch = text.match(/\b\d{7}[-.]?\d{2}[-.]?\d{4}[-.]?\d[-.]?\d{2}[-.]?\d{4}\b/) || text.match(/\b\d{20}\b/);
+        if (cnjMatch) {
+          const matchDigits = cleanDigits(cnjMatch[0]);
+          if (matchDigits && allCases && allCases.length > 0) {
+            effectiveCase = allCases.find((c) => cleanDigits(c.process_number) === matchDigits) || null;
+          }
+          if (!effectiveCase && matchDigits) {
+            try {
+              const rawCnj = cnjMatch[0].trim();
+              const { data: dbMatch } = await supabase
+                .from('cases')
+                .select('*')
+                .or(`process_number.ilike.%${rawCnj}%,process_number.ilike.%${matchDigits}%`)
+                .limit(1);
+              if (dbMatch && dbMatch[0]) {
+                effectiveCase = dbMatch[0];
+              }
+            } catch (errDb) {
+              console.warn('[AI-EXTRACT] Busca pre-analise erro:', errDb);
+            }
+          }
+        }
+      }
+
+      let linkedClient = null;
+      if (effectiveCase && effectiveCase.conversation_id) {
+        try {
+          const { data: conv } = await supabase
+            .from('conversations')
+            .select('id, client_name, client_phone, birth_or_foundation_date, document_number, person_type')
+            .eq('id', effectiveCase.conversation_id)
+            .single();
+          if (conv) linkedClient = conv;
+        } catch (errConv) {
+          console.warn('[AI-EXTRACT] Erro ao buscar cliente vinculado:', errConv);
+        }
+      }
+
+      let caseContext = '';
+      if (effectiveCase) {
+        const isDefendingReu = effectiveCase.client_role === 'reu' || (effectiveCase.title && /executad/i.test(effectiveCase.title));
+        const roleCode = isDefendingReu ? 'reu' : 'autor';
+        const representedLabel = isDefendingReu ? 'RÉU / EXECUTADO (Defesa)' : 'AUTOR / EXEQUENTE';
+        const clientName = linkedClient?.client_name || (effectiveCase.title ? effectiveCase.title.replace(/^.*?[—–-]\s*/, '').trim() : '');
+
+        caseContext = [
+          `PROCESSO JÁ CADASTRADO NO SISTEMA DO ESCRITÓRIO:`,
+          `- Título do Caso: ${effectiveCase.title || ''}`,
+          `- Número do Processo (CNJ): ${effectiveCase.process_number || ''}`,
+          `- Tribunal: ${effectiveCase.court || ''}`,
+          `- Fase Atual: ${effectiveCase.procedural_step || effectiveCase.status || ''}`,
+          `- Polo Representado pelo Escritório: ${representedLabel} ('${roleCode}')`,
+          clientName ? `- Nome do Cliente do Escritório: ${clientName}` : '',
+          `REGRA MANDATÓRIA: O escritório patrocina a parte ${representedLabel}.`,
+          `- O campo 'polo_representado_sugerido' DEVE SER OBRIGATORIAMENTE '${roleCode}'.`,
+          clientName ? `- O campo 'cliente_provavel' DEVE SER '${clientName}'.` : '',
+          `- O 'resumo' da decisão e as 'tarefas_sugeridas' DEVEM ser redigidos ESTRITAMENTE sob a ótica da ${isDefendingReu ? 'DEFESA da parte executada/ré' : 'parte autora/exequente'}!`
+        ].filter(Boolean).join('\n');
+      }
 
       const res = await apiJson('/api/cases/ai-extract-decision', {
         method: 'POST',
@@ -86,58 +191,64 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         const ana = res.analysis;
         setAnalysis(ana);
 
-        // Se já foi aberto a partir de um caso específico (da linha da tabela)
-        if (caseItem && caseItem.id) {
-          setTargetCase(caseItem);
-          setIsNewCase(false);
-        } else {
-          // Extração geral (botão superior do painel de Casos)
+        // Se ainda não tinha encontrado effectiveCase antes do envio, busca agora com o CNJ extraído pela IA
+        if (!effectiveCase) {
           const extractedCnj = ana.dados_processo?.numero_processo || '';
           const extractedDigits = cleanDigits(extractedCnj);
 
-          let found = null;
           if (extractedDigits && allCases && allCases.length > 0) {
-            found = allCases.find((c) => cleanDigits(c.process_number) === extractedDigits);
+            effectiveCase = allCases.find((c) => cleanDigits(c.process_number) === extractedDigits) || null;
           }
 
-          if (!found && extractedDigits) {
+          if (!effectiveCase && extractedDigits) {
             try {
               const { data: dbCases } = await supabase
                 .from('cases')
                 .select('*')
-                .ilike('process_number', `%${extractedCnj.trim()}%`)
+                .or(`process_number.ilike.%${extractedCnj.trim()}%,process_number.ilike.%${extractedDigits}%`)
                 .limit(1);
               if (dbCases && dbCases[0]) {
-                found = dbCases[0];
+                effectiveCase = dbCases[0];
               }
             } catch (err) {
               console.warn('[AI-EXTRACT] Erro ao buscar processo no banco:', err);
             }
           }
 
-          if (found) {
-            setTargetCase(found);
-            setIsNewCase(false);
-          } else {
-            // Processo NÃO encontrado -> Configura modo de NOVO CASO
-            setTargetCase(null);
-            setIsNewCase(true);
-            const dp = ana.dados_processo || {};
-            const suggestedTitle = dp.titulo_sugerido || (dp.cliente_provavel ? `Cumprimento de Sentença — ${dp.cliente_provavel}` : (dp.autor ? `${dp.autor} v. ${dp.reu || 'Réu'}` : 'Novo Processo Judicial'));
-            setNewCaseData({
-              title: suggestedTitle,
-              process_number: dp.numero_processo || '',
-              court: dp.tribunal || 'TJ',
-              judicial_district: dp.comarca || '',
-              court_division: dp.vara || dp.orgao_julgador || '',
-              agency: dp.orgao_julgador || dp.vara || '',
-              legal_area: dp.area_juridica || 'civel',
-              case_type: dp.tipo_caso || dp.classe || '',
-              status: ana.fase_sugerida === 'execucao' ? 'em_execucao' : (ana.fase_sugerida === 'recurso' ? 'em_recurso' : 'em_andamento'),
-              client_name: dp.cliente_provavel || dp.autor || '',
-              opposing_party: dp.reu || ''
-            });
+          if (effectiveCase && effectiveCase.conversation_id && !linkedClient) {
+            try {
+              const { data: conv } = await supabase
+                .from('conversations')
+                .select('id, client_name, client_phone, birth_or_foundation_date, document_number, person_type')
+                .eq('id', effectiveCase.conversation_id)
+                .single();
+              if (conv) linkedClient = conv;
+            } catch {}
           }
+        }
+
+        if (effectiveCase) {
+          setTargetCase(effectiveCase);
+          setIsNewCase(false);
+        } else {
+          // Processo NÃO encontrado -> Configura modo de NOVO CASO
+          setTargetCase(null);
+          setIsNewCase(true);
+          const dp = ana.dados_processo || {};
+          const suggestedTitle = dp.titulo_sugerido || (dp.cliente_provavel ? `Cumprimento de Sentença — ${dp.cliente_provavel}` : (dp.autor ? `${dp.autor} v. ${dp.reu || 'Réu'}` : 'Novo Processo Judicial'));
+          setNewCaseData({
+            title: suggestedTitle,
+            process_number: dp.numero_processo || '',
+            court: dp.tribunal || 'TJ',
+            judicial_district: dp.comarca || '',
+            court_division: dp.vara || dp.orgao_julgador || '',
+            agency: dp.orgao_julgador || dp.vara || '',
+            legal_area: dp.area_juridica || 'civel',
+            case_type: dp.tipo_caso || dp.classe || '',
+            status: ana.fase_sugerida === 'execucao' ? 'em_execucao' : (ana.fase_sugerida === 'recurso' ? 'em_recurso' : 'em_andamento'),
+            client_name: dp.cliente_provavel || dp.autor || '',
+            opposing_party: dp.reu || ''
+          });
         }
 
         if (ana.valores?.valor_condenacao) {
@@ -152,6 +263,32 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           setApplyFees(true);
         }
 
+        const dpAll = ana.dados_processo || {};
+
+        // DETERMINAÇÃO DEFINITIVA DO POLO:
+        // Se o caso já existe no sistema, o client_role dele tem prioridade máxima!
+        let initialRole = 'autor';
+        if (effectiveCase && effectiveCase.client_role) {
+          initialRole = effectiveCase.client_role;
+        } else if (dpAll.polo_representado_sugerido) {
+          initialRole = dpAll.polo_representado_sugerido;
+        } else if (dpAll.cliente_provavel && dpAll.reu && dpAll.cliente_provavel.toLowerCase().includes(dpAll.reu.toLowerCase())) {
+          initialRole = 'reu';
+        }
+        setRepresentedRole(initialRole);
+
+        const initialParty = initialRole === 'autor' ? dpAll.autor_dados : dpAll.reu_dados;
+        const initialPartyName = initialRole === 'autor' ? (dpAll.autor_dados?.nome || dpAll.autor || '') : (dpAll.reu_dados?.nome || dpAll.reu || '');
+        const clientNameFinal = linkedClient?.client_name || initialParty?.nome || dpAll.cliente_provavel || initialPartyName || '';
+
+        setClientDetails({
+          name: clientNameFinal,
+          birth_date: linkedClient?.birth_or_foundation_date || initialParty?.data_nascimento || '',
+          phone: (linkedClient?.client_phone && !linkedClient.client_phone.startsWith('sem-tel')) ? linkedClient.client_phone : (initialParty?.telefone || ''),
+          document_number: linkedClient?.document_number || initialParty?.cpf_cnpj || '',
+          person_type: linkedClient?.person_type || ((initialParty?.cpf_cnpj && String(initialParty.cpf_cnpj).replace(/\D/g, '').length === 14) ? 'juridica' : 'fisica')
+        });
+
         const initialTasks = {};
         (ana.tarefas_sugeridas || []).forEach((t, i) => {
           initialTasks[i] = true;
@@ -165,6 +302,34 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
     } finally {
       setAnalyzing(false);
     }
+  };
+
+  const handleSwitchRepresentedRole = (newRole) => {
+    setRepresentedRole(newRole);
+    const dp = analysis?.dados_processo || {};
+    const party = newRole === 'autor' ? dp.autor_dados : dp.reu_dados;
+    const partyName = newRole === 'autor' ? (dp.autor_dados?.nome || dp.autor || '') : (dp.reu_dados?.nome || dp.reu || '');
+    const opposing = newRole === 'autor' ? (dp.reu_dados?.nome || dp.reu || '') : (dp.autor_dados?.nome || dp.autor || '');
+
+    const selectedName = party?.nome || partyName || clientDetails.name;
+    setClientDetails((prev) => ({
+      name: selectedName,
+      birth_date: party?.data_nascimento || '',
+      phone: party?.telefone || prev.phone,
+      document_number: party?.cpf_cnpj || prev.document_number,
+      person_type: (party?.cpf_cnpj && String(party.cpf_cnpj).replace(/\D/g, '').length === 14) ? 'juridica' : 'fisica'
+    }));
+
+    setNewCaseData((prev) => {
+      const defaultPhaseName = analysis?.dados_processo?.classe || analysis?.dados_processo?.tipo_caso || 'Processo';
+      const suggestedPhase = analysis?.fase_sugerida === 'execucao' ? 'Cumprimento de Sentença' : (analysis?.tipo_ato && !/peti[cç][aã]o/i.test(analysis.tipo_ato) ? analysis.tipo_ato : defaultPhaseName);
+      return {
+        ...prev,
+        client_name: selectedName,
+        opposing_party: opposing,
+        title: selectedName ? `${suggestedPhase} — ${selectedName}` : prev.title
+      };
+    });
   };
 
   const handleApply = async () => {
@@ -195,6 +360,111 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         }
       }
 
+      // 1. Sincronização / Cadastro com a Aba Clientes (tabela conversations)
+      let conversationId = targetCase?.conversation_id || null;
+      const clientNameTrimmed = (clientDetails.name || '').trim();
+
+      if (clientNameTrimmed) {
+        let cleanPhone = clientDetails.phone ? clientDetails.phone.replace(/\D/g, '') : '';
+        if (cleanPhone.startsWith('55') && (cleanPhone.length === 12 || cleanPhone.length === 13)) {
+          cleanPhone = cleanPhone.slice(2);
+        }
+        if (cleanPhone.length === 10 && ['6', '7', '8', '9'].includes(cleanPhone[2])) {
+          cleanPhone = cleanPhone.slice(0, 2) + '9' + cleanPhone.slice(2);
+        }
+        const canonicalPhone = cleanPhone.length >= 10 ? (cleanPhone.length === 11 ? `55${cleanPhone}` : cleanPhone) : null;
+        const cleanDoc = clientDetails.document_number ? clientDetails.document_number.replace(/\D/g, '') : null;
+        const tenantOfficeId = office?.id || '00000000-0000-0000-0000-000000000001';
+
+        let existingClient = null;
+        try {
+          if (cleanDoc) {
+            const { data: byDoc } = await supabase
+              .from('conversations')
+              .select('id, client_name, client_phone, birth_or_foundation_date, document_number')
+              .eq('office_id', tenantOfficeId)
+              .eq('document_number', cleanDoc)
+              .limit(1);
+            if (byDoc && byDoc[0]) existingClient = byDoc[0];
+          }
+          if (!existingClient && canonicalPhone) {
+            const { data: byPhone } = await supabase
+              .from('conversations')
+              .select('id, client_name, client_phone, birth_or_foundation_date, document_number')
+              .eq('office_id', tenantOfficeId)
+              .eq('client_phone', canonicalPhone)
+              .limit(1);
+            if (byPhone && byPhone[0]) existingClient = byPhone[0];
+          }
+          if (!existingClient) {
+            const { data: byName } = await supabase
+              .from('conversations')
+              .select('id, client_name, client_phone, birth_or_foundation_date, document_number')
+              .eq('office_id', tenantOfficeId)
+              .ilike('client_name', clientNameTrimmed)
+              .limit(1);
+            if (byName && byName[0]) existingClient = byName[0];
+          }
+        } catch (errCheck) {
+          console.warn('[AI-EXTRACT] Erro ao buscar cliente existente:', errCheck);
+        }
+
+        if (existingClient) {
+          conversationId = existingClient.id;
+          const updates = {};
+          if (!existingClient.birth_or_foundation_date && clientDetails.birth_date) {
+            updates.birth_or_foundation_date = clientDetails.birth_date;
+          }
+          if ((!existingClient.client_phone || existingClient.client_phone.startsWith('sem-tel')) && canonicalPhone) {
+            updates.client_phone = canonicalPhone;
+          }
+          if (!existingClient.document_number && cleanDoc) {
+            updates.document_number = cleanDoc;
+          }
+          if (Object.keys(updates).length > 0) {
+            try {
+              await supabase.from('conversations').update(updates).eq('id', existingClient.id);
+            } catch (e) {
+              console.warn('[AI-EXTRACT] Erro ao atualizar cliente existente:', e);
+            }
+          }
+        } else {
+          try {
+            const fallbackPhone = canonicalPhone || `sem-tel-${Date.now().toString(36)}`;
+            const dp = analysis.dados_processo || {};
+            const newClientPayload = {
+              client_name: clientNameTrimmed,
+              client_phone: fallbackPhone,
+              birth_or_foundation_date: clientDetails.birth_date || null,
+              document_number: cleanDoc,
+              person_type: clientDetails.person_type || (cleanDoc && cleanDoc.length === 14 ? 'juridica' : 'fisica'),
+              office_id: tenantOfficeId,
+              status: 'open',
+              client_status: 'lead',
+              unread: false,
+              municipality: (newCaseData.judicial_district || dp.comarca || dp.cidade || '').trim() || null,
+              state: 'BA',
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString()
+            };
+
+            const { data: createdClient, error: errCreateClient } = await supabase
+              .from('conversations')
+              .insert([newClientPayload])
+              .select()
+              .single();
+
+            if (!errCreateClient && createdClient) {
+              conversationId = createdClient.id;
+            } else {
+              console.warn('[AI-EXTRACT] Erro ao cadastrar cliente em conversations:', errCreateClient);
+            }
+          } catch (errClient) {
+            console.warn('[AI-EXTRACT] Exceção ao cadastrar cliente:', errClient);
+          }
+        }
+      }
+
       // Se for NOVO CASO
       if (isNewCase) {
         if (!newCaseData.title.trim()) {
@@ -203,7 +473,10 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           return;
         }
 
-        let newNotes = analysis.resumo ? analysis.resumo.trim() : '';
+        const todayFormatted = new Date().toLocaleDateString('pt-BR');
+        const eventDate = formatDatePtBr(analysis.data_ato) || todayFormatted;
+        const atoLabel = analysis.tipo_ato || 'Movimentação';
+        let newNotes = analysis.resumo ? `[${eventDate} - ${atoLabel}]: ${analysis.resumo.trim()}` : '';
 
         if (applyFees && (editableCondenacao || editableHonorariosPercentual)) {
           const valCond = Number(editableCondenacao) || null;
@@ -220,14 +493,14 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         }
 
         const dp = analysis.dados_processo || {};
-        const isAuthor = !dp.cliente_provavel || dp.cliente_provavel === dp.autor || (dp.autor && dp.autor.toLowerCase().includes(dp.cliente_provavel?.toLowerCase()));
-        const clientRole = isAuthor ? 'autor' : 'reu';
         const courtDivisionName = (newCaseData.court_division || dp.vara || dp.orgao_julgador || '').trim() || null;
         const agencyName = (newCaseData.agency || dp.orgao_julgador || courtDivisionName || '').trim() || null;
         const municipalityName = (newCaseData.judicial_district || dp.comarca || dp.cidade || '').trim() || null;
         const caseTypeName = (newCaseData.case_type || dp.tipo_caso || dp.classe || '').trim() || null;
 
         const newCasePayload = {
+          conversation_id: conversationId,
+          office_id: office?.id || '00000000-0000-0000-0000-000000000001',
           title: newCaseData.title.trim(),
           process_number: newCaseData.process_number ? newCaseData.process_number.trim() : null,
           court: newCaseData.court || dp.tribunal || 'TJ',
@@ -242,7 +515,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           deadline_date: deadlineDate,
           deadline_type: deadlineType,
           agency: agencyName,
-          client_role: clientRole,
+          client_role: representedRole,
           municipality: municipalityName
         };
 
@@ -265,7 +538,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
               process_number: newCasePayload.process_number,
               court_name: newCasePayload.court || 'TJ',
               court_unit: newCasePayload.court_division || null,
-              client_role: 'autor',
+              client_role: representedRole,
               is_primary: true,
               monitoring_status: 'ativo'
             }]);
@@ -302,8 +575,9 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         currentNotes = currentNotes.replace(/Cadastrado automaticamente via IA através de ato judicial \([^)]+\)\.?\s*\n*(Resumo:\s*)?/gi, '').trim();
         if (analysis.resumo) {
           const todayFormatted = new Date().toLocaleDateString('pt-BR');
-          const atoLabel = analysis.tipo_ato || 'Decisão/Despacho';
-          const summaryNote = `[${todayFormatted} - ${atoLabel}]: ${analysis.resumo.trim()}`;
+          const eventDate = formatDatePtBr(analysis.data_ato) || todayFormatted;
+          const atoLabel = analysis.tipo_ato || 'Movimentação';
+          const summaryNote = `[${eventDate} - ${atoLabel}]: ${analysis.resumo.trim()}`;
           if (!currentNotes.includes(summaryNote)) {
             currentNotes = currentNotes ? `${currentNotes}\n\n${summaryNote}` : summaryNote;
           }
@@ -358,9 +632,11 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           )) {
             updates.title = dp.titulo_sugerido.trim();
           }
-          if (!targetCase?.client_role) {
-            const isAuthor = !dp.cliente_provavel || dp.cliente_provavel === dp.autor || (dp.autor && dp.autor.toLowerCase().includes(dp.cliente_provavel?.toLowerCase()));
-            updates.client_role = isAuthor ? 'autor' : 'reu';
+          if (conversationId && !targetCase?.conversation_id) {
+            updates.conversation_id = conversationId;
+          }
+          if (representedRole && (!targetCase?.client_role || targetCase.client_role !== representedRole)) {
+            updates.client_role = representedRole;
           }
         }
 
@@ -391,10 +667,12 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           }
 
           if (caseProcessId) {
-            const movementText = `[IA] ${analysis.tipo_ato || 'Decisão'}: ${analysis.resumo || text.slice(0, 300)}`;
+            const atoLabel = analysis.tipo_ato || 'Movimentação';
+            const movementText = `[IA] ${atoLabel}: ${analysis.resumo || text.slice(0, 300)}`;
+            const movementDate = toIsoDate(analysis.data_ato) || analysis.audiencia?.data || new Date().toISOString().slice(0, 10);
             await supabase.from('process_movements').insert([{
               case_process_id: caseProcessId,
-              movement_date: analysis.audiencia?.data || new Date().toISOString().slice(0, 10),
+              movement_date: movementDate,
               movement_text: movementText,
               movement_text_normalized: movementText.toLowerCase(),
               source: 'IA - Extração de Decisão',
@@ -427,7 +705,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
 
       setSuccessMsg(
         isNewCase
-          ? `🎉 Novo caso "${activeCaseTitle}" cadastrado com sucesso e tarefas geradas!`
+          ? `🎉 Novo caso "${activeCaseTitle}" e cliente "${clientDetails.name || 'Cliente'}" cadastrados na aba Clientes com sucesso!`
           : `✓ Ato processual analisado e aplicado ao caso "${activeCaseTitle}"!`
       );
 
@@ -651,50 +929,50 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                   )}
                 </div>
               ) : (
-                <div className="p-3.5 bg-emerald-50 border border-emerald-300 rounded-xl space-y-2 text-xs">
+                <div className="p-3.5 bg-emerald-950/30 border border-emerald-500/40 rounded-xl space-y-2 text-xs">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2 py-0.5 rounded bg-emerald-700 text-white font-bold text-[11px]">
+                      <span className="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold text-[11px]">
                         ✓ Processo Existente Localizado
                       </span>
-                      <span className="font-bold text-emerald-950">
+                      <span className="font-bold text-white">
                         {targetCase?.title || 'Caso do Sistema'}
                       </span>
                       {targetCase?.process_number && (
-                        <span className="text-gray-500 font-mono text-[11px]">({targetCase.process_number})</span>
+                        <span className="text-gray-400 font-mono text-[11px]">({targetCase.process_number})</span>
                       )}
                     </div>
-                    <span className="text-[11px] text-emerald-800 font-semibold">
+                    <span className="text-[11px] text-emerald-400 font-semibold">
                       Fase atual: {targetCase?.procedural_step || 'Em andamento'}
                     </span>
                   </div>
 
                   {/* Informações Processuais Identificadas pela IA */}
                   {(analysis.dados_processo?.comarca || analysis.dados_processo?.vara || analysis.dados_processo?.orgao_julgador || analysis.dados_processo?.relator) && (
-                    <div className="pt-2 border-t border-emerald-200 flex flex-wrap items-center gap-2 text-[11px] text-emerald-900">
+                    <div className="pt-2 border-t border-emerald-500/20 flex flex-wrap items-center gap-2 text-[11px] text-emerald-300">
                       {analysis.dados_processo.comarca && (
-                        <span className="bg-emerald-100/80 px-2 py-0.5 rounded font-medium">
-                          📍 Comarca: <strong>{analysis.dados_processo.comarca}</strong>
+                        <span className="bg-emerald-900/40 px-2 py-0.5 rounded font-medium border border-emerald-700/30">
+                          📍 Comarca: <strong className="text-white">{analysis.dados_processo.comarca}</strong>
                         </span>
                       )}
                       {analysis.dados_processo.vara && (
-                        <span className="bg-emerald-100/80 px-2 py-0.5 rounded font-medium">
-                          ⚖️ Vara: <strong>{analysis.dados_processo.vara}</strong>
+                        <span className="bg-emerald-900/40 px-2 py-0.5 rounded font-medium border border-emerald-700/30">
+                          ⚖️ Vara: <strong className="text-white">{analysis.dados_processo.vara}</strong>
                         </span>
                       )}
                       {analysis.dados_processo.tribunal && (
-                        <span className="bg-emerald-100/80 px-2 py-0.5 rounded font-medium">
-                          🏛️ Tribunal: <strong>{analysis.dados_processo.tribunal}</strong>
+                        <span className="bg-emerald-900/40 px-2 py-0.5 rounded font-medium border border-emerald-700/30">
+                          🏛️ Tribunal: <strong className="text-white">{analysis.dados_processo.tribunal}</strong>
                         </span>
                       )}
                       {analysis.dados_processo.orgao_julgador && (
-                        <span className="bg-emerald-100/80 px-2 py-0.5 rounded font-medium">
-                          📑 Órgão: <strong>{analysis.dados_processo.orgao_julgador}</strong>
+                        <span className="bg-emerald-900/40 px-2 py-0.5 rounded font-medium border border-emerald-700/30">
+                          📑 Órgão: <strong className="text-white">{analysis.dados_processo.orgao_julgador}</strong>
                         </span>
                       )}
                       {analysis.dados_processo.relator && (
-                        <span className="bg-emerald-100/80 px-2 py-0.5 rounded font-medium">
-                          👤 Relator(a): <strong>{analysis.dados_processo.relator}</strong>
+                        <span className="bg-emerald-900/40 px-2 py-0.5 rounded font-medium border border-emerald-700/30">
+                          👤 Relator(a): <strong className="text-white">{analysis.dados_processo.relator}</strong>
                         </span>
                       )}
                     </div>
@@ -702,12 +980,161 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                 </div>
               )}
 
+              {/* CARD DE SELEÇÃO DE POLO / REPRESENTAÇÃO & CADASTRO DO CLIENTE (ABA CLIENTES) */}
+              <div className="p-4 bg-[#1E2022] border border-yellow-500/50 rounded-xl space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-yellow-400 text-base">⚖️</span>
+                    <div>
+                      <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                        {isNewCase ? 'Quem o seu escritório está representando?' : 'Parte Representada pelo Escritório no Caso'}
+                      </h4>
+                      <p className="text-[11px] text-gray-400">
+                        {isNewCase ? (
+                          <>Selecione para cadastrar ou vincular o cliente na <strong className="text-yellow-400">Aba Clientes</strong>.</>
+                        ) : (
+                          <>Representação definida no caso: <strong className="text-emerald-400">{representedRole === 'reu' ? 'Polo Passivo (Réu / Executado - Defesa)' : 'Polo Ativo (Autor / Exequente)'}</strong>. Você pode alternar se necessário.</>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-300 font-bold self-start sm:self-auto">
+                    Aba Clientes
+                  </span>
+                </div>
+
+                {/* Seleção do Polo */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {/* Polo Ativo */}
+                  <div
+                    onClick={() => handleSwitchRepresentedRole('autor')}
+                    className={`p-3 rounded-xl border cursor-pointer transition flex items-start gap-3 ${
+                      representedRole === 'autor'
+                        ? 'bg-yellow-500/10 border-yellow-500 text-white ring-1 ring-yellow-500/40 shadow-sm'
+                        : 'bg-[#181A1B] border-gray-800 hover:border-gray-700 text-gray-300'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      id="role-autor"
+                      name="representedRole"
+                      checked={representedRole === 'autor'}
+                      onChange={() => handleSwitchRepresentedRole('autor')}
+                      className="mt-1 text-yellow-500 focus:ring-yellow-400"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-yellow-400">
+                          Polo Ativo (Autor / Exequente)
+                        </span>
+                        {representedRole === 'autor' && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-300 font-bold">
+                            ✓ Representado
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs font-semibold text-white truncate mt-1">
+                        {analysis.dados_processo?.autor || 'Parte autora não identificada'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Polo Passivo */}
+                  <div
+                    onClick={() => handleSwitchRepresentedRole('reu')}
+                    className={`p-3 rounded-xl border cursor-pointer transition flex items-start gap-3 ${
+                      representedRole === 'reu'
+                        ? 'bg-blue-500/10 border-blue-500 text-white ring-1 ring-blue-500/40 shadow-sm'
+                        : 'bg-[#181A1B] border-gray-800 hover:border-gray-700 text-gray-300'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      id="role-reu"
+                      name="representedRole"
+                      checked={representedRole === 'reu'}
+                      onChange={() => handleSwitchRepresentedRole('reu')}
+                      className="mt-1 text-blue-500 focus:ring-blue-400"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-blue-400">
+                          Polo Passivo (Réu / Executado)
+                        </span>
+                        {representedRole === 'reu' && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold">
+                            ✓ Representado
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs font-semibold text-white truncate mt-1">
+                        {analysis.dados_processo?.reu || 'Parte ré não identificada'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dados do Cliente para a Aba Clientes */}
+                <div className="pt-2 border-t border-gray-800 grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-bold text-gray-300 mb-1">
+                      Nome Completo do Cliente *
+                    </label>
+                    <input
+                      type="text"
+                      value={clientDetails.name}
+                      onChange={(e) => {
+                        setClientDetails({ ...clientDetails, name: e.target.value });
+                        setNewCaseData({ ...newCaseData, client_name: e.target.value });
+                      }}
+                      placeholder="Nome do cliente"
+                      className="w-full p-2 border border-gray-700 rounded-lg bg-[#181A1B] text-xs font-semibold text-white focus:outline-none focus:border-yellow-500"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-300 mb-1 flex items-center justify-between">
+                      <span>Nascimento</span>
+                      {clientDetails.birth_date && <span className="text-[10px] text-emerald-400 font-bold">IA ✓</span>}
+                    </label>
+                    <input
+                      type="date"
+                      value={clientDetails.birth_date}
+                      onChange={(e) => setClientDetails({ ...clientDetails, birth_date: e.target.value })}
+                      className="w-full p-2 border border-gray-700 rounded-lg bg-[#181A1B] text-xs text-white focus:outline-none focus:border-yellow-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-300 mb-1 flex items-center justify-between">
+                      <span>Telefone / WhatsApp</span>
+                      {clientDetails.phone && <span className="text-[10px] text-emerald-400 font-bold">IA ✓</span>}
+                    </label>
+                    <input
+                      type="text"
+                      value={clientDetails.phone}
+                      onChange={(e) => setClientDetails({ ...clientDetails, phone: e.target.value })}
+                      placeholder="(73) 99934-8552"
+                      className="w-full p-2 border border-gray-700 rounded-lg bg-[#181A1B] text-xs text-white focus:outline-none focus:border-yellow-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
               {/* RESUMO DA DECISÃO */}
               <div className="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4">
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="px-2.5 py-1 rounded bg-indigo-600 text-white font-bold text-xs">
-                    {analysis.tipo_ato || 'Ato Processual'}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-1 rounded bg-indigo-600 text-white font-bold text-xs">
+                      {analysis.tipo_ato || 'Ato Processual'}
+                    </span>
+                    {(analysis.data_ato || formatDatePtBr(analysis.data_ato)) && (
+                      <span className="px-2 py-0.5 rounded bg-indigo-900/60 text-indigo-200 border border-indigo-700/60 font-semibold text-[11px] flex items-center gap-1">
+                        <span>📅</span> {formatDatePtBr(analysis.data_ato) || analysis.data_ato}
+                      </span>
+                    )}
+                  </div>
                   <span className="text-xs font-medium text-indigo-900">
                     Resultado: <strong className="capitalize">{analysis.resultado?.replace(/_/g, ' ') || 'Processado'}</strong>
                   </span>
@@ -905,6 +1332,18 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
               <div className="p-3.5 bg-[#1B1D1E] border border-gray-800 rounded-xl space-y-2 text-xs">
                 <p className="font-bold text-white">Confirmar o que será gravado no processo:</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="flex items-center gap-2 text-yellow-400 font-semibold sm:col-span-2 bg-yellow-500/10 p-2.5 rounded-lg border border-yellow-500/30">
+                    <span className="text-yellow-400 font-bold">✓</span>
+                    <span>
+                      {isNewCase ? (
+                        <>Cadastrar novo cliente na <strong>Aba Clientes</strong>: <strong className="text-white">{clientDetails.name || 'Cliente'}</strong></>
+                      ) : (
+                        <>Cliente vinculado na <strong>Aba Clientes</strong>: <strong className="text-white">{clientDetails.name || 'Cliente'}</strong> ({representedRole === 'reu' ? 'Polo Passivo / Réu' : 'Polo Ativo / Autor'})</>
+                      )}
+                      {clientDetails.birth_date && ` • Nascimento: ${clientDetails.birth_date}`}
+                      {clientDetails.phone && !clientDetails.phone.startsWith('sem-tel') && ` • Tel: ${clientDetails.phone}`}
+                    </span>
+                  </div>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" checked={applyPhase} onChange={(e) => setApplyPhase(e.target.checked)} className="rounded text-indigo-600" />
                     <span>Definir Fase Processual como "{analysis.fase_sugerida || 'execucao'}"</span>
@@ -954,9 +1393,9 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                     className={`px-5 py-2.5 ${isNewCase ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white rounded-lg text-xs font-bold shadow-md inline-flex items-center gap-2 transition disabled:opacity-50`}
                   >
                     {applying ? (
-                      isNewCase ? 'Cadastrando Caso e Tarefas...' : 'Aplicando ao Caso...'
+                      isNewCase ? 'Cadastrando Caso, Cliente e Tarefas...' : 'Aplicando ao Caso...'
                     ) : isNewCase ? (
-                      '✨ Cadastrar Novo Caso & Criar Tarefas'
+                      '✨ Cadastrar Caso & Cliente na Aba Clientes'
                     ) : (
                       '✓ Aplicar ao Caso & Criar Tarefas'
                     )}

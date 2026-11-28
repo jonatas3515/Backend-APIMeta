@@ -157,6 +157,12 @@ export default async function handler(req, res) {
       const waMessageId = message.id;
       const messageType = message.type;
       const clientName = value.contacts?.[0]?.profile?.name || 'Cliente';
+
+      // Reações a mensagens (👍, ❤️, joinha, etc.) e figurinhas não exigem resposta de texto nem acionamento de IA
+      if (messageType === 'reaction' || messageType === 'sticker') {
+        log('reaction_or_sticker_ignored', { messageType });
+        return ack();
+      }
       
       let textBody = '';
       let aiPromptText = '';
@@ -294,37 +300,44 @@ export default async function handler(req, res) {
         return res.status(200).json({ status: 'ignored_spam' });
       }
 
-      // Verificar se o bot está pausado e se deve reativar automaticamente.
-      // Um modo 'human' só silencia o bot quando um humano realmente assumiu
-      // (mensagem com sender_type='human' dentro da janela de 30 minutos).
-      // Handoff automático antigo sem humano ativo não deve silenciar o cliente.
+      // Verificar se o atendimento humano está ativo.
+      // Se houver qualquer mensagem com sender_type='human' nas últimas 2 horas, ou se a conversa estiver em modo 'human' com atividade humana recente, o bot NÃO deve responder.
       let isHumanActive = false;
-      if (conversation.mode === 'human') {
-        const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
-        const { data: recentHumanMsgs } = await supabase
-          .from('messages')
-          .select('id')
-          .eq('conversation_id', conversation.id)
-          .eq('sender_type', 'human')
-          .gte('created_at', thirtyMinutesAgo)
-          .limit(1);
+      const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+      const { data: recentHumanMsgs } = await supabase
+        .from('messages')
+        .select('id, created_at')
+        .eq('conversation_id', conversation.id)
+        .eq('sender_type', 'human')
+        .gte('created_at', twoHoursAgo)
+        .order('created_at', { ascending: false })
+        .limit(1);
 
-        const humanAssumed = Array.isArray(recentHumanMsgs) && recentHumanMsgs.length > 0;
-        log('human_assumed', { assumed: humanAssumed });
+      const humanAssumed = Array.isArray(recentHumanMsgs) && recentHumanMsgs.length > 0;
 
-        if (!humanAssumed && conversation.client_status !== 'spam') {
-          log('bot_reactivated', { reason: 'no_human_assumed' });
-          await supabase
-            .from('conversations')
-            .update({ mode: 'bot' })
-            .eq('id', conversation.id);
-
-          conversation.mode = 'bot'; // Atualiza localmente para continuar processamento
-        } else {
+      if (humanAssumed || conversation.mode === 'human') {
+        if (humanAssumed) {
           isHumanActive = true;
-          const lastUpdate = new Date(conversation.updated_at);
-          const diffMinutes = (Date.now() - lastUpdate.getTime()) / (1000 * 60);
-          log('bot_human_mode', { diffMinutes: Math.round(diffMinutes) });
+          if (conversation.mode !== 'human') {
+            await supabase
+              .from('conversations')
+              .update({ mode: 'human', updated_at: new Date().toISOString() })
+              .eq('id', conversation.id);
+            conversation.mode = 'human';
+          }
+          log('bot_human_mode_active', { lastHumanMsg: recentHumanMsgs[0]?.created_at });
+        } else if (conversation.mode === 'human') {
+          // Mais de 2h sem mensagem humana: reativa bot se não for spam
+          if (conversation.client_status !== 'spam') {
+            log('bot_reactivated', { reason: 'no_human_assumed_2h' });
+            await supabase
+              .from('conversations')
+              .update({ mode: 'bot' })
+              .eq('id', conversation.id);
+            conversation.mode = 'bot';
+          } else {
+            isHumanActive = true;
+          }
         }
       }
       
@@ -722,21 +735,17 @@ export default async function handler(req, res) {
       const previousAreaBeforeBoleto = conversation.legal_area || null;
       const currentStepBeforeBoleto = parseInt(conversation.intake_data?.current_step ?? -1, 10);
       const hasActiveOtherAreaFlow = !!previousAreaBeforeBoleto && previousAreaBeforeBoleto !== 'previdenciario' && currentStepBeforeBoleto >= 0;
-      const boletoReply = (hasActiveOtherAreaFlow || messageType !== 'text') ? null : getSpecialReply(textBody, clientName, conversationHistory, log);
-      const isBoleto = boletoReply && boletoReply !== 'NO_REPLY';
-      const isNevesCosta = !hasActiveOtherAreaFlow && messageType === 'text' && isNevesCostaConfusion(textBody);
-      const isCnpjIdentity = !hasActiveOtherAreaFlow && messageType === 'text' && isCnpjIdentityMention(textBody);
-      const isBankIdentity = !hasActiveOtherAreaFlow && messageType === 'text' && isBankContractConfusion(textBody);
-      const identityTriggered = isBoleto || isNevesCosta || isCnpjIdentity || isBankIdentity;
+      const isIdentityConfusion = !hasActiveOtherAreaFlow && messageType === 'text' && isBoletoOrIdentityConfusion(textBody);
+      const identityTriggered = isIdentityConfusion;
       // Agradecimento puro (sem gatilho institucional na mensagem): resposta
       // breve e calorosa — nunca entra no fluxo de identidade (que mandaria a
       // imagem ou repetiria o aviso para um simples "obrigado"). Só para
       // mensagens curtas: agradecimento embutido em texto maior vai ao Gemini.
       const isThanksOnly = messageType === 'text' && !hasActiveOtherAreaFlow &&
         !identityTriggered && textBody.trim().length <= 30 && detectThanks(textBody);
-      log('boleto_identity_state', { isBoleto: !!isBoleto, isNevesCosta: !!isNevesCosta, isCnpj: !!isCnpjIdentity, isBank: !!isBankIdentity, isThanks: !!isThanksOnly, currentArea: conversation.legal_area || 'none', skippedForActiveFlow: hasActiveOtherAreaFlow });
+      log('boleto_identity_state', { identityTriggered: !!identityTriggered, isThanks: !!isThanksOnly, currentArea: conversation.legal_area || 'none', skippedForActiveFlow: hasActiveOtherAreaFlow });
       if (identityTriggered) {
-        log('boleto_handler_selected', { isIdentity: !!isBoleto, isNevesCosta: !!isNevesCosta, isCnpj: !!isCnpjIdentity, isBank: !!isBankIdentity });
+        log('boleto_handler_selected', { text: textBody.slice(0, 50) });
         // Invalida pergunta pendente do domínio anterior, mas mantém fatos históricos
         const resetIntake = {
           ...(conversation.intake_data || {}),
@@ -759,78 +768,41 @@ export default async function handler(req, res) {
             log('previdenciario_handler_skipped', { reason: 'domain_switch' });
           }
         }
-        // Aviso institucional: imagem enviada UMA vez por conversa quando o
-        // cliente manda CNPJ, pergunta o CNPJ do escritório ou confunde com
-        // "Neves Costa". Flags persistidas em intake_data:
-        //   identity_image_sent_at  → imagem Aviso.jpg entregue
-        //   identity_notice_sent_at → qualquer aviso institucional entregue
-        // A imagem conta como enviada se a flag consta na conversa OU se já há
-        // a imagem de aviso no histórico — inclusive quando um atendente humano
-        // enviou o Aviso.jpg manualmente pelo painel.
+        // Respostas institucionais DIRETAS, SEM MULETAS e CURTAS
+        const name = getClientGreeting(clientName);
+        const asksOurCnpj = /\bcnpj\b/i.test(textBody) && /\b(qual|quais|vcs|vc|voces|voce|seu|sua|escritorio|neves|passa|manda|envia|enviar|tem|esse)\b/i.test(textBody);
+        const providedThirdPartyCnpj = (/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/.test(textBody) || /(?<!\d)\d{14}(?!\d)/.test(textBody)) && !asksOurCnpj;
+        const isAskingWhatToDo = /\b(o que (eu )?(fa[cç]o|fazer)|como (eu )?(fa[cç]o|resolvo|proceder)|e agora|o que devo fazer)\b/i.test(textBody);
+        const isBankOrFinancing = /\b(bradesco|santander|itau|caixa|pan|bv|banco|financiamento|veiculo|carro|moto)\b/i.test(textBody);
+        const isAskingAboutFirmName = isNevesCostaConfusion(textBody) && !providedThirdPartyCnpj && !asksOurCnpj;
+
+        // Aviso institucional: imagem enviada UMA vez por sessão ativa (últimas 4 horas)
         const sentNoticeImage = (activeMessages || []).some(m =>
           m.content_type === 'image' && /aviso/i.test(`${m.media_url || ''} ${m.text || ''}`)
         );
-        const identityImageAlreadySent = !!conversation?.intake_data?.identity_image_sent_at || sentNoticeImage;
-        const identityNoticeAlreadySent = !!conversation?.intake_data?.identity_notice_sent_at;
+        const lastImageSentAt = conversation?.intake_data?.identity_image_sent_at;
+        const imageSentRecently = lastImageSentAt && (Date.now() - new Date(lastImageSentAt).getTime() < 4 * 60 * 60 * 1000);
+        const identityImageAlreadySent = sentNoticeImage || imageSentRecently;
+
+        // CENÁRIO 1: A imagem ainda NÃO foi enviada recentemente nesta conversa
+        // 1. Envia APENAS A IMAGEM (sem legenda/caption embaixo)
+        // 2. Em seguida envia a mensagem contextualizando ("Conforme demonstrado no aviso acima...")
         if (!identityImageAlreadySent) {
-          log('neves_costa_confusion', { phoneHash: hashPhone(from), trigger: isCnpjIdentity ? 'cnpj' : (isBankIdentity ? 'bank_contract' : (isNevesCosta ? 'name' : 'boleto')) });
+          log('neves_costa_confusion_send_image', { phoneHash: hashPhone(from) });
           const protocol = req.headers['x-forwarded-proto'] || 'https';
-          const imageUrl = `${protocol}://${req.headers.host}/Aviso.jpg`;
-          const imageSent = await sendNevesCostaImage(from, conversation.id, imageUrl, outMeta());
-          if (imageSent) {
-            const stampedIntake = {
-              ...(conversation.intake_data || {}),
-              identity_image_sent_at: new Date().toISOString(),
-              identity_notice_sent_at: new Date().toISOString()
-            };
-            try {
-              const { error: flagError } = await supabase
-                .from('conversations')
-                .update({ intake_data: stampedIntake })
-                .eq('id', conversation.id);
-              if (flagError) {
-                log('identity_flag_persist_failed', { error: sanitizeError(flagError) });
-              }
-            } catch (flagErr) {
-              log('identity_flag_persist_failed', { error: sanitizeError(flagErr) });
-            }
-            conversation.intake_data = stampedIntake;
-            __stageMs.boleto_ms = Date.now() - __tBoleto;
-            logPipelineTiming('neves_costa');
-            return res.status(200).json({ success: true, neves_costa: true });
-          }
-          // Envio da imagem falhou: cai no texto institucional abaixo, sem
-          // alegar envio anterior e sem marcar a flag (a próxima mensagem
-          // que reincidir tenta a imagem de novo).
-        }
-        // Insistência após a imagem já enviada → resposta textual que
-        // referencia o aviso anterior, sem reenviar a mídia.
-        if (identityImageAlreadySent) {
-          const repeatReply = `${getClientGreeting(clientName)}, como está na imagem que enviei anteriormente: a Neves & Costa Advocacia (com "&") não emite boletos, não faz cobranças, não possui CNPJ e não tem relação com a "Advocacia Neves Costa" sem o "&". Se a cobrança persistir, trate diretamente com a empresa que a emitiu.`;
-          const savedMsg = await saveMessage(conversation.id, repeatReply, 'ai', 'text', '', '', outMeta());
-          const waMessageId = await sendWhatsAppMessage(from, repeatReply);
-          if (savedMsg && waMessageId) {
-            await supabase.from('messages').update({ wa_message_id: waMessageId, status: 'sent' }).eq('id', savedMsg.id);
-          }
-          log('response_sent', { handler: 'identity_repeat', replyLength: repeatReply.length });
-          __stageMs.boleto_ms = Date.now() - __tBoleto;
-          logPipelineTiming('identity_repeat');
-          return res.status(200).json({ success: true, special: true });
-        }
-        if (isBoleto) {
-          const savedMsg = await saveMessage(conversation.id, boletoReply, 'ai', 'text', '', '', outMeta());
-          const waMessageId = await sendWhatsAppMessage(from, boletoReply);
-          if (savedMsg && waMessageId) {
-            await supabase.from('messages').update({ wa_message_id: waMessageId, status: 'sent' }).eq('id', savedMsg.id);
-          }
-          const noticedIntake = {
+          const defaultHost = req.headers.host || 'app.nevesecosta.com.br';
+          const imageUrl = `${protocol}://${defaultHost}/Aviso.jpg`;
+          await sendNevesCostaImage(from, conversation.id, imageUrl, outMeta());
+
+          const stampedIntake = {
             ...(conversation.intake_data || {}),
-            identity_notice_sent_at: conversation.intake_data?.identity_notice_sent_at || new Date().toISOString()
+            identity_image_sent_at: new Date().toISOString(),
+            identity_notice_sent_at: new Date().toISOString()
           };
           try {
             const { error: flagError } = await supabase
               .from('conversations')
-              .update({ intake_data: noticedIntake })
+              .update({ intake_data: stampedIntake })
               .eq('id', conversation.id);
             if (flagError) {
               log('identity_flag_persist_failed', { error: sanitizeError(flagError) });
@@ -838,29 +810,60 @@ export default async function handler(req, res) {
           } catch (flagErr) {
             log('identity_flag_persist_failed', { error: sanitizeError(flagErr) });
           }
-          conversation.intake_data = noticedIntake;
-          log('response_sent', { handler: 'boleto', replyLength: boletoReply?.length || 0 });
-          __stageMs.boleto_ms = Date.now() - __tBoleto;
-          logPipelineTiming('boleto');
-          return res.status(200).json({ success: true, special: true });
-        }
-        // Imagem falhou na primeira detecção de CNPJ/nome (sem resposta de
-        // boleto contextual): esclarecimento institucional direto, em
-        // linguagem de informação nova — nunca "como informei".
-        if (!identityNoticeAlreadySent) {
-          const fallbackReply = `${getClientGreeting(clientName)}, a Neves & Costa Advocacia (com "&") não emitimos boletos, não fazemos cobranças, não possuímos CNPJ e não temos relação com a "Advocacia Neves Costa" sem o "&".`;
-          const savedMsg = await saveMessage(conversation.id, fallbackReply, 'ai', 'text', '', '', outMeta());
-          const waMessageId = await sendWhatsAppMessage(from, fallbackReply);
-          if (savedMsg && waMessageId) {
-            await supabase.from('messages').update({ wa_message_id: waMessageId, status: 'sent' }).eq('id', savedMsg.id);
+          conversation.intake_data = stampedIntake;
+
+          // Mensagem textual contextualizando logo após a imagem
+          let contextualReply = '';
+          if (asksOurCnpj) {
+            contextualReply = `${name}, conforme demonstrado no aviso acima, atuamos por meio de advogados inscritos na OAB e não possuímos CNPJ, nem emitimos boletos de cobrança. Se o documento ou cobrança que você recebeu possui CNPJ, ele não pertence ao nosso escritório.`;
+          } else if (providedThirdPartyCnpj) {
+            contextualReply = `${name}, conforme demonstrado no aviso acima, esse CNPJ pertence à empresa "Advocacia Neves Costa" (sem o &), com a qual não temos qualquer relação. Nós não emitimos boletos nem fazemos cobranças.`;
+          } else if (isAskingAboutFirmName) {
+            contextualReply = `${name}, conforme demonstrado no aviso acima, nosso escritório é a Neves & Costa Advocacia (com "&", na Bahia) e não possui qualquer relação com a "Advocacia Neves Costa" (sem o &). Nós não emitimos boletos nem fazemos cobranças.`;
+          } else if (isBankOrFinancing) {
+            contextualReply = `${name}, conforme demonstrado no aviso acima, não emitimos boletos nem administramos financiamentos bancários ou renegociações de dívidas diretamente com bancos (como Bradesco, Santander, etc.). Trata-se de outra empresa com nome semelhante.\n\nPara sua segurança, recomendamos não efetuar pagamentos e tratar diretamente com a sua instituição bancária.`;
+          } else {
+            contextualReply = `${name}, conforme demonstrado no aviso acima, não emitimos boletos nem realizamos cobranças. Trata-se de outra empresa com nome semelhante.\n\nPara sua segurança, recomendamos não efetuar o pagamento e verificar a origem da cobrança diretamente no aplicativo do seu banco (DDA).`;
           }
-          log('response_sent', { handler: 'identity_fallback', replyLength: fallbackReply.length });
+
+          const savedContextMsg = await saveMessage(conversation.id, contextualReply, 'ai', 'text', '', '', outMeta());
+          const contextWaId = await sendWhatsAppMessage(from, contextualReply);
+          if (savedContextMsg && contextWaId) {
+            await supabase.from('messages').update({ wa_message_id: contextWaId, status: 'sent' }).eq('id', savedContextMsg.id);
+          }
+
+          log('response_sent', { handler: 'identity_image_and_context', replyLength: contextualReply.length });
           __stageMs.boleto_ms = Date.now() - __tBoleto;
-          logPipelineTiming('identity_fallback');
-          return res.status(200).json({ success: true, special: true });
+          logPipelineTiming('neves_costa_image_and_context');
+          return res.status(200).json({ success: true, neves_costa: true });
         }
-        // Aviso textual já entregue e imagem nunca enviada (conversa legada):
-        // não reenvia nem repete — segue o fluxo normal.
+
+        // CENÁRIO 2: A imagem JÁ FOI ENVIADA nesta conversa
+        // Resposta textual contextualizando com base na imagem já enviada ("Como enviado no aviso anterior...")
+        let repeatReply = '';
+        if (isAskingWhatToDo) {
+          repeatReply = `${name}, como esse boleto não é nosso, não temos acesso a ele. Para sua segurança: não efetue o pagamento e conteste a cobrança diretamente no aplicativo do seu banco (DDA).`;
+        } else if (asksOurCnpj) {
+          repeatReply = `${name}, como informado no aviso anterior, atuamos por meio de advogados inscritos na OAB e não possuímos CNPJ, nem emitimos boletos. O documento que você recebeu pertence a outra empresa.`;
+        } else if (providedThirdPartyCnpj) {
+          repeatReply = `${name}, como informado no aviso anterior, esse CNPJ pertence à empresa "Advocacia Neves Costa" (sem o &), com a qual não temos qualquer relação.`;
+        } else if (isAskingAboutFirmName) {
+          repeatReply = `${name}, como enviado no aviso anterior, nosso escritório é a Neves & Costa Advocacia (com "&", na Bahia). Não temos qualquer relação com a empresa "Advocacia Neves Costa" (sem o &) e não emitimos boletos nem fazemos cobranças.`;
+        } else if (isBankOrFinancing) {
+          repeatReply = `${name}, como enviado no aviso anterior, nosso escritório é a Neves & Costa Advocacia (com "&", na Bahia) e não administra contratos ou financiamentos bancários. Qualquer pendência deve ser verificada diretamente com a instituição financeira.`;
+        } else {
+          repeatReply = `${name}, como enviado no aviso anterior, nosso escritório é a Neves & Costa Advocacia (com "&", na Bahia) e não tem qualquer ligação com a empresa "Neves Costa". Não realizamos cobranças nem emitimos boletos. Por segurança, verifique diretamente no seu banco.`;
+        }
+
+        const savedMsg = await saveMessage(conversation.id, repeatReply, 'ai', 'text', '', '', outMeta());
+        const waMessageId = await sendWhatsAppMessage(from, repeatReply);
+        if (savedMsg && waMessageId) {
+          await supabase.from('messages').update({ wa_message_id: waMessageId, status: 'sent' }).eq('id', savedMsg.id);
+        }
+        log('response_sent', { handler: 'identity_repeat', replyLength: repeatReply.length });
+        __stageMs.boleto_ms = Date.now() - __tBoleto;
+        logPipelineTiming('identity_repeat');
+        return res.status(200).json({ success: true, special: true });
       }
 
       // Agradecimento sem reincidência de identidade: resposta calorosa curta.
@@ -937,8 +940,8 @@ export default async function handler(req, res) {
           promptForAI = `Cliente enviou um ${messageType}. Diga: "Recebido! Estou analisando o áudio agora..." NUNCA mencione equipe, advogado ou retorno.`;
         } else if (messageType !== 'image' && textBody && !textBody.includes('processando transcrição') && !isPlaceholderCaption) {
           promptForAI = `O cliente enviou ${messageType} com a seguinte legenda/descrição: ${textBody}. Responda apenas sobre essa legenda, sem descrever ou inventar o conteúdo do arquivo.`;
-        } else if (messageType !== 'image') {
-          promptForAI = `O cliente enviou um ${messageType}, mas não foi possível ler o conteúdo. Responda em uma frase breve e natural que recebeu o arquivo mas não conseguiu abri-lo, e peça uma descrição rápida do que é. NUNCA mencione equipe, advogado ou retorno.`;
+        } else if (messageType === 'document') {
+          promptForAI = `O cliente enviou um documento, mas não foi possível ler o conteúdo. Responda em uma frase breve e natural que recebeu o arquivo mas não conseguiu abri-lo, e peça uma descrição rápida do que é. NUNCA mencione equipe, advogado ou retorno.`;
         }
       }
 
@@ -955,7 +958,7 @@ export default async function handler(req, res) {
         log('vision_failure_reason', { reason: 'vision_media_unavailable' });
       } else {
         try {
-          aiReply = await askGemini(promptForAI, conversationHistory, conversation, log, visionMedia);
+          aiReply = await askGemini(promptForAI, conversationHistory, conversation, log, visionMedia, clientMemoryText);
           if (visionMedia) {
             log('vision_response_generated', { responseLength: aiReply?.length || 0 });
           }
@@ -1715,10 +1718,12 @@ function isMarketingMessage(text) {
 
 function isNevesCostaConfusion(text) {
   if (!text || !text.trim()) return false;
-  const t = text.toLowerCase();
-  const hasNevesCosta = /neves\s*costa|nevescosta/.test(t);
+  const t = normalizeForCheck(text);
   const isCorrectFirm = /neves\s*([&e])\s*costa/.test(t);
-  return hasNevesCosta && !isCorrectFirm;
+  if (isCorrectFirm) return false;
+  const hasNevesCosta = /neves\s*costa|nevescosta/.test(t);
+  const hasAdvocaciaNeves = /\b(advocacia|escritorio)\s+neves\b/.test(t) || /\bneves\s+(advocacia|escritorio)\b/.test(t);
+  return hasNevesCosta || hasAdvocaciaNeves;
 }
 
 // Dispara o aviso institucional quando o cliente manda um CNPJ (número no
@@ -1729,7 +1734,14 @@ function isNevesCostaConfusion(text) {
 // legítimos citados no meio de um caso ativo (ex: CNPJ da empresa ré).
 function isCnpjIdentityMention(text) {
   if (!text || !text.trim()) return false;
-  if (/\d{2}\s*\.?\s*\d{3}\s*\.?\s*\d{3}\s*\/?\s*\d{4}\s*-?\s*\d{2}/.test(text)) return true;
+  // Se for número de processo CNJ (20 dígitos ou máscara padrão CNJ), NUNCA é CNPJ:
+  const digitsOnly = text.replace(/\D/g, '');
+  if (digitsOnly.length === 20 || /\d{7}[-.]?\d{2}[-.]?\d{4}[-.]?\d[-.]?\d{2}[-.]?\d{4}/.test(text)) {
+    return false;
+  }
+  // CNPJ formatado (14 dígitos com máscara) ou 14 dígitos isolados:
+  if (/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/.test(text)) return true;
+  if (/(?<!\d)\d{14}(?!\d)/.test(text)) return true;
   const t = normalizeForCheck(text);
   if (!/\bcnpj\b/.test(t)) return false;
   const asksOurs = /\b(qual|quais|vcs|vc|voces|voce|seu|sua|escritorio|neves|passa|manda|envia|enviar|tem|esse)\b/.test(t);
@@ -1769,10 +1781,10 @@ async function sendNevesCostaImage(to, conversationId, imageUrl = NEVES_COSTA_IM
     const mediaId = await uploadMediaToWhatsApp(buffer, 'image/jpeg');
     if (!mediaId) throw new Error('Media ID não retornado');
 
-    const caption = 'Aviso importante: o escritório Neves & Costa não possui relação com a entidade "Neves Costa".';
-    const waMessageId = await sendWhatsAppMediaMessage(to, mediaId, 'image', caption);
+    // Envia a imagem isolada, sem legenda ou frase embaixo
+    const waMessageId = await sendWhatsAppMediaMessage(to, mediaId, 'image', '');
 
-    await saveMessage(conversationId, caption, 'ai', 'image', imageUrl, '', { ...extraData, media_type: 'image/jpeg', status: 'sent' }, waMessageId);
+    await saveMessage(conversationId, '[Aviso Institucional - Imagem]', 'ai', 'image', imageUrl, '', { ...extraData, media_type: 'image/jpeg', status: 'sent' }, waMessageId);
 
     console.log('[WEBHOOK] ✅ Imagem Neves Costa enviada');
     return true;
@@ -1780,6 +1792,50 @@ async function sendNevesCostaImage(to, conversationId, imageUrl = NEVES_COSTA_IM
     console.error('[WEBHOOK] ❌ Erro ao enviar imagem Neves Costa:', error.message);
     return false;
   }
+}
+
+function isBoletoOrIdentityConfusion(text) {
+  if (!text || !text.trim()) return false;
+  // Se for processo judicial (número CNJ com 20 dígitos ou formato padrão CNJ), não é confusão de identidade:
+  const digitsOnly = text.replace(/\D/g, '');
+  if (digitsOnly.length === 20 || /\d{7}[-.]?\d{2}[-.]?\d{4}[-.]?\d[-.]?\d{2}[-.]?\d{4}/.test(text)) {
+    return false;
+  }
+
+  const t = normalizeForCheck(text);
+
+  // 1. Menções diretas a "Neves Costa" (sem o &)
+  if (isNevesCostaConfusion(text)) return true;
+
+  // 2. Menções / perguntas sobre CNPJ do escritório ou envio de CNPJ de terceiros
+  if (isCnpjIdentityMention(text)) return true;
+
+  // 3. Menções a boletos, cobranças ou DDA
+  const hasBoletoOrCobrancaOrDda = /\b(boletos?|cobranc[as]|dda)\b/.test(t);
+  if (hasBoletoOrCobrancaOrDda) {
+    if (/\b(gerando|geraram|gerou|cadastrado|cadastraram|cadastrou|emitido|emitiram|enviado|mandaram|mandou|apareceu|consta|constando)\b/.test(t)) return true;
+    if (/\b(meu nome|meu cpf|no cpf|em meu cpf|no dda|em meu dda|meu dda)\b/.test(t)) return true;
+    if (/\b(voces|vcs|escritorio|neves)\b/.test(t)) return true;
+    if (/\b(autenticidade|autentico|verdadeiro|falso|seguranca|procedencia|origem)\b/.test(t)) return true;
+    if (/\b(indevid[oa]|desconhecid[oa]|estranh[oa]|nao reconheco|nao sei do que se trata|nao conheco)\b/.test(t)) return true;
+    if (/\b(banco|bradesco|santander|itau|caixa|pan|bv|safra|daycoval)\b/.test(t)) return true;
+    if (/\b(valor|reais|r\$|\d{3,})\b/.test(t)) return true;
+    if (/\b(pagar|pagamento|quitar|liquidar)\b/.test(t)) return true;
+    if (t.length <= 60) return true;
+  }
+
+  // 4. Cobrança indevida direta
+  if (/\b(cobranca indevida|cobranca no meu cpf|cobrando no meu cpf|estao me cobrando|me cobraram indevidamente)\b/.test(t)) return true;
+
+  // 5. Negociação de dívida / financiamento com bancos
+  const hasDebtOrFinancing = /\b(financiamento|renegocia[cç][aã]o|negocia[cç][aã]o|divida|parcela[s]?|carro|veiculo|moto)\b/.test(t);
+  const mentionsBank = /\b(bradesco|santander|itau|caixa|banco|pan|bv|safra|daycoval|financeira)\b/.test(t);
+  if (hasDebtOrFinancing && mentionsBank) return true;
+
+  // 6. Keywords históricas
+  if (IDENTITY_KEYWORDS.some(k => t.includes(k))) return true;
+
+  return false;
 }
 
 // Gatilhos de identidade: somente frases que ATRIBUEM o boleto/cobrança/CNPJ ao
@@ -1803,9 +1859,9 @@ const IDENTITY_KEYWORDS = [
 
 const IDENTITY_ALREADY_SAID = [
   'não possuímos cnpj', 'não possuimos cnpj', 'não possuirmos cnpj', 'não emitimos boletos',
-  'não emite boletos', 'não fazemos cobranças', 'não temos relação',
+  'não emite boletos', 'não fazemos cobranças', 'não temos relação', 'não possui qualquer vínculo',
   'sem relação com a', 'não temos relacao', 'neves & costa', 'advocacia neves costa',
-  'não emitimos', 'não fazemos cobrança'
+  'não emitimos', 'não fazemos cobrança', 'escritórios desse perfil'
 ];
 
 function getSpecialReply(text, clientName, history = '', log = () => {}) {
@@ -1817,17 +1873,32 @@ function getSpecialReply(text, clientName, history = '', log = () => {}) {
   // Agradecimentos NÃO são respondidos aqui: quem decide é o chamador, pois um
   // retorno não-nulo desta função é tratado como gatilho do aviso institucional
   // (imagem/texto). Um "obrigado" não pode entrar nesse fluxo.
-  const isIdentity = IDENTITY_KEYWORDS.some(k => lower.includes(k));
+  const isIdentity = isBoletoOrIdentityConfusion(text);
   const alreadySaid = IDENTITY_ALREADY_SAID.some(s => historyLower.includes(s));
 
   log('boleto_handler_selected', { isIdentity: !!isIdentity, alreadySaid: !!alreadySaid });
 
   if (isIdentity) {
     const name = getClientGreeting(clientName);
-    if (alreadySaid) {
-      return `${name}, confira a grafia exata e o CNPJ da empresa que emitiu o documento: a Neves & Costa Advocacia, com "&", não emite boletos, não faz cobranças e não possui CNPJ.`;
+    const asksOurCnpj = /\bcnpj\b/i.test(text) && /\b(qual|quais|vcs|vc|voces|voce|seu|sua|escritorio|neves|passa|manda|envia|enviar|tem|esse)\b/i.test(text);
+    if (asksOurCnpj) {
+      return `${name}, atuamos por meio de advogados inscritos na OAB e não possuímos CNPJ, nem emitimos boletos de cobrança. Se o documento ou boleto que você recebeu possui um CNPJ, ele não pertence ao nosso escritório.`;
     }
-    return `${name}, a Neves & Costa Advocacia (com "&") não emitimos boletos, não fazemos cobranças, não possuímos CNPJ e não temos relação com a "Advocacia Neves Costa" sem o "&".`;
+    const providedThirdPartyCnpj = (/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/.test(text) || /(?<!\d)\d{14}(?!\d)/.test(text));
+    if (providedThirdPartyCnpj) {
+      return `${name}, esse CNPJ pertence à empresa "Advocacia Neves Costa" (sem o &), com a qual não temos qualquer relação. Nós não emitimos boletos nem fazemos cobranças.`;
+    }
+    if (isNevesCostaConfusion(text)) {
+      return `${name}, nosso escritório é a Neves & Costa Advocacia (com "&", na Bahia). Não temos relação com a "Advocacia Neves Costa" (sem o &) e não emitimos boletos nem realizamos cobranças.`;
+    }
+    const isAskingWhatToDo = /\b(o que (eu )?(fa[cç]o|fazer)|como (eu )?(fa[cç]o|resolvo|proceder)|e agora|o que devo fazer)\b/i.test(text);
+    if (isAskingWhatToDo) {
+      return `${name}, como esse boleto não é nosso, não temos acesso a ele. Para sua segurança: não efetue o pagamento e conteste a cobrança diretamente no aplicativo do seu banco (DDA).`;
+    }
+    if (alreadySaid) {
+      return `${name}, como enviado no aviso anterior, nosso escritório é a Neves & Costa Advocacia (com "&", na Bahia) e não tem ligação com a empresa "Neves Costa". Não realizamos cobranças nem emitimos boletos.`;
+    }
+    return `${name}, não emitimos boletos nem realizamos cobranças, e não possuímos vínculo com a empresa "Neves Costa". Por segurança, não efetue o pagamento e verifique as pendências diretamente no aplicativo do seu banco (DDA).`;
   }
 
   return null;
@@ -1896,21 +1967,36 @@ function extractConfirmedFacts(text, existing = {}) {
   if (!t) return existing || {};
   const facts = { ...existing };
 
-  // Número processual (CNJ)
-  const cnj = t.match(/\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}/);
+  // Se o usuário negar identidade, limpa imediatamente o representante confirmado:
+  if (/(?:n[ãa]o\s+sou|n[ãa]o\s+[ée]\s+meu\s+nome|n[ãa]o\s+me\s+chamo)/i.test(t)) {
+    delete facts.representative;
+  }
+
+  // Número processual (CNJ) - 20 dígitos formatados ou puros
+  const cnj = t.match(/\d{7}[-.]?\d{2}[-.]?\d{4}[-.]?\d[-.]?\d{2}[-.]?\d{4}/) || t.match(/(?<!\d)\d{20}(?!\d)/);
   if (cnj) facts.processNumber = cnj[0];
 
-  // Nome da representante
-  const nameMatch = t.match(/(?:me chamo|meu nome [ée]|sou)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,3})/i);
-  if (nameMatch && !facts.representative) facts.representative = nameMatch[1].trim();
+  // Nome da representante: NUNCA extrai se for negação ("não sou"), se for pergunta ou termo genérico
+  const isDenial = /(?:n[ãa]o|nem)\s+(?:sou|me\s+chamo)/i.test(t);
+  if (!isDenial) {
+    const nameMatch = t.match(/(?:me chamo|meu nome [ée]|sou o?\s*dr[a]?\.?)\s+([A-Za-zÀ-ÿ]{3,20}(?:\s+[A-Za-zÀ-ÿ]{3,20}){0,3})/i);
+    if (nameMatch) {
+      const rawName = nameMatch[1].trim();
+      if (!/^(o\s+titular|a\s+titular|eu|cliente|advogado|advogada|autor|autora|reu|ré)$/i.test(rawName)) {
+        facts.representative = rawName;
+      }
+    }
+  }
 
-  // Escritório ("do escritório X" / "escritório X")
-  const officeMatch = t.match(/(?:do escrit[óo]rio|do[me]?\s+escrit[óo]rio)\s+([A-Z][^\.,;]{2,50})/i) ||
-    t.match(/escrit[óo]rio\s+([A-Z][^\.,;]{2,50})/i);
-  if (officeMatch && !facts.office) facts.office = officeMatch[1].trim().replace(/\s+$/, '');
+  // Escritório: só extrai se não for pergunta e se for afirmativo de representação externa
+  const isQuestion = /\?|quantos|qual|tem/i.test(t);
+  if (!isQuestion) {
+    const officeMatch = t.match(/(?:sou\s+do|falo\s+do|represento\s+o)\s+escrit[óo]rio\s+([A-Za-zÀ-ÿ0-9\s&]{3,40})/i);
+    if (officeMatch && !facts.office) facts.office = officeMatch[1].trim().replace(/\s+$/, '');
+  }
 
   // Empresa / credor
-  const companyMatch = t.match(/(?:empresa|representamos a(?:\s+empresa)?)\s+([A-Z][^\.,;]{2,60})/i);
+  const companyMatch = t.match(/(?:empresa|representamos a(?:\s+empresa)?)\s+([A-Za-zÀ-ÿ0-9\s&]{2,60})/i);
   if (companyMatch && !facts.company) facts.company = companyMatch[1].trim().replace(/\s+$/, '');
 
   // Objetivo atual
@@ -1934,8 +2020,16 @@ function questionFingerprint(text) {
   return crypto.createHash('sha256').update(n).digest('hex').slice(0, 16);
 }
 
-function buildUserPrompt({ currentText, conversationHistory, knowledgeBlock, facts, lastQuestion }) {
+function buildUserPrompt({ currentText, conversationHistory, knowledgeBlock, facts, lastQuestion, systemVerificationBlock, clientMemoryText = '' }) {
   const blocks = [];
+
+  if (systemVerificationBlock) {
+    blocks.push(systemVerificationBlock);
+  }
+
+  if (clientMemoryText) {
+    blocks.push(clientMemoryText);
+  }
 
   const factLines = [];
   if (facts) {
@@ -1981,7 +2075,7 @@ function getLastQuestionFromReply(text) {
   return { text: sanitized, fingerprint };
 }
 
-async function askGemini(prompt, conversationHistory = '', conversation = null, log = () => {}, mediaData = null) {
+async function askGemini(prompt, conversationHistory = '', conversation = null, log = () => {}, mediaData = null, clientMemoryText = '') {
   // Prepara fatos e sinais de conhecimento antes de qualquer await, para que
   // o fallback também tenha acesso ao knowledgeBlock.
   const previousFacts = (conversation && conversation.intake_data && conversation.intake_data.confirmedFacts) || {};
@@ -1999,6 +2093,7 @@ async function askGemini(prompt, conversationHistory = '', conversation = null, 
     classifyLaborIntent(prompt).intent !== 'other';
   const wantsKnowledge = !isLaborContext && shouldUseKnowledge(prompt);
   let knowledgeBlock = '';
+  let systemVerificationBlock = '';
   const lastQuestion = conversation?.intake_data?.lastQuestion || null;
 
   try {
@@ -2013,12 +2108,72 @@ async function askGemini(prompt, conversationHistory = '', conversation = null, 
       reason: isLaborContext ? 'labor_context' : (wantsKnowledge ? (knowledgeBlock ? 'relevant_chunks' : 'irrelevant_results') : 'no_knowledge_signal')
     });
 
+    // Validação real no banco de dados para evitar alucinações sobre cadastros inexistentes ou contratos
+    if (conversation && conversation.id && supabase) {
+      try {
+        const { data: convCases } = await supabase
+          .from('cases')
+          .select('id, title, process_number, status, procedural_step')
+          .eq('conversation_id', conversation.id)
+          .neq('status', 'encerrado')
+          .limit(5);
+
+        if (convCases && convCases.length > 0) {
+          const caseItems = convCases.map(c => `- Processo no Escritório: ${c.title || 'Ação'} | CNJ: ${c.process_number || 'Não informado'} | Fase: ${c.procedural_step || c.status || 'Em andamento'}`).join('\n');
+          systemVerificationBlock = `DADOS REAIS DO SISTEMA DO ESCRITÓRIO NEVES & COSTA:\nO cliente deste atendimento possui os seguintes processos judiciais cadastrados no escritório:\n${caseItems}\nFale somente com base nesses processos reais e estritamente para o próprio cliente. NUNCA exiba CPF, RG, endereços ou dados pessoais sensíveis no chat.`;
+        } else {
+          // Busca restrita ao telefone do contato: NUNCA permite que terceiros consultem casos alheios
+          const contactPhone = conversation.contact_phone || conversation.phone || '';
+          let phoneCases = null;
+          if (contactPhone) {
+            const cleanPhone = contactPhone.replace(/\D/g, '');
+            if (cleanPhone.length >= 8) {
+              const { data: matchedClients } = await supabase
+                .from('clients')
+                .select('id, name')
+                .ilike('phone', `%${cleanPhone.slice(-8)}%`)
+                .limit(1);
+              if (matchedClients && matchedClients.length > 0) {
+                const { data: pCases } = await supabase
+                  .from('cases')
+                  .select('id, title, process_number, status, procedural_step')
+                  .eq('client_id', matchedClients[0].id)
+                  .neq('status', 'encerrado')
+                  .limit(3);
+                if (pCases && pCases.length > 0) phoneCases = pCases;
+              }
+            }
+          }
+
+          if (phoneCases && phoneCases.length > 0) {
+            const caseItems = phoneCases.map(c => `- Processo no Escritório: ${c.title || 'Ação'} | CNJ: ${c.process_number || 'Não informado'} | Fase: ${c.procedural_step || c.status || 'Em andamento'}`).join('\n');
+            systemVerificationBlock = `DADOS REAIS DO SISTEMA DO ESCRITÓRIO NEVES & COSTA:\nO cliente deste número de telefone possui os seguintes processos cadastrados no escritório:\n${caseItems}\nFale somente com base nesses processos reais e com o próprio titular. NUNCA revele CPF, RG ou dados pessoais sensíveis.`;
+          } else {
+            systemVerificationBlock = `DADOS REAIS DO SISTEMA DO ESCRITÓRIO NEVES & COSTA:
+- NENHUM processo judicial está vinculado ao cadastro ativo deste atendimento de WhatsApp.
+- DIRETRIZES DE ATENDIMENTO:
+  * Se o interlocutor estiver perguntando sobre o processo de outra pessoa (ex.: 'processo da Dalcineia', 'processo do meu marido/amigo'), responda por sigilo profissional da advocacia (LGPD / OAB) que informações só são passadas diretamente ao titular.
+  * Se o interlocutor afirmar que É O TITULAR e perguntar sobre um processo, quem é o autor, ou fornecer um número de processo que não consta no sistema: NÃO repita o aviso de sigilo! Esclareça com presteza que esse processo não consta cadastrado no escritório no momento, e oriente que, se ele recebeu uma citação/intimação e deseja que o escritório assuma a sua defesa, pode enviar a foto ou PDF do documento para análise da equipe.
+  * NUNCA chame o interlocutor por nomes mencionados em perguntas de terceiros (ele NÃO é a Dalcineia).
+  * NUNCA forneça dados pessoais (CPF, RG, endereço, telefone, valores ou documentos).
+  * NUNCA divulgue estatísticas internas do escritório (volume de clientes, quantidade de processos ativos ou faturamento).
+  * NUNCA diga 'localizei seu registro no sistema' ou 'já achei seu contrato', pois nenhum registro pertence a este interlocutor.
+  * Se o interlocutor perguntar sobre contrato, parcelas de financiamento ou boletos de veículos: esclareça com clareza e cordialidade que NÃO administramos financiamentos bancários de veículos, boletos ou parcelas de terceiros. Trata-se de provável confusão com outra instituição.`;
+          }
+        }
+      } catch (errCheck) {
+        console.warn('[WEBHOOK] Erro ao consultar casos no Supabase:', errCheck);
+      }
+    }
+
     const fullPrompt = buildUserPrompt({
       currentText: prompt,
       conversationHistory,
       knowledgeBlock,
       facts,
-      lastQuestion
+      lastQuestion,
+      systemVerificationBlock,
+      clientMemoryText
     });
 
     const primaryParts = [{ text: fullPrompt }];
@@ -2086,7 +2241,9 @@ async function askGemini(prompt, conversationHistory = '', conversation = null, 
       conversationHistory,
       knowledgeBlock,
       facts,
-      lastQuestion
+      lastQuestion,
+      systemVerificationBlock,
+      clientMemoryText
     });
 
     const fallbackParts = [{ text: fallbackPrompt }];

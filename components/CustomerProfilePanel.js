@@ -292,7 +292,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
                   {customer.person_type === 'juridica' && customer.company_contact_name && (
                     <p><span className="text-gray-400">Contato:</span> {customer.company_contact_name}</p>
                   )}
-                  <p><span className="text-gray-400">Telefone:</span> {formatPhone(customer.phone)}</p>
+                  <p><span className="text-gray-400">Telefone:</span> {formatPhone(customer.phone) || <span className="text-gray-500 italic">Não informado</span>}</p>
                   {customer.email && <p><span className="text-gray-400">Email:</span> {customer.email}</p>}
                   {customer.birth_or_foundation_date && (
                     <p>
@@ -343,7 +343,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
                   >
                     {copiedFollowUp ? '✓ Mensagem Copiada!' : '📋 Copiar Mensagem'}
                   </button>
-                  {customer.phone && (
+                  {customer.phone && !String(customer.phone).startsWith('sem-tel') && (
                     <a
                       href={`https://wa.me/${String(customer.phone).replace(/\D/g, '')}?text=${encodeURIComponent(followUpInfo?.suggestedMessage || '')}`}
                       target="_blank"

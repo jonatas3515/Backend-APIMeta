@@ -317,7 +317,7 @@ export default function ClientsList({ onSelectClient }) {
                 </div>
 
                 <div className="col-span-5 md:col-span-2 text-gray-300">
-                  📱 {formatPhone(client.client_phone)}
+                  📱 {formatPhone(client.client_phone) || <span className="text-gray-500 italic text-xs">Não informado</span>}
                 </div>
 
                 <div className="hidden md:col-span-2 md:block text-xs font-medium text-gray-300">

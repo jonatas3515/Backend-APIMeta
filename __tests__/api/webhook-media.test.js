@@ -431,4 +431,91 @@ describe('Webhook media real path', () => {
     );
     expect(metaMediaCalls.length).toBeGreaterThan(0);
   });
+
+  test('reação a mensagem (reaction) é ignorada sem chamar IA ou responder ao cliente', async () => {
+    const reactionPayload = {
+      object: 'whatsapp_business_account',
+      entry: [{
+        id: 'WHATSAPP_BUSINESS_ACCOUNT_ID',
+        changes: [{
+          value: {
+            messaging_product: 'whatsapp',
+            metadata: { display_phone_number: '123456789', phone_number_id: 'your_phone_number_id' },
+            contacts: [{ profile: { name: 'Izabelle' }, wa_id: '556992141557' }],
+            messages: [{
+              from: '556992141557',
+              id: 'wamid.HBgMNTU2OTkyMTQxNTU3FQIAEhggQUMyQzE4ODI5NEM5OTZCQzhGNDkxNDFDRkQ0RTEyNUEA',
+              timestamp: '1732799201',
+              type: 'reaction',
+              reaction: {
+                message_id: 'wamid.HBgMNTU2OTkyMTQxNTU3FQIAERgSQzA0REQ0QTZBMzgxQjFEM0IzAA==',
+                emoji: '👍'
+              }
+            }]
+          },
+          field: 'messages'
+        }]
+      }]
+    };
+
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: reactionPayload
+    });
+
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const data = typeof res._getData() === 'string' ? JSON.parse(res._getData()) : res._getData();
+    expect(data).toMatchObject({ success: true, processed: false });
+
+    // Nenhuma mensagem foi enviada ao cliente
+    const whatsappMessagesCalls = fetchSpy.mock.calls.filter(([u]) =>
+      String(u).includes('/messages')
+    );
+    expect(whatsappMessagesCalls.length).toBe(0);
+  });
+
+  test('sticker é ignorado sem chamar IA ou responder que recebeu arquivo', async () => {
+    const stickerPayload = {
+      object: 'whatsapp_business_account',
+      entry: [{
+        id: 'WHATSAPP_BUSINESS_ACCOUNT_ID',
+        changes: [{
+          value: {
+            messaging_product: 'whatsapp',
+            metadata: { display_phone_number: '123456789', phone_number_id: 'your_phone_number_id' },
+            contacts: [{ profile: { name: 'Izabelle' }, wa_id: '556992141557' }],
+            messages: [{
+              from: '556992141557',
+              id: 'wamid.STICKER_001',
+              timestamp: '1732799201',
+              type: 'sticker',
+              sticker: {
+                id: 'STICKER_ID_001',
+                mime_type: 'image/webp'
+              }
+            }]
+          },
+          field: 'messages'
+        }]
+      }]
+    };
+
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: stickerPayload
+    });
+
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const data = typeof res._getData() === 'string' ? JSON.parse(res._getData()) : res._getData();
+    expect(data).toMatchObject({ success: true, processed: false });
+
+    const whatsappMessagesCalls = fetchSpy.mock.calls.filter(([u]) =>
+      String(u).includes('/messages')
+    );
+    expect(whatsappMessagesCalls.length).toBe(0);
+  });
 });

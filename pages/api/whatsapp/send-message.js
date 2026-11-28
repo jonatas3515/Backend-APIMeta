@@ -114,13 +114,19 @@ async function handler(req, res) {
 
     if (msgError) throw msgError;
 
-    // Resposta ativa do atendente desarquiva a conversa.
+    // Resposta ativa do atendente coloca a conversa em modo humano e desarquiva se necessário
+    const convUpdates = {
+      mode: 'human',
+      updated_at: new Date().toISOString()
+    };
     if (conversation.archived === true) {
-      await supabase
-        .from('conversations')
-        .update({ archived: false, archived_at: null })
-        .eq('id', conversationIdUsed);
+      convUpdates.archived = false;
+      convUpdates.archived_at = null;
     }
+    await supabase
+      .from('conversations')
+      .update(convUpdates)
+      .eq('id', conversationIdUsed);
 
     const auditDetails = {
       to: hashPhone(phone),

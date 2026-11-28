@@ -45,7 +45,6 @@ export default function LandingPage({ onOpenLogin }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isAnual, setIsAnual] = useState(true);
   const [planosLoading, setPlanosLoading] = useState(true);
-  const [showJusJNCPopup, setShowJusJNCPopup] = useState(false);
   const [signupOpen, setSignupOpen] = useState(false);
   const [form, setForm] = useState({
     office_name: '',
@@ -557,17 +556,19 @@ export default function LandingPage({ onOpenLogin }) {
                     className="hover:opacity-80 transition-opacity"
                     title="Fast Cash Flow"
                   >
-                    <img src="https://i.im.ge/2025/11/02/nzgjAc.Logo-White.png" alt="Fast Cash Flow" className="h-10 w-auto" />
+                    <img src="https://i.im.ge/2025/11/02/nzgjAc.Logo-White.png" alt="Fast Cash Flow" className="h-6 w-auto" />
                   </a>
 
-                  {/* Jus JNC - com popup */}
-                  <button
-                    onClick={() => setShowJusJNCPopup(!showJusJNCPopup)}
+                  {/* Jus JNC */}
+                  <a
+                    href="https://app.nevesecosta.com.br/"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="hover:opacity-80 transition-opacity"
-                    title="Jus JNC"
+                    title="Jus JNC - Gerenciador de Escritórios"
                   >
-                    <img src="https://i.im.ge/2025/12/20/BSw0fS.JusJNC-White.png" alt="Jus JNC" className="h-12 w-auto" />
-                  </button>
+                    <img src="https://i.im.ge/2025/12/20/BSw0fS.JusJNC-White.png" alt="Jus JNC" className="h-8 w-auto" />
+                  </a>
 
                   {/* Neves & Costa */}
                   <a
@@ -577,7 +578,7 @@ export default function LandingPage({ onOpenLogin }) {
                     className="hover:opacity-80 transition-opacity"
                     title="Neves & Costa Advocacia"
                   >
-                    <img src="https://i.im.ge/2025/10/18/nRo1MP.Logo-transparente.png" alt="Neves & Costa" className="h-14 w-auto" />
+                    <img src="https://i.im.ge/2025/10/18/nRo1MP.Logo-transparente.png" alt="Neves & Costa" className="h-10 w-auto" />
                   </a>
 
                   {/* Animes JNC */}
@@ -588,7 +589,7 @@ export default function LandingPage({ onOpenLogin }) {
                     className="hover:opacity-80 transition-opacity"
                     title="Animes JNC"
                   >
-                    <img src="https://i.im.ge/2025/12/21/BDiDfm.Animes-JNC.png" alt="Animes JNC" className="h-12 w-auto" />
+                    <img src="https://i.im.ge/2025/12/21/BDiDfm.Animes-JNC.png" alt="Animes JNC" className="h-8 w-auto" />
                   </a>
 
                   {/* Fast Savorys */}
@@ -599,25 +600,10 @@ export default function LandingPage({ onOpenLogin }) {
                     className="hover:opacity-80 transition-opacity"
                     title="Fast Savorys"
                   >
-                    <img src="/FastSavorys.png" alt="Fast Savorys" className="h-12 w-auto" />
+                    <img src="/FastSavorys.png" alt="Fast Savorys" className="h-8 w-auto" />
                   </a>
                 </div>
               </div>
-
-              {/* Popup do Jus JNC */}
-              {showJusJNCPopup && (
-                <div className="bg-neutral-900 border border-yellow-500/30 rounded-lg p-3 relative inline-block mt-2">
-                  <button
-                    onClick={() => setShowJusJNCPopup(false)}
-                    className="absolute top-1 right-2 text-neutral-400 hover:text-white text-sm"
-                  >
-                    ✕
-                  </button>
-                  <p className="text-yellow-400 text-sm flex items-center gap-2 pr-4">
-                    🚧 Sistema em produção - Gerenciador de Escritórios
-                  </p>
-                </div>
-              )}
             </div>
 
             {/* Links */}

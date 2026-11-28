@@ -223,6 +223,15 @@ async function handler(req, res) {
         status: 'sent'
       }]);
 
+    // Atualiza conversa para modo 'human' e atualiza timestamp para pausar o bot enquanto houver atendimento humano
+    await supabase
+      .from('conversations')
+      .update({
+        mode: 'human',
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', conversation_id);
+
     if (msgError) {
       safeError('send_message_save_failed', msgError, {
         requestId: conversation_id,

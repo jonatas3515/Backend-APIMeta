@@ -46,17 +46,31 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem markdown em volta, sem introdu�
     "comarca": "<Nome da comarca ou município se identificado, ex: Itamaraju ou null>",
     "vara": "<Nome da vara ou juízo de origem se identificado, ex: Vara do Sistema dos Juizados ou null>",
     "cidade": "<Cidade de origem se identificada, ex: Itamaraju ou null>",
-    "autor": "<Nome da parte autora / recorrida / exequente se identificado>",
-    "reu": "<Nome da parte ré / recorrente / executada se identificado>",
+    "autor": "<Nome da parte autora / recorrida / exequente / requerente se identificado>",
+    "reu": "<Nome da parte ré / recorrente / executada / requerida se identificado>",
+    "autor_dados": {
+      "nome": "<Nome completo da parte autora / requerente / exequente>",
+      "cpf_cnpj": "<CPF ou CNPJ se constar no texto, senão null>",
+      "data_nascimento": "<Data de nascimento no formato AAAA-MM-DD se constar no texto, senão null>",
+      "telefone": "<Número de telefone ou WhatsApp se constar no texto, senão null>"
+    },
+    "reu_dados": {
+      "nome": "<Nome completo da parte ré / requerida / executada>",
+      "cpf_cnpj": "<CPF ou CNPJ se constar no texto, senão null>",
+      "data_nascimento": "<Data de nascimento no formato AAAA-MM-DD se constar no texto, senão null>",
+      "telefone": "<Número de telefone se constar no texto, senão null>"
+    },
     "advogado_autor": "<Nome do advogado da parte autora/recorrida se identificado>",
     "advogado_reu": "<Nome do advogado da parte ré/recorrente se identificado>",
     "cliente_provavel": "<Nome da parte cliente do escritório (ex: Rogerio Araujo Costa se o advogado for Jonatas do Nascimento Costa)>",
+    "polo_representado_sugerido": "<autor | reu>",
     "titulo_sugerido": "<Título do caso, ex: Cumprimento de Sentença — Rogerio Araujo Costa>",
     "area_juridica": "<consumidor | civel | trabalhista | previdenciario | bancario | outro>"
   },
-  "tipo_ato": "<Decisão Monocrática | Sentença | Despacho | Acórdão | Certidão | Audiência Designada | Intimação>",
-  "resumo": "<Resumo claro e objetivo em 1 a 3 frases do que foi decidido>",
-  "resultado": "<recurso_negado_provimento | recurso_provido | procedencia | procedencia_parcial | improcedencia | acordo_homologado | intimacao_prazo | audiencia_marcada | mero_expediente>",
+  "data_ato": "<Data em que o ato foi protocolado, proferido ou movimentado no formato AAAA-MM-DD (ex: 2026-11-20), se constar no texto, senão null>",
+  "tipo_ato": "<Petição / Manifestação | Despacho | Decisão Interlocutória | Decisão Monocrática | Sentença | Acórdão | Ato Ordinatório | Certidão | Audiência Designada | Intimação>",
+  "resumo": "<Resumo claro e objetivo em 1 a 3 frases do que foi decidido ou peticionado/manifestado>",
+  "resultado": "<recurso_negado_provimento | recurso_provido | procedencia | procedencia_parcial | improcedencia | acordo_homologado | intimacao_prazo | audiencia_marcada | peticao_juntada | mero_expediente>",
   "fase_sugerida": "<conciliacao | instrucao | sentenca | recurso | execucao | acordo>",
   "audiencia": {
     "identificada": false,
@@ -106,22 +120,33 @@ Regras Cruciais:
 4. FASE PROCESSUAL:
    - Se o recurso foi improvido/negado provimento e confirmada a condenação, a fase sugerida deve ser "execucao" (Cumprimento de Sentença).
    - Se houver audiência de instrução ou despacho determinando provas/depoimentos, a fase sugerida deve ser "instrucao".
-5. REGRAS OBRIGATÓRIAS PARA 'tarefas_sugeridas' (PERSPECTIVA DO ESCRITÓRIO DO ADVOGADO):
-   - O sistema é utilizado pelo escritório de advocacia que representa o cliente (normalmente o Autor ou a parte assistida pelo escritório).
-   - As tarefas devem ser redigidas ESTRITAMENTE sob a ótica do que o ADVOGADO ou a EQUIPE DO ESCRITÓRIO deve fazer:
+5. REGRAS OBRIGATÓRIAS PARA 'tarefas_sugeridas' E 'resumo' (PERSPECTIVA DO ESCRITÓRIO DO ADVOGADO):
+   - O sistema é utilizado pelo escritório de advocacia 'NEVES & COSTA ADVOCACIA' (advogado principal Jonatas do Nascimento Costa).
+   - As tarefas e o resumo DEVEM ser redigidos ESTRITAMENTE sob a ótica do que o ADVOGADO ou a EQUIPE DO ESCRITÓRIO deve fazer para defender os interesses do seu CLIENTE (seja Autor ou Réu).
    - NUNCA crie tarefas como "Intimar as partes...", "Agendar AIJ...", "Expedir mandado...", "Publicar decisão...". Quem intima, agenda audiência e expede atos é o Juiz/Cartório judicial, NUNCA o advogado!
-   - Se houver audiência designada ou pautada (AIJ, Conciliação, Una):
-     * Se ainda não tiver data confirmada: "Aguardando data da AIJ" ou "Aguardando designação de audiência".
-     * Se tiver data/hora: "Acompanhar AIJ designada para [data e hora] e preparar/orientar o cliente".
-   - Se a decisão fixar condenação em dinheiro ou obrigação contra a parte ré (favorável ao nosso cliente):
-     * O escritório NÃO cumpre a condenação; quem cumpre e paga é a parte ré!
-     * Use: "Aguardar cumprimento voluntário pela parte ré (R$ [valor total]) ou protocolar Cumprimento de Sentença".
-   - Apenas se nosso cliente for expressamente condenado ou intimado a praticar ato específico (ex: emendar a petição inicial, juntar comprovante de residência, recolher custas):
-     * Use: "Cumprir determinação judicial: [especificar o que nosso cliente deve juntar ou fazer]".
-   - Se houver prazo aberto para o escritório peticionar (ex: Réplica, Contrarrazões, Recurso, Manifestação):
-     * Use: "Apresentar [tipo da peça] até [data limite ou prazo]".
-   - Se houver prazo aberto para a parte contrária:
-     * Use: "Aguardar manifestação / prazo recursal da parte ré".
+   
+   A) SE O ESCRITÓRIO REPRESENTA O RÉU / EXECUTADO (DEFESA):
+      * Se houver ordem de SISBAJUD / bloqueio judicial / penhora de ativos contra a parte executada:
+        - NUNCA diga para comemorar ou recolher o dinheiro! O dinheiro a ser bloqueado é da cliente defendida!
+        - Crie tarefas como: "Acompanhar ordem de bloqueio via SISBAJUD nas contas da executada e verificar eventuais constrições indevidas."
+        - "Avaliar cabimento de impugnação ao cumprimento de sentença por impenhorabilidade (salário / poupança até 40 salários mínimos) ou excesso de execução."
+        - "Orientar a cliente executada sobre a ordem de bloqueio judicial e monitorar movimentações bancárias."
+      * Se houver decurso de prazo da ré/executada ou petição protocolada pela defesa (ex: evento de Juntada de Petição pela defesa):
+        - "Acompanhar apreciação judicial da petição protocolada pela defesa nos autos."
+      * Se a decisão for desfavorável ao réu (condenação):
+        - "Avaliar cabimento de recurso inominado/apelação ou orientar a parte ré sobre cumprimento voluntário/acordo para evitar penhora."
+
+   B) SE O ESCRITÓRIO REPRESENTA O AUTOR / EXEQUENTE:
+      * Se houver condenação em dinheiro contra a parte ré:
+        - "Aguardar cumprimento voluntário pela parte ré (R$ [valor total]) ou protocolar Cumprimento de Sentença / requerer SISBAJUD."
+      * Se houver prazo aberto para o réu contestar/recorrer:
+        - "Aguardar manifestação / prazo recursal da parte ré."
+
+   C) REGRAS COMUNS (AUDIÊNCIAS E PRAZOS DO ESCRITÓRIO):
+      * Se houver audiência designada ou pautada (AIJ, Conciliação, Una) com data futura:
+        - "Acompanhar [tipo da audiência] designada para [data e hora] e preparar/orientar o cliente."
+      * Se houver prazo aberto para o escritório peticionar:
+        - "Apresentar [tipo da peça, ex: Contrarrazões, Impugnação, Manifestação] até [data limite ou prazo]."
 6. REGRAS CRÍTICAS PARA 'tipo_de_prazo', 'audiencia' E EVENTOS PASSADOS:
    - ATENÇÃO MÁXIMA A HISTÓRICO PROCESSUAL: Em extratos de sistemas judiciais (Projudi, PJe, e-SAJ), os eventos mais recentes aparecem no topo com numeração maior (ex: evento 103, 102... ou evento 227, 226...). Dê prioridade total aos eventos mais recentes do topo!
    - NUNCA identifique audiências que já foram REALIZADAS, REDESIGNADAS NO PASSADO ou CANCELADAS como audiência futura! Se no histórico constar "Audiência de Conciliação Realizada" em datas passadas (2025, início de 2026, etc.), a 'audiencia.identificada' DEVE SER FALSE.
@@ -129,7 +154,33 @@ Regras Cruciais:
    - 'titulo_sugerido' e 'tipo_caso': JAMAIS dê nome de "Conciliação" ou "Audiência de Conciliação" ao processo por causa de conciliações passadas. Use a fase ou matéria principal (ex: "Cumprimento de Sentença — [Cliente]" ou "Recurso Inominado — [Cliente]" ou o assunto "Dano Moral / Consumidor").
    - Se o ato processual recente marcar ou mencionar Audiência de Instrução e Julgamento (AIJ) futura, preencha 'prazo.tipo' com "Audiência de Instrução e Julgamento".
    - Preencha 'fase_sugerida' como "instrucao" se houver AIJ futura, "execucao" se for cumprimento de sentença/penhora/bloqueio, e "recurso" se estiver na Turma Recursal ou Tribunal.
-7. Seja estrito: não invente datas ou valores ausentes no texto.`;
+7. QUALIFICAÇÃO DAS PARTES E IDENTIFICAÇÃO DO POLO REPRESENTADO:
+   - Extraia com atenção os dados de qualificação de ambas as partes (autor e réu): nome completo, CPF/CNPJ, data de nascimento (formato AAAA-MM-DD) e telefone/WhatsApp, caso constem no cabeçalho, relatório, petição ou qualificação processual.
+   - PRIORIDADE 1 - CONTEXTO FORNECIDO: Se o 'Contexto do Caso Atual' informar qual polo o escritório representa ('reu' ou 'autor') ou o nome do cliente já cadastrado, defina OBRIGATORIAMENTE 'polo_representado_sugerido' com esse mesmo polo e 'cliente_provavel' com o nome desse cliente!
+   - PRIORIDADE 2 - ADVOGADOS DO ESCRITÓRIO (JONATAS DO NASCIMENTO COSTA / NEVES & COSTA):
+     * O escritório usuário deste sistema é a 'NEVES & COSTA ADVOCACIA' e o advogado principal é 'JONATAS DO NASCIMENTO COSTA'.
+     * ATENÇÃO AO HISTÓRICO DE EVENTOS / MOVIMENTAÇÕES: Se o cabeçalho tiver "Advogados Mostrar/Ocultar", examine os eventos do processo!
+     * Se constar petição juntada por 'JONATAS DO NASCIMENTO COSTA' ou advogado de 'NEVES & COSTA' em prol da ré/executada (ex: logo após prazo da ré/executada), defina 'polo_representado_sugerido' como 'reu' e 'cliente_provavel' com o nome da parte ré/executada!
+     * Se constar atuação em prol do autor/exequente, defina 'polo_representado_sugerido' como 'autor' e 'cliente_provavel' com o nome da parte autora.
+   - PRIORIDADE 3 - TÍTULO DO CASO NO CONTEXTO: Se o título contiver o nome da parte ré (ex: "Cumprimento de Sentença — DALCINEIA SANTOS DA HORA"), essa parte é a cliente defendida! Defina 'polo_representado_sugerido' como 'reu'.
+   - Apenas se for impossível identificar por qualquer dos critérios acima, sugira 'autor'.
+8. DISTINÇÃO JURÍDICA ESSENCIAL DE 'tipo_ato' (QUEM PRATICA O ATO):
+   - MAGISTRADOS (Juiz de Direito, Desembargador, Ministro): São as ÚNICAS autoridades que proferem 'Despacho', 'Decisão Interlocutória', 'Decisão Monocrática', 'Sentença' ou 'Acórdão'.
+     * 'Despacho': ato judicial de mero andamento processual, SEM conteúdo decisório (ex: "Diga a parte autora...", "Cumpra-se", "Intime-se", "Aguarde-se").
+     * 'Decisão Interlocutória': pronunciamento do juiz COM conteúdo decisório sobre incidente, liminar, tutela, penhora, bloqueio, IDPJ, perícia, etc.
+     * 'Sentença': ato do juiz de 1º grau que resolve o mérito ou extingue o processo.
+     * 'Acórdão': decisão colegiada de turma recursal ou tribunal.
+   - ADVOGADOS / PARTES (Jonatas do Nascimento Costa, Neves & Costa, Autor, Réu, Exequente, Executado):
+     * NUNCA classifique uma manifestação, requerimento ou protocolo de petição feito por advogado ou partes como 'Despacho' ou 'Decisão'! Quem despacha é o juiz!
+     * Se a movimentação do topo for 'Juntada de Petição', 'Petição', 'Manifestação', 'Requerimento', 'Contestação', 'Protocolo do IDPJ', 'Cumprimento de Sentença' ou qualquer peça protocolada pelo advogado (ex: JONATAS DO NASCIMENTO COSTA), defina 'tipo_ato' obrigatoriamente como 'Petição / Manifestação' (ou 'Juntada de Petição') e 'resultado' como 'peticao_juntada'!
+   - CARTÓRIO / SECRETARIA / SERVENTUÁRIO:
+     * 'Ato Ordinatório': atos administrativos praticados pela secretaria/cartório (ex: "Remetidos os autos", "Ato ordinatório praticado").
+     * 'Certidão': atos que atestam fatos processuais (ex: decurso de prazo, trânsito em julgado).
+9. REGRA CRUCIAL PARA 'data_ato':
+   - Extraia a data exata em que o ato/movimentação processual do topo foi praticado, protocolado ou publicado.
+   - Exemplo concreto de histórico Projudi: '239 Juntada de Petição 20/11/26 JONATAS DO NASCIMENTO COSTA' -> a data do ato é '2026-11-20' (20 de novembro de 2026)!
+   - NÃO invente a data de hoje. Use a data que consta na movimentação no formato AAAA-MM-DD. Se ausente, retorne null.
+10. Seja estrito: não invente datas ou valores ausentes no texto.`;
 }
 
 async function handler(req, res) {
@@ -165,6 +216,48 @@ async function handler(req, res) {
         error: 'Não foi possível estruturar a resposta da IA.',
         raw: rawAiResponse
       });
+    }
+
+    // Normalização e extração de data do ato processual (AAAA-MM-DD)
+    if (parsed.data_ato && typeof parsed.data_ato === 'string') {
+      const trimmedDate = parsed.data_ato.trim();
+      const brMatch = trimmedDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+      if (brMatch) {
+        const day = brMatch[1].padStart(2, '0');
+        const month = brMatch[2].padStart(2, '0');
+        const year = brMatch[3].length === 2 ? `20${brMatch[3]}` : brMatch[3];
+        parsed.data_ato = `${year}-${month}-${day}`;
+      } else if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDate)) {
+        parsed.data_ato = null;
+      }
+    }
+
+    // Se a IA não pegou data_ato mas o texto possui cabeçalho de evento com data (ex: "239 Juntada de Petição 20/11/26")
+    if (!parsed.data_ato) {
+      const eventDateMatch = text.slice(0, 1500).match(/(?:Juntada de Petição|Petição|Despacho|Decisão|Sentença|Audiência|Ato Ordinatório|Certidão)[^\n\r]*?(\d{2}\/\d{2}\/\d{2,4})/i)
+        || text.slice(0, 1500).match(/(\d{2}\/\d{2}\/\d{2,4})/);
+      if (eventDateMatch) {
+        const parts = eventDateMatch[1].split('/');
+        const day = parts[0].padStart(2, '0');
+        const month = parts[1].padStart(2, '0');
+        const year = parts[2].length === 2 ? `20${parts[2]}` : parts[2];
+        parsed.data_ato = `${year}-${month}-${day}`;
+      }
+    }
+
+    // Salvaguarda: NUNCA permitir que petição/manifestação protocolada por advogado seja rotulada como Despacho
+    if (parsed.tipo_ato) {
+      parsed.tipo_ato = parsed.tipo_ato.trim();
+      if (/despacho/i.test(parsed.tipo_ato)) {
+        const snippet = text.slice(0, 1500);
+        if (/juntada de peti[cç][aã]o|manifesta[cç][aã]o|protocolo do idpj|peti[cç][aã]o do autor|peti[cç][aã]o do r[eé]u/i.test(snippet) ||
+            /jonatas do nascimento costa/i.test(snippet)) {
+          parsed.tipo_ato = 'Petição / Manifestação';
+          if (parsed.resultado === 'mero_expediente') {
+            parsed.resultado = 'peticao_juntada';
+          }
+        }
+      }
     }
 
     // Normalização e proteção matemática de valores (Garantia de integridade)
