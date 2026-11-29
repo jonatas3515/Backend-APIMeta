@@ -29,6 +29,10 @@ jest.mock('../lib/safeLogger', () => ({
   safeError: jest.fn()
 }));
 
+jest.mock('../lib/useAuth', () => ({
+  useAuth: () => ({ profile: { id: 'user-1', office_id: 'office-1', role: 'advogado' }, isMaster: () => false })
+}));
+
 import { __mocks } from '../lib/supabaseClient';
 import TasksQuickPanel from '../components/TasksQuickPanel';
 

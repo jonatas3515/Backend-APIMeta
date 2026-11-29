@@ -43,22 +43,33 @@ function parseArgs(argv) {
   return args;
 }
 
-function getBackupKey() {
-  const secret = process.env.BACKUP_ENCRYPTION_KEY || process.env.SUPABASE_ACCESS_TOKEN;
-  if (!secret) throw new Error('Nenhuma chave de decifragem disponivel.');
-  return crypto.createHash('sha256').update(secret).digest();
-}
-
 function decryptPayload(encText) {
   const parsed = JSON.parse(encText);
-  const key = getBackupKey();
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(parsed.iv, 'base64'));
-  decipher.setAuthTag(Buffer.from(parsed.tag, 'base64'));
-  const plain = Buffer.concat([
-    decipher.update(Buffer.from(parsed.data, 'base64')),
-    decipher.final(),
-  ]).toString('utf8');
-  return JSON.parse(plain);
+  const candidates = [
+    process.env.BACKUP_ENCRYPTION_KEY,
+    process.env.SUPABASE_ACCESS_TOKEN,
+  ].filter(Boolean);
+
+  if (candidates.length === 0) {
+    throw new Error('Nenhuma chave de decifragem disponivel.');
+  }
+
+  let lastErr = null;
+  for (const secret of candidates) {
+    try {
+      const key = crypto.createHash('sha256').update(secret).digest();
+      const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(parsed.iv, 'base64'));
+      decipher.setAuthTag(Buffer.from(parsed.tag, 'base64'));
+      const plain = Buffer.concat([
+        decipher.update(Buffer.from(parsed.data, 'base64')),
+        decipher.final(),
+      ]).toString('utf8');
+      return JSON.parse(plain);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('Falha ao decifrar snapshot.');
 }
 
 async function execSql(projectRef, token, query) {

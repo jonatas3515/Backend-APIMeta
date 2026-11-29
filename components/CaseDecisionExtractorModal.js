@@ -68,6 +68,8 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
   // Tokens estáveis de idempotência e revisão humana de tarefas abertas
   const [operationBatchId, setOperationBatchId] = useState(null);
   const [taskUids, setTaskUids] = useState({});
+  const [createdCaseId, setCreatedCaseId] = useState(null);
+  const [createdConversationId, setCreatedConversationId] = useState(null);
   const [existingOpenTasks, setExistingOpenTasks] = useState([]);
   const [existingTaskActions, setExistingTaskActions] = useState({});
 
@@ -349,12 +351,19 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         });
         setOperationBatchId(batchId);
         setTaskUids(generatedUids);
+        setCreatedCaseId(storedDraft?.createdCaseId || null);
+        setCreatedConversationId(storedDraft?.createdConversationId || null);
         setSelectedTasks(initialTasks);
         setEditedTasks(initialEdits);
 
         try {
           if (typeof window !== 'undefined') {
-            window.sessionStorage.setItem(draftKey, JSON.stringify({ operationBatchId: batchId, taskUids: generatedUids }));
+            window.sessionStorage.setItem(draftKey, JSON.stringify({
+              operationBatchId: batchId,
+              taskUids: generatedUids,
+              createdCaseId: storedDraft?.createdCaseId || null,
+              createdConversationId: storedDraft?.createdConversationId || null
+            }));
           }
         } catch (_) {}
 
@@ -440,7 +449,25 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
       }
 
       // 1. Sincronização / Cadastro com a Aba Clientes (tabela conversations)
-      let conversationId = targetCase?.conversation_id || null;
+      const draftKey = getDraftKey(targetCase?.id || 'new', text);
+      const batchToken = operationBatchId || newUid();
+
+      const persistDraftProgress = (extra = {}) => {
+        try {
+          if (typeof window !== 'undefined') {
+            const prev = JSON.parse(window.sessionStorage.getItem(draftKey) || '{}');
+            window.sessionStorage.setItem(draftKey, JSON.stringify({
+              ...prev,
+              operationBatchId: batchToken,
+              taskUids,
+              ...extra
+            }));
+          }
+        } catch (_) {}
+      };
+
+      // Se houver conversa já vinculada/criada em tentativa anterior, reutiliza
+      let conversationId = targetCase?.conversation_id || createdConversationId || null;
       const clientNameTrimmed = (clientDetails.name || '').trim();
 
       if (clientNameTrimmed) {
@@ -535,6 +562,8 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
 
             if (!errCreateClient && createdClient) {
               conversationId = createdClient.id;
+              setCreatedConversationId(createdClient.id);
+              persistDraftProgress({ createdConversationId: createdClient.id });
             } else {
               console.warn('[AI-EXTRACT] Erro ao cadastrar cliente em conversations:', errCreateClient);
             }
@@ -552,75 +581,108 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           return;
         }
 
-        const todayFormatted = new Date().toLocaleDateString('pt-BR');
-        const eventDate = formatDatePtBr(analysis.data_ato) || todayFormatted;
-        const atoLabel = analysis.tipo_ato || 'Movimentação';
-        let newNotes = analysis.resumo ? `[${eventDate} - ${atoLabel}]: ${analysis.resumo.trim()}` : '';
+        const dp = analysis.dados_processo || {};
+        const processNumberTrimmed = newCaseData.process_number ? newCaseData.process_number.trim() : null;
 
-        if (applyFees && (editableCondenacao || editableHonorariosPercentual)) {
-          const valCond = Number(editableCondenacao) || null;
-          const pct = Number(editableHonorariosPercentual) || 20;
-          const finalEst = valCond ? (valCond * pct) / 100 : null;
-          const feeData = {
-            fee_type: 'percentual',
-            fee_percentage: pct,
-            fee_basis: 'condenacao',
-            awarded_value: valCond,
-            fee_final_value: finalEst
+        if (createdCaseId) {
+          activeCaseId = createdCaseId;
+          activeCaseTitle = newCaseData.title.trim();
+        } else {
+          const todayFormatted = new Date().toLocaleDateString('pt-BR');
+          const eventDate = formatDatePtBr(analysis.data_ato) || todayFormatted;
+          const atoLabel = analysis.tipo_ato || 'Movimentação';
+          let newNotes = analysis.resumo ? `[${eventDate} - ${atoLabel}]: ${analysis.resumo.trim()}` : '';
+
+          if (applyFees && (editableCondenacao || editableHonorariosPercentual)) {
+            const valCond = Number(editableCondenacao) || null;
+            const pct = Number(editableHonorariosPercentual) || 20;
+            const finalEst = valCond ? (valCond * pct) / 100 : null;
+            const feeData = {
+              fee_type: 'percentual',
+              fee_percentage: pct,
+              fee_basis: 'condenacao',
+              awarded_value: valCond,
+              fee_final_value: finalEst
+            };
+            newNotes = serializeFeeIntoNotes(newNotes, feeData);
+          }
+
+          const courtDivisionName = (newCaseData.court_division || dp.vara || dp.orgao_julgador || '').trim() || null;
+          const agencyName = (newCaseData.agency || dp.orgao_julgador || courtDivisionName || '').trim() || null;
+          const municipalityName = (newCaseData.judicial_district || dp.comarca || dp.cidade || '').trim() || null;
+          const caseTypeName = (newCaseData.case_type || dp.tipo_caso || dp.classe || '').trim() || null;
+
+          const newCasePayload = {
+            conversation_id: conversationId,
+            office_id: office?.id || '00000000-0000-0000-0000-000000000001',
+            title: newCaseData.title.trim(),
+            process_number: processNumberTrimmed,
+            court: newCaseData.court || dp.tribunal || 'TJ',
+            judicial_district: newCaseData.judicial_district ? newCaseData.judicial_district.trim() : municipalityName,
+            court_division: courtDivisionName,
+            legal_area: newCaseData.legal_area || dp.area_juridica || 'civel',
+            case_type: caseTypeName,
+            status: newCaseData.status || (analysis.fase_sugerida === 'execucao' ? 'em_execucao' : 'em_andamento'),
+            procedural_step: analysis.fase_sugerida || 'execucao',
+            priority: 'alta',
+            notes: newNotes,
+            deadline_date: deadlineDate,
+            deadline_type: deadlineType,
+            agency: agencyName,
+            client_role: representedRole,
+            municipality: municipalityName,
+            idempotency_key: batchToken
           };
-          newNotes = serializeFeeIntoNotes(newNotes, feeData);
+
+          const { data: createdCase, error: createError } = await supabase
+            .from('cases')
+            .insert([newCasePayload])
+            .select()
+            .single();
+
+          if (createError) {
+            const isDupCase = createError.code === '23505' || String(createError.message || '').includes('uq_cases_office_idempotency');
+            if (isDupCase) {
+              const { data: existingCase } = await supabase
+                .from('cases')
+                .select('id, title')
+                .eq('idempotency_key', batchToken)
+                .maybeSingle();
+              if (!existingCase) throw createError;
+              activeCaseId = existingCase.id;
+              activeCaseTitle = existingCase.title;
+            } else {
+              throw createError;
+            }
+          } else {
+            activeCaseId = createdCase.id;
+            activeCaseTitle = createdCase.title;
+          }
+
+          setCreatedCaseId(activeCaseId);
+          persistDraftProgress({ createdCaseId: activeCaseId });
         }
 
-        const dp = analysis.dados_processo || {};
-        const courtDivisionName = (newCaseData.court_division || dp.vara || dp.orgao_julgador || '').trim() || null;
-        const agencyName = (newCaseData.agency || dp.orgao_julgador || courtDivisionName || '').trim() || null;
-        const municipalityName = (newCaseData.judicial_district || dp.comarca || dp.cidade || '').trim() || null;
-        const caseTypeName = (newCaseData.case_type || dp.tipo_caso || dp.classe || '').trim() || null;
-
-        const newCasePayload = {
-          conversation_id: conversationId,
-          office_id: office?.id || '00000000-0000-0000-0000-000000000001',
-          title: newCaseData.title.trim(),
-          process_number: newCaseData.process_number ? newCaseData.process_number.trim() : null,
-          court: newCaseData.court || dp.tribunal || 'TJ',
-          judicial_district: newCaseData.judicial_district ? newCaseData.judicial_district.trim() : municipalityName,
-          court_division: courtDivisionName,
-          legal_area: newCaseData.legal_area || dp.area_juridica || 'civel',
-          case_type: caseTypeName,
-          status: newCaseData.status || (analysis.fase_sugerida === 'execucao' ? 'em_execucao' : 'em_andamento'),
-          procedural_step: analysis.fase_sugerida || 'execucao',
-          priority: 'alta',
-          notes: newNotes,
-          deadline_date: deadlineDate,
-          deadline_type: deadlineType,
-          agency: agencyName,
-          client_role: representedRole,
-          municipality: municipalityName
-        };
-
-        const { data: createdCase, error: createError } = await supabase
-          .from('cases')
-          .insert([newCasePayload])
-          .select()
-          .single();
-
-        if (createError) throw createError;
-
-        activeCaseId = createdCase.id;
-        activeCaseTitle = createdCase.title;
-
-        // Cria vínculo no case_processes se houver número de processo
-        if (newCasePayload.process_number) {
+        // Cria vínculo no case_processes de forma idempotente se houver número de processo
+        if (processNumberTrimmed && activeCaseId) {
           try {
-            await supabase.from('case_processes').insert([{
-              case_id: createdCase.id,
-              process_number: newCasePayload.process_number,
-              court_name: newCasePayload.court || 'TJ',
-              court_unit: newCasePayload.court_division || null,
-              client_role: representedRole,
-              is_primary: true,
-              monitoring_status: 'ativo'
-            }]);
+            const { data: existingProc } = await supabase
+              .from('case_processes')
+              .select('id')
+              .eq('case_id', activeCaseId)
+              .eq('process_number', processNumberTrimmed)
+              .maybeSingle();
+            if (!existingProc) {
+              await supabase.from('case_processes').insert([{
+                case_id: activeCaseId,
+                process_number: processNumberTrimmed,
+                court_name: newCaseData.court || dp.tribunal || 'TJ',
+                court_unit: (newCaseData.court_division || dp.vara || dp.orgao_julgador || '').trim() || null,
+                client_role: representedRole,
+                is_primary: true,
+                monitoring_status: 'ativo'
+              }]);
+            }
           } catch (e) {
             console.warn('[AI-EXTRACT] Erro ao cadastrar case_processes:', e);
           }
@@ -734,7 +796,6 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
       }
 
       const partialErrors = [];
-      const batchToken = operationBatchId || newUid();
 
       // Aplica decisões humanas sobre tarefas abertas anteriores (sem baixa automática)
       for (const t of existingOpenTasks) {
@@ -819,6 +880,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           title: taskTitle,
           description: `Gerada automaticamente via IA para o caso "${activeCaseTitle}"`,
           case_id: activeCaseId,
+          ...(office?.id ? { office_id: office.id } : {}),
           priority: 'alta',
           due_date: dueDate,
           status: 'pendente',

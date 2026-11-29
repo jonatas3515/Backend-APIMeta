@@ -459,11 +459,24 @@ async function handlePatch(req, res) {
       updateQuery = updateQuery.eq('office_id', tenantOfficeId);
     }
 
+    if (Object.prototype.hasOwnProperty.call(updates, 'expected_deadline_date') && updates.expected_deadline_date !== undefined) {
+      updateQuery = updates.expected_deadline_date === null
+        ? updateQuery.is('deadline_date', null)
+        : updateQuery.eq('deadline_date', updates.expected_deadline_date);
+    }
+
     const { data, error } = await updateQuery
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+
+    if (!data) {
+      logger('warn', 'CASE_UPDATE_PRECONDITION_FAILED', { userId, caseId: id, httpStatus: 409 });
+      return res.status(409).json({
+        error: 'O registro não foi alterado porque já foi modificado por outro usuário ou não pertence ao seu escritório.'
+      });
+    }
 
     clearCacheByPrefix(`cases:list:${userId}:`);
     deleteCache(`cases:detail:${id}`);

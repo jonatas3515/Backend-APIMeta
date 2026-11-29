@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
+import { useAuth } from '../lib/useAuth';
 
 const PRIORITIES = {
   alta: { label: 'Alta', dot: 'bg-red-500', badge: 'bg-red-500/20 text-red-400 border-red-500/30' },
@@ -9,6 +10,7 @@ const PRIORITIES = {
 };
 
 export default function TasksQuickPanel() {
+  const { profile } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState('media');
@@ -97,7 +99,14 @@ export default function TasksQuickPanel() {
     try {
       const { data, error } = await supabase
         .from('tasks')
-        .insert({ title: title.trim(), priority, due_date: dueDate || null, status: 'pendente', done: false })
+        .insert({
+          title: title.trim(),
+          priority,
+          due_date: dueDate || null,
+          ...(profile?.office_id ? { office_id: profile.office_id } : {}),
+          status: 'pendente',
+          done: false
+        })
         .select()
         .single();
       if (error) throw error;

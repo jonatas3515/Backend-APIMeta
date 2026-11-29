@@ -446,6 +446,7 @@ export default function CasesPanel({ notice }) {
             title: `Cobrança de Honorários — ${payload.title}`,
             description: `Vencimento de honorários agendado para ${formData.fee_due_date}. Valor: R$ ${formData.fee_fixed_value || 'a apurar'}.`,
             case_id: savedCaseId,
+            ...(profile?.office_id ? { office_id: profile.office_id } : {}),
             due_date: formData.fee_due_date,
             priority: 'alta',
             status: 'pendente',

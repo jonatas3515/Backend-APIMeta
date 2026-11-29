@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
 import { apiJson } from '../lib/apiClient';
+import { useAuth } from '../lib/useAuth';
 
 const PRIORITY_BADGE = {
   alta: 'bg-red-950/40 text-red-300 border-red-800/50',
@@ -30,6 +31,8 @@ function statusOf(task) {
 }
 
 export default function TarefasPanel() {
+  const { profile, isMaster } = useAuth();
+  const canDeleteTask = profile?.role === 'admin' || profile?.role === 'master' || Boolean(isMaster?.());
   const [tasks, setTasks] = useState([]);
   const [clients, setClients] = useState([]);
   const [cases, setCases] = useState([]);
@@ -94,13 +97,20 @@ export default function TarefasPanel() {
   };
 
   const removeTask = async (task) => {
-    if (!window.confirm(`Tem certeza que deseja excluir a tarefa "${task.title}"?`)) return;
-    setTasks((prev) => prev.filter((t) => t.id !== task.id));
+    if (!canDeleteTask) {
+      setMsg({ type: 'error', text: 'Apenas administradores podem excluir tarefas. Use Cancelar com justificativa.' });
+      setTimeout(() => setMsg(null), 4000);
+      return;
+    }
+    if (!window.confirm(`Tem certeza que deseja excluir fisicamente a tarefa "${task.title}"? (Esta ação será auditada)`)) return;
     const { error } = await supabase.from('tasks').delete().eq('id', task.id);
     if (error) {
       safeError('tarefas_delete_error', error, { component: 'TarefasPanel' });
-      load();
+      setMsg({ type: 'error', text: 'Sem permissão ou falha ao excluir tarefa. Use Cancelar com justificativa.' });
+      setTimeout(() => setMsg(null), 4000);
+      return;
     }
+    setTasks((prev) => prev.filter((t) => t.id !== task.id));
   };
 
   const openNew = () => setModal({ mode: 'new', form: { ...EMPTY_FORM } });
@@ -131,7 +141,12 @@ export default function TarefasPanel() {
     };
     let error;
     if (modal.mode === 'new') {
-      ({ error } = await supabase.from('tasks').insert({ ...payload, status: 'pendente', done: false }));
+      ({ error } = await supabase.from('tasks').insert({
+        ...payload,
+        ...(profile?.office_id ? { office_id: profile.office_id } : {}),
+        status: 'pendente',
+        done: false
+      }));
     } else {
       ({ error } = await supabase.from('tasks').update(payload).eq('id', modal.id));
     }
@@ -263,13 +278,15 @@ export default function TarefasPanel() {
             >
               ✏️
             </button>
-            <button
-              onClick={() => removeTask(t)}
-              className="text-red-500 hover:text-red-700 p-1.5 text-xs rounded hover:bg-red-50 transition-colors"
-              title="Excluir tarefa"
-            >
-              🗑️
-            </button>
+            {canDeleteTask && (
+              <button
+                onClick={() => removeTask(t)}
+                className="text-red-500 hover:text-red-700 p-1.5 text-xs rounded hover:bg-red-50 transition-colors"
+                title="Excluir tarefa (somente administrador)"
+              >
+                🗑️
+              </button>
+            )}
           </div>
         </div>
       </div>

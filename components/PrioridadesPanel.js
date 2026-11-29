@@ -14,7 +14,9 @@ export default function PrioridadesPanel() {
   const { profile } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState(null);
   const [feedbackMsg, setFeedbackMsg] = useState(null);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   useEffect(() => {
     let mounted = true;
@@ -69,31 +71,44 @@ export default function PrioridadesPanel() {
   }, []);
 
   const handleMarcarComoCumprido = async (item) => {
-    setItems((prev) => prev.filter((i) => i.id !== item.id));
-    setFeedbackMsg(`"${item.tipo || 'Prazo'}: ${item.titulo}" cumprido(a) com sucesso! O processo continua ativo.`);
-    setTimeout(() => setFeedbackMsg(null), 4000);
-
+    if (updatingId) return;
+    setErrorMsg(null);
+    setUpdatingId(item.id);
     try {
       if (item.origin === 'task') {
-        await supabase.from('tasks').update({ done: true, status: 'concluida', updated_at: new Date().toISOString() }).eq('id', item.rawId);
+        const { data, error } = await supabase
+          .from('tasks')
+          .update({ done: true, status: 'concluida', updated_at: new Date().toISOString() })
+          .eq('id', item.rawId)
+          .select('id, status, done')
+          .maybeSingle();
+        if (error || !data || data.status !== 'concluida') {
+          throw new Error(error?.message || 'A tarefa não pôde ser atualizada.');
+        }
       } else if (item.origin === 'case') {
-        // Cumpre a audiência ou prazo específico, limpando a pendência temporal SEM encerrar o processo
         const updatePayload = {
           deadline_date: null,
           deadline_type: null,
+          expected_deadline_date: item.data,
           updated_at: new Date().toISOString()
         };
-        try {
-          await apiJson(`/api/cases?id=${item.rawId}`, {
-            method: 'PATCH',
-            body: JSON.stringify(updatePayload)
-          });
-        } catch {
-          await supabase.from('cases').update(updatePayload).eq('id', item.rawId);
+        const updatedCase = await apiJson(`/api/cases?id=${item.rawId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(updatePayload)
+        });
+        if (!updatedCase || updatedCase.deadline_date !== null) {
+          throw new Error('O prazo não foi limpo no servidor.');
         }
       }
+
+      setItems((prev) => prev.filter((i) => i.id !== item.id));
+      setFeedbackMsg(`"${item.tipo || 'Prazo'}: ${item.titulo}" cumprido(a) com sucesso! O processo continua ativo.`);
+      setTimeout(() => setFeedbackMsg(null), 4000);
     } catch (e) {
       safeError('prioridade_cumprir_error', e, { component: 'PrioridadesPanel' });
+      setErrorMsg(e?.message || 'Não foi possível confirmar a baixa no banco. A pendência foi mantida.');
+    } finally {
+      setUpdatingId(null);
     }
   };
 
@@ -134,7 +149,8 @@ export default function PrioridadesPanel() {
           </span>
           <button
             onClick={() => handleMarcarComoCumprido(i)}
-            className="p-1 rounded text-green-600 hover:text-green-700 hover:bg-green-50 transition-colors"
+            disabled={updatingId === i.id}
+            className="p-1 rounded text-green-600 hover:text-green-700 hover:bg-green-50 transition-colors disabled:opacity-50"
             title="Marcar como cumprido"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -201,6 +217,12 @@ export default function PrioridadesPanel() {
           📌 <span className="font-bold">Como funciona:</span> Os itens são organizados automaticamente por urgência.
           Primeiro aparecem os <span className="text-red-400 font-bold">atrasados</span>, depois os de <span className="text-yellow-400 font-bold">hoje</span> e por fim os dos <span className="text-blue-400 font-bold">próximos 7 dias</span>. Eventos com honorários têm destaque financeiro.
         </div>
+
+        {errorMsg && (
+          <div className="p-3 rounded-lg bg-red-950/50 border border-red-800/60 text-red-300 text-sm" role="alert">
+            {errorMsg}
+          </div>
+        )}
 
         {feedbackMsg && (
           <div className="p-3 rounded-lg bg-green-50 border border-green-200 text-green-800 text-sm flex items-center gap-2">

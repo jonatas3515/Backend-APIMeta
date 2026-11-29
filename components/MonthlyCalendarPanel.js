@@ -218,18 +218,31 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
   }, [month]);
 
   const handleMarcarCumprido = async (caseItem) => {
-    // 1. Limpa o prazo no estado local sem encerrar o caso!
-    setCases((prev) => prev.map((c) => (c.id === caseItem.id ? { ...c, deadline_date: null, deadline_type: null } : c)));
-    setFeedbackMsg(`✓ Audiência/prazo de "${caseItem.title}" marcado como cumprido! O processo permanece ativo.`);
-    setTimeout(() => setFeedbackMsg(null), 4000);
     try {
-      // 2. No banco de dados, limpa apenas a data do prazo para que o processo permaneça em andamento
-      await supabase
+      let query = supabase
         .from('cases')
         .update({ deadline_date: null, deadline_type: null, updated_at: new Date().toISOString() })
         .eq('id', caseItem.id);
+
+      if (caseItem.deadline_date) {
+        query = query.eq('deadline_date', caseItem.deadline_date);
+      }
+
+      const { data, error } = await query.select('id, deadline_date').maybeSingle();
+
+      if (error || !data || data.deadline_date !== null) {
+        setFeedbackMsg('⚠️ Não foi possível confirmar a baixa (o prazo pode ter sido alterado por outro usuário).');
+        setTimeout(() => setFeedbackMsg(null), 5000);
+        return;
+      }
+
+      setCases((prev) => prev.map((c) => (c.id === caseItem.id ? { ...c, deadline_date: null, deadline_type: null } : c)));
+      setFeedbackMsg(`✓ Audiência/prazo de "${caseItem.title}" marcado como cumprido! O processo permanece ativo.`);
+      setTimeout(() => setFeedbackMsg(null), 4000);
     } catch (e) {
       safeError('calendar_cumprir_error', e, { component: 'MonthlyCalendarPanel' });
+      setFeedbackMsg('⚠️ Erro ao confirmar a baixa do prazo no banco. A pendência foi mantida.');
+      setTimeout(() => setFeedbackMsg(null), 5000);
     }
   };
 
