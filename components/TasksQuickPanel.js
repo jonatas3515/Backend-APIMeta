@@ -15,8 +15,10 @@ export default function TasksQuickPanel() {
   const [dueDate, setDueDate] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [togglingId, setTogglingId] = useState(null);
   const [unavailable, setUnavailable] = useState(false);
   const [undoTask, setUndoTask] = useState(null);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   const load = async () => {
     try {
@@ -37,8 +39,25 @@ export default function TasksQuickPanel() {
   useEffect(() => { load(); }, []);
 
   const toggleDone = async (task) => {
+    if (togglingId) return;
+    setErrorMsg(null);
+    setTogglingId(task.id);
     const nextStatus = task.status === 'concluida' ? 'pendente' : 'concluida';
     const nextDone = nextStatus === 'concluida';
+
+    const { error } = await supabase
+      .from('tasks')
+      .update({ status: nextStatus, done: nextDone, updated_at: new Date().toISOString() })
+      .eq('id', task.id);
+
+    setTogglingId(null);
+
+    if (error) {
+      safeError('tasks_toggle_error', error, { component: 'TasksQuickPanel' });
+      setErrorMsg('Não foi possível atualizar a tarefa. Ela foi mantida aberta.');
+      return;
+    }
+
     if (nextDone) {
       setTasks((prev) => prev.filter((t) => t.id !== task.id));
       setUndoTask(task);
@@ -48,28 +67,26 @@ export default function TasksQuickPanel() {
     } else {
       setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, status: nextStatus, done: nextDone } : t)));
     }
-    const { error } = await supabase
-      .from('tasks')
-      .update({ status: nextStatus, done: nextDone, updated_at: new Date().toISOString() })
-      .eq('id', task.id);
-    if (error) {
-      safeError('tasks_toggle_error', error, { component: 'TasksQuickPanel' });
-      setUndoTask(null);
-      load();
-    }
   };
 
   const handleUndo = async () => {
-    if (!undoTask) return;
+    if (!undoTask || togglingId) return;
+    setErrorMsg(null);
     const taskToReopen = undoTask;
-    setUndoTask(null);
+    setTogglingId(taskToReopen.id);
     const { error } = await supabase
       .from('tasks')
       .update({ status: 'pendente', done: false, updated_at: new Date().toISOString() })
       .eq('id', taskToReopen.id);
+    setTogglingId(null);
+
     if (error) {
       safeError('tasks_undo_error', error, { component: 'TasksQuickPanel' });
+      setErrorMsg('Não foi possível desfazer a conclusão da tarefa. Tente novamente pela aba Tarefas.');
+      return;
     }
+
+    setUndoTask(null);
     load();
   };
 
@@ -121,6 +138,12 @@ export default function TasksQuickPanel() {
           {showForm ? 'Cancelar' : '+ Nova Tarefa'}
         </button>
       </div>
+
+      {errorMsg && (
+        <div className="mb-3 px-3 py-2 rounded-lg bg-red-950/50 border border-red-800/60 text-red-300 text-xs" role="alert">
+          {errorMsg}
+        </div>
+      )}
 
       {undoTask && (
         <div className="mb-3 px-3 py-2 rounded-lg bg-emerald-950/40 border border-emerald-700/50 text-emerald-200 text-xs flex items-center justify-between gap-2">
@@ -194,8 +217,9 @@ export default function TasksQuickPanel() {
                 <input
                   type="checkbox"
                   checked={!!task.done}
+                  disabled={togglingId === task.id}
                   onChange={() => toggleDone(task)}
-                  className="h-4 w-4 accent-yellow-500 cursor-pointer rounded"
+                  className="h-4 w-4 accent-yellow-500 cursor-pointer rounded disabled:opacity-50"
                   data-testid={`task-check-${task.id}`}
                 />
                 <span className={`w-2 h-2 rounded-full shrink-0 ${p.dot}`} title={p.label} />

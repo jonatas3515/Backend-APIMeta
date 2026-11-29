@@ -34,19 +34,31 @@ Este documento define o procedimento padrão e repetível para alterações de c
      ```
    - Validar triggers, constraints, idempotência e fluxos na Vercel Preview (push na branch `staging`).
 3. **Backup Pré-Produção e Plano de Recuperação**
-   - Antes de qualquer migration ou alteração estrutural em produção, gerar snapshot das tabelas afetadas:
+   - Como o plano Free da Supabase não possui PITR/backups automáticos via API (`pitr_enabled: false`), o snapshot JSON local é obrigatório antes de qualquer alteração em produção:
      ```bash
      node scripts/db-backup.js --env production --tables tasks,process_movements,audit_logs,cases
      ```
+   - Os arquivos gerados em `backups/` são ignorados pelo Git (`.gitignore`) e devem permanecer apenas localmente em ambiente seguro.
    - **Plano de Recuperação (Rollback):**
      1. Caso uma migration recém-aplicada cause regressão, reverter imediatamente o deploy na Vercel para o deployment anterior estável.
-     2. Remover triggers/constraints novos ou restaurar registros a partir do snapshot JSON salvo em `backups/production-<timestamp>/`.
+     2. Restaurar os registros do snapshot JSON usando o script testado em Staging:
+        ```bash
+        node scripts/db-restore.js --env production --confirm --dir backups/production-<timestamp>
+        ```
 4. **Implantação Coordenada em Produção**
-   - Quando houver alteração conjunta de banco + aplicação (como a Migration `075` + remoção de baixas automáticas):
+   - Como a tabela `_agent_migrations` é nova em produção, **nunca** execute `db-migrate.js` sem `--file` em produção (o script possui trava de segurança contra isso).
+   - Para aplicar apenas a Migration `075` em produção:
      1. Gerar backup pré-produção (`db-backup.js --env production`).
-     2. Aplicar a migration em produção (`node scripts/db-migrate.js --env production --confirm`).
-     3. Fazer merge para `main` e `git push origin main` imediatamente em seguida para publicar na Vercel Production.
-     4. Verificar o site em produção (health check / smoke test de login, listagem de tarefas e abertura de caso).
+     2. Conferir em `--dry-run`:
+        ```bash
+        node scripts/db-migrate.js --env production --confirm --file 075_task_resolution_and_audit.sql --dry-run
+        ```
+     3. Aplicar somente a `075`:
+        ```bash
+        node scripts/db-migrate.js --env production --confirm --file 075_task_resolution_and_audit.sql
+        ```
+     4. Fazer merge `staging` → `main` e `git push origin main` imediatamente em seguida para publicar na Vercel Production.
+     5. Verificar o site em produção (health check + verificação das 33 tarefas existentes intactas).
 
 ---
 

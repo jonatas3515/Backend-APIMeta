@@ -58,6 +58,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
 
   // Seletores para aplicação
   const [selectedTasks, setSelectedTasks] = useState({});
+  const [editedTasks, setEditedTasks] = useState({});
   const [applyPhase, setApplyPhase] = useState(true);
   const [applyDeadline, setApplyDeadline] = useState(true);
   const [applyFees, setApplyFees] = useState(false);
@@ -311,6 +312,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         });
 
         const initialTasks = {};
+        const initialEdits = {};
         const generatedUids = {};
         const draftKey = getDraftKey(effectiveCase?.id || 'new', text);
         let storedDraft = null;
@@ -320,13 +322,35 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         } catch (_) {}
 
         const batchId = storedDraft?.operationBatchId || newUid();
-        (ana.tarefas_sugeridas || []).forEach((_, i) => {
+        const defaultHearingDate = ana.audiencia?.data || '';
+        const defaultDeadlineDate = ana.prazo?.sugestao_data_limite || '';
+
+        (ana.tarefas_sugeridas || []).forEach((tTitle, i) => {
           initialTasks[i] = true;
           generatedUids[i] = storedDraft?.taskUids?.[i] || newUid();
+          const isHearingTask = /audi[êe]ncia/i.test(String(tTitle || ''));
+          let suggestedDate = '';
+          let dateSource = 'Sem data definida (opcional)';
+          if (isHearingTask && defaultHearingDate) {
+            suggestedDate = defaultHearingDate;
+            dateSource = 'Data da audiência';
+          } else if (defaultDeadlineDate) {
+            suggestedDate = defaultDeadlineDate;
+            dateSource = 'Sugestão de prazo da decisão';
+          } else if (defaultHearingDate) {
+            suggestedDate = defaultHearingDate;
+            dateSource = 'Data da audiência';
+          }
+          initialEdits[i] = {
+            title: String(tTitle || ''),
+            due_date: suggestedDate,
+            dateSource
+          };
         });
         setOperationBatchId(batchId);
         setTaskUids(generatedUids);
         setSelectedTasks(initialTasks);
+        setEditedTasks(initialEdits);
 
         try {
           if (typeof window !== 'undefined') {
@@ -778,18 +802,25 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         }
       }
 
-      // Cria tarefas sugeridas selecionadas com idempotência por client_task_uid
+      // Cria tarefas sugeridas selecionadas com idempotência por client_task_uid e título/data individuais
       const selectedEntries = (analysis.tarefas_sugeridas || [])
-        .map((taskTitle, idx) => ({ taskTitle, uid: taskUids[idx] || `${batchToken}-${idx}` }))
-        .filter((_, idx) => selectedTasks[idx]);
+        .map((taskTitle, idx) => {
+          const edited = editedTasks[idx] || {};
+          return {
+            taskTitle: (edited.title ?? taskTitle ?? '').trim(),
+            dueDate: edited.due_date || null,
+            uid: taskUids[idx] || `${batchToken}-${idx}`
+          };
+        })
+        .filter((entry, idx) => selectedTasks[idx] && entry.taskTitle);
 
-      for (const { taskTitle, uid } of selectedEntries) {
+      for (const { taskTitle, dueDate, uid } of selectedEntries) {
         const { error: taskErr } = await supabase.from('tasks').insert([{
           title: taskTitle,
           description: `Gerada automaticamente via IA para o caso "${activeCaseTitle}"`,
           case_id: activeCaseId,
           priority: 'alta',
-          due_date: (analysis.audiencia?.data || analysis.prazo?.sugestao_data_limite) || null,
+          due_date: dueDate,
           status: 'pendente',
           done: false,
           idempotency_key: uid
@@ -1475,20 +1506,53 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
               {analysis.tarefas_sugeridas && analysis.tarefas_sugeridas.length > 0 && (
                 <div className="p-4 rounded-xl border border-gray-800 bg-[#181A1B]/70">
                   <h4 className="font-bold text-xs text-white mb-2 flex items-center gap-1.5">
-                    <span>📋</span> Tarefas Operacionais Recomendadas (selecione as que deseja criar na aba Tarefas):
+                    <span>📋</span> Tarefas Operacionais Recomendadas (revise título e data antes de salvar):
                   </h4>
-                  <div className="space-y-2">
-                    {analysis.tarefas_sugeridas.map((tarefa, idx) => (
-                      <label key={idx} className="flex items-start gap-2.5 p-2 bg-[#1B1D1E] rounded-lg border border-gray-800 hover:border-indigo-300 cursor-pointer text-xs">
-                        <input
-                          type="checkbox"
-                          checked={!!selectedTasks[idx]}
-                          onChange={(e) => setSelectedTasks({ ...selectedTasks, [idx]: e.target.checked })}
-                          className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
-                        />
-                        <span className="text-gray-100">{tarefa}</span>
-                      </label>
-                    ))}
+                  <div className="space-y-2.5">
+                    {analysis.tarefas_sugeridas.map((tarefa, idx) => {
+                      const edit = editedTasks[idx] || { title: tarefa, due_date: '', dateSource: 'Sem data definida (opcional)' };
+                      return (
+                        <div key={idx} className="p-2.5 bg-[#1B1D1E] rounded-lg border border-gray-800 space-y-2 text-xs">
+                          <div className="flex items-start gap-2.5">
+                            <input
+                              type="checkbox"
+                              checked={!!selectedTasks[idx]}
+                              onChange={(e) => setSelectedTasks({ ...selectedTasks, [idx]: e.target.checked })}
+                              className="mt-1.5 rounded text-indigo-600 focus:ring-indigo-500"
+                            />
+                            <input
+                              type="text"
+                              value={edit.title}
+                              onChange={(e) => setEditedTasks({
+                                ...editedTasks,
+                                [idx]: { ...edit, title: e.target.value }
+                              })}
+                              className="flex-1 px-2.5 py-1 bg-[#141516] border border-gray-700 rounded text-xs text-gray-100 focus:outline-none focus:border-indigo-400"
+                              aria-label={`Título da tarefa sugerida ${idx + 1}`}
+                            />
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2 pl-6">
+                            <span className="text-[11px] text-gray-400">
+                              Origem da data: <strong className="text-gray-300">{edit.dateSource}</strong>
+                            </span>
+                            <input
+                              type="date"
+                              value={edit.due_date || ''}
+                              onChange={(e) => setEditedTasks({
+                                ...editedTasks,
+                                [idx]: {
+                                  ...edit,
+                                  due_date: e.target.value,
+                                  dateSource: e.target.value ? 'Editada manualmente' : 'Sem data definida (opcional)'
+                                }
+                              })}
+                              className="px-2 py-1 bg-[#141516] border border-gray-700 rounded text-xs text-gray-200"
+                              aria-label={`Data da tarefa sugerida ${idx + 1}`}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
