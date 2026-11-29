@@ -51,6 +51,7 @@ export default function CasesPanel({ notice }) {
   const { profile } = useAuth();
   const { addToast } = useToast();
   const canEdit = profile?.role === 'admin' || profile?.role === 'advogado';
+  const canDeleteCase = profile?.role === 'admin' || Boolean(isMaster?.());
 
   // Verificação de permissão do Plano Enterprise para Agentes de IA
   const office = profile?.office;
@@ -419,14 +420,34 @@ export default function CasesPanel({ notice }) {
 
       let savedCaseId = editingCase ? editingCase.id : null;
       if (editingCase) {
+        const isClosingNow =
+          (payload.status === 'encerrado' || payload.status === 'arquivado') &&
+          editingCase.status !== 'encerrado' &&
+          editingCase.status !== 'arquivado';
+        if (isClosingNow) {
+          const { data: openTasks } = await supabase
+            .from('tasks')
+            .select('id')
+            .eq('case_id', editingCase.id)
+            .in('status', ['pendente', 'em_andamento'])
+            .limit(1);
+          if (openTasks && openTasks.length > 0) {
+            setSaving(false);
+            setShowForm(false);
+            setFinalizeCase(editingCase);
+            addToast('Este caso possui tarefas abertas. Revise cada pendência antes de encerrar.', 'info');
+            return;
+          }
+        }
+
         const { data, error } = await supabase
           .from('cases')
           .update(payload)
           .eq('id', editingCase.id)
           .select()
-          .single();
+          .maybeSingle();
 
-        if (error) throw error;
+        if (error || !data) throw new Error(error?.message || 'O caso não pôde ser atualizado.');
         setSelectedCase((prev) => (prev && prev.id === editingCase.id ? data : prev));
       } else {
         const { data, error } = await supabase
@@ -554,23 +575,35 @@ export default function CasesPanel({ notice }) {
   };
 
   const handleDeleteCase = async (id) => {
-    if (!canEdit) return;
-    if (!confirm('Tem certeza que deseja deletar este caso?')) return;
-    if (deleting) return;
+    if (!canDeleteCase) {
+      addToast('Apenas administradores podem excluir casos fisicamente. Use Finalizar / Arquivar.', 'error');
+      return false;
+    }
+    if (!confirm('Tem certeza que deseja excluir fisicamente este caso? Esta ação será registrada em auditoria.')) return false;
+    if (deleting) return false;
 
     setDeleting(id);
     setActionMessage(null);
     try {
-      const { error } = await supabase.from('cases').delete().eq('id', id);
-      if (error) throw error;
+      const { data, error } = await supabase
+        .from('cases')
+        .delete()
+        .eq('id', id)
+        .select('id')
+        .maybeSingle();
+      if (error || !data) {
+        throw new Error(error?.message || 'Sem permissão ou caso não encontrado para exclusão.');
+      }
       setSelectedCase(null);
       fetchCases();
       setActionMessage({ type: 'success', text: 'Caso removido com sucesso.' });
       addToast('Caso removido com sucesso.', 'success');
+      return true;
     } catch (error) {
       const text = getErrorMessage(error, 'Erro ao remover caso.');
       setActionMessage({ type: 'error', text });
       addToast(text, 'error');
+      return false;
     } finally {
       setDeleting(null);
     }
@@ -1235,7 +1268,7 @@ export default function CasesPanel({ notice }) {
             setRequestCase(selectedCase);
           }}
           onFinalizeCase={() => setFinalizeCase(selectedCase)}
-          onDeleteCase={() => handleDeleteCase(selectedCase.id)}
+          onDeleteCase={canDeleteCase ? () => handleDeleteCase(selectedCase.id) : null}
           userRole={profile?.role}
           conversations={conversations}
           onOpenConversationSelector={() => setShowConversationSelector(true)}

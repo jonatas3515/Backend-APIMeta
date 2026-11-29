@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { parseCaseFee, calculateFeeAmount, serializeFeeIntoNotes } from '../lib/caseFeeHelper';
@@ -8,6 +8,9 @@ export default function CaseFinalizeModal({ caseItem, onClose, onRefresh }) {
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [openTasks, setOpenTasks] = useState([]);
+  const [taskActions, setTaskActions] = useState({});
+  const [loadingTasks, setLoadingTasks] = useState(true);
 
   const [resultado, setResultado] = useState('procedente_parcial');
   const [awardedValue, setAwardedValue] = useState(initialFee.awarded_value != null ? String(initialFee.awarded_value) : '');
@@ -19,6 +22,39 @@ export default function CaseFinalizeModal({ caseItem, onClose, onRefresh }) {
   const [statusFinal, setStatusFinal] = useState('encerrado');
   const [dataEncerramento, setDataEncerramento] = useState(new Date().toISOString().slice(0, 10));
   const [obs, setObs] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    async function loadOpenTasks() {
+      if (!supabase || !caseItem?.id) {
+        if (mounted) setLoadingTasks(false);
+        return;
+      }
+      try {
+        const { data, error: tErr } = await supabase
+          .from('tasks')
+          .select('id, title, status, due_date, priority')
+          .eq('case_id', caseItem.id)
+          .in('status', ['pendente', 'em_andamento']);
+        if (!mounted) return;
+        if (tErr) {
+          setError('Não foi possível carregar as tarefas abertas do caso.');
+        } else {
+          const list = data || [];
+          setOpenTasks(list);
+          const init = {};
+          list.forEach((t) => { init[t.id] = { action: 'manter', reason: '' }; });
+          setTaskActions(init);
+        }
+      } catch {
+        if (mounted) setError('Erro ao carregar tarefas vinculadas.');
+      } finally {
+        if (mounted) setLoadingTasks(false);
+      }
+    }
+    loadOpenTasks();
+    return () => { mounted = false; };
+  }, [caseItem?.id]);
 
   // Cálculo dinâmico de honorários
   const computedFee = calculateFeeAmount({
@@ -39,6 +75,32 @@ export default function CaseFinalizeModal({ caseItem, onClose, onRefresh }) {
     setError(null);
 
     try {
+      // 1. Valida justificativas de cancelamento antes de qualquer gravação
+      for (const t of openTasks) {
+        const cfg = taskActions[t.id];
+        if (cfg?.action === 'cancelar' && !(cfg.reason || '').trim()) {
+          throw new Error(`Informe a justificativa para cancelar a tarefa "${t.title}".`);
+        }
+      }
+
+      // 2. Aplica decisões individuais sobre tarefas abertas (sem baixa automática)
+      for (const t of openTasks) {
+        const cfg = taskActions[t.id];
+        if (!cfg || cfg.action === 'manter') continue;
+        const patch = cfg.action === 'concluir'
+          ? { status: 'concluida', done: true, updated_at: new Date().toISOString() }
+          : { status: 'cancelada', done: false, cancellation_reason: cfg.reason.trim(), updated_at: new Date().toISOString() };
+        const { data: updatedTask, error: taskErr } = await supabase
+          .from('tasks')
+          .update(patch)
+          .eq('id', t.id)
+          .select('id, status')
+          .maybeSingle();
+        if (taskErr || !updatedTask) {
+          throw new Error(`Falha ao atualizar a tarefa "${t.title}": ${taskErr?.message || 'registro não atualizado'}`);
+        }
+      }
+
       const feeData = {
         fee_type: feeType,
         fee_percentage: Number(feePercentage) || 30,
@@ -65,13 +127,13 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
         notes: combinedNotes
       };
 
-      try {
-        await apiJson(`/api/cases?id=${caseItem.id}`, {
-          method: 'PATCH',
-          body: JSON.stringify(updates)
-        });
-      } catch {
-        await supabase.from('cases').update(updates).eq('id', caseItem.id);
+      const updatedCase = await apiJson(`/api/cases?id=${caseItem.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(updates)
+      });
+
+      if (!updatedCase || updatedCase.id !== caseItem.id || updatedCase.status !== statusFinal) {
+        throw new Error('O encerramento não foi confirmado pelo servidor. Verifique os dados e tente novamente.');
       }
 
       if (onRefresh) onRefresh();
@@ -291,6 +353,55 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
               className="w-full px-3 py-2 bg-[#1B1D1E] border border-[#2A2D2F] rounded-lg text-white"
             />
           </div>
+
+          {!loadingTasks && openTasks.length > 0 && (
+            <div className="p-3.5 rounded-xl border border-amber-800/50 bg-amber-950/20 space-y-2">
+              <p className="font-bold text-amber-300 text-xs">
+                ⚖️ Tarefas Abertas Vinculadas ({openTasks.length}) — Revisão Individual:
+              </p>
+              <p className="text-[11px] text-gray-400">
+                Nenhuma tarefa será encerrada automaticamente. Se algum trabalho continuar pendente após o encerramento (ex: cobrança de honorários), mantenha-a aberta.
+              </p>
+              <div className="space-y-2">
+                {openTasks.map((t) => {
+                  const cfg = taskActions[t.id] || { action: 'manter', reason: '' };
+                  return (
+                    <div key={t.id} className="p-2.5 bg-[#1B1D1E] rounded-lg border border-gray-800 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-gray-100 font-medium">{t.title}</span>
+                        <select
+                          value={cfg.action}
+                          onChange={(e) => setTaskActions({
+                            ...taskActions,
+                            [t.id]: { ...cfg, action: e.target.value }
+                          })}
+                          className="px-2 py-1 bg-[#141516] border border-gray-700 rounded text-xs text-gray-200"
+                          aria-label={`Decisão para tarefa ${t.title}`}
+                        >
+                          <option value="manter">Manter aberta</option>
+                          <option value="concluir">Concluir (trabalho realizado)</option>
+                          <option value="cancelar">Cancelar (com justificativa)</option>
+                        </select>
+                      </div>
+                      {cfg.action === 'cancelar' && (
+                        <input
+                          type="text"
+                          placeholder="Justificativa obrigatória para cancelamento..."
+                          value={cfg.reason}
+                          onChange={(e) => setTaskActions({
+                            ...taskActions,
+                            [t.id]: { ...cfg, reason: e.target.value }
+                          })}
+                          className="w-full px-2.5 py-1.5 bg-[#141516] border border-amber-700/60 rounded text-xs text-white placeholder-gray-500"
+                          aria-label={`Justificativa para cancelar ${t.title}`}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-2 border-t border-gray-800">
             <button

@@ -346,11 +346,9 @@ export default function CaseDetailPanel({
                 {userCanEdit && onDeleteCase && (
                   <button
                     type="button"
-                    onClick={() => {
-                      if (confirm(`Deseja realmente excluir o caso "${caseItem.title}"?`)) {
-                        onDeleteCase();
-                        onBack();
-                      }
+                    onClick={async () => {
+                      const ok = await onDeleteCase();
+                      if (ok) onBack();
                     }}
                     className="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg text-xs font-bold transition flex items-center gap-1"
                     title="Excluir caso"

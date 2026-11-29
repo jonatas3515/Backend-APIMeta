@@ -3,7 +3,8 @@ import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
 import ProcessAnalyticsPanel from './ProcessAnalyticsPanel';
-import { parseCaseFee } from '../lib/caseFeeHelper';
+import CaseFinalizeModal from './CaseFinalizeModal';
+import { parseCaseFee, serializeFeeIntoNotes } from '../lib/caseFeeHelper';
 
 const brl = (v) => {
   const num = Number(v) || 0;
@@ -23,6 +24,7 @@ export default function RelatoriosPanel() {
   const [loading, setLoading] = useState(true);
   const [financeiroSearch, setFinanceiroSearch] = useState('');
   const [financeiroStatusFilter, setFinanceiroStatusFilter] = useState('todos'); // 'todos' | 'ativos' | 'vencidos' | 'prox7' | 'encerrados'
+  const [finalizeCase, setFinalizeCase] = useState(null);
   const [actionMsg, setActionMsg] = useState(null);
   const [markingId, setMarkingId] = useState(null);
 
@@ -189,16 +191,42 @@ export default function RelatoriosPanel() {
     if (markingId) return;
     setMarkingId(caseItem.id);
     try {
-      const nowIso = new Date().toISOString();
-      const { error } = await supabase
-        .from('cases')
-        .update({ status: 'encerrado', updated_at: nowIso })
-        .eq('id', caseItem.id);
+      // Se houver tarefas abertas vinculadas, abre o modal para revisão individual obrigatória
+      const { data: openTasks } = await supabase
+        .from('tasks')
+        .select('id')
+        .eq('case_id', caseItem.id)
+        .in('status', ['pendente', 'em_andamento'])
+        .limit(1);
+      if (openTasks && openTasks.length > 0) {
+        setFinalizeCase(caseItem);
+        return;
+      }
 
-      if (error) throw error;
+      const nowIso = new Date().toISOString();
+      const currentFee = parseCaseFee(caseItem);
+      const updatedNotes = serializeFeeIntoNotes(caseItem.notes || '', { ...currentFee, fee_paid: true });
+
+      const { data, error } = await supabase
+        .from('cases')
+        .update({
+          status: 'encerrado',
+          procedural_step: 'encerrado',
+          deadline_date: null,
+          deadline_type: null,
+          notes: updatedNotes,
+          updated_at: nowIso
+        })
+        .eq('id', caseItem.id)
+        .select('id, status, notes, updated_at')
+        .maybeSingle();
+
+      if (error || !data || data.status !== 'encerrado') {
+        throw new Error(error?.message || 'A liquidação não foi confirmada pelo servidor.');
+      }
 
       setCases((prev) =>
-        prev.map((c) => (c.id === caseItem.id ? { ...c, status: 'encerrado', updated_at: nowIso } : c))
+        prev.map((c) => (c.id === caseItem.id ? { ...c, ...data } : c))
       );
 
       setActionMsg({
@@ -686,6 +714,20 @@ export default function RelatoriosPanel() {
           </div>
         )}
       </div>
+
+      {finalizeCase && (
+        <CaseFinalizeModal
+          caseItem={finalizeCase}
+          onClose={() => setFinalizeCase(null)}
+          onRefresh={async () => {
+            setFinalizeCase(null);
+            try {
+              const res = await apiJson('/api/cases');
+              setCases(Array.isArray(res) ? res : (res?.data || []));
+            } catch (_) {}
+          }}
+        />
+      )}
     </div>
   );
 }
