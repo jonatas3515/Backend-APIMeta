@@ -111,11 +111,11 @@ async function handler(req, res) {
 
 export default withAuth(handler, { minRole: 'estagiario' });
 
-async function validateConversation(conversationId) {
+async function validateConversation(conversationId, expectedOfficeId = null) {
   if (!conversationId) return { valid: true };
   const { data, error } = await supabase
     .from('conversations')
-    .select('id, client_status')
+    .select('id, client_status, office_id')
     .eq('id', conversationId)
     .maybeSingle();
 
@@ -126,6 +126,10 @@ async function validateConversation(conversationId) {
 
   if (!data) {
     return { valid: false, status: 404, error: 'Conversa nao encontrada' };
+  }
+
+  if (expectedOfficeId && data.office_id && data.office_id !== expectedOfficeId) {
+    return { valid: false, status: 403, error: 'A conversa pertence a outro escritório' };
   }
 
   const status = (data.client_status || '').toLowerCase().trim();
@@ -297,9 +301,13 @@ async function handlePost(req, res) {
     return res.status(400).json({ error: 'Título do caso é obrigatório' });
   }
 
+  const targetOfficeId = (req.user?.is_master && req.body?.office_id)
+    ? req.body.office_id
+    : ((typeof getTenantOfficeId === 'function' ? getTenantOfficeId(req) : null) || req.user?.office_id || getDefaultOfficeId());
+
   try {
     if (conversation_id) {
-      const convCheck = await validateConversation(conversation_id);
+      const convCheck = await validateConversation(conversation_id, targetOfficeId);
       if (!convCheck.valid) {
         logger('warn', 'CASE_CREATE_CONVERSATION_INVALID', { userId, conversationId: conversation_id, httpStatus: convCheck.status, errorCode: convCheck.error });
         return res.status(convCheck.status).json({ error: convCheck.error });
@@ -344,9 +352,7 @@ async function handlePost(req, res) {
       deadline_date: deadline_date || null,
       deadline_type: deadline_type || null,
       notes: notes || null,
-      office_id: (req.user?.is_master && req.body?.office_id)
-        ? req.body.office_id
-        : ((typeof getTenantOfficeId === 'function' ? getTenantOfficeId(req) : null) || req.user?.office_id || getDefaultOfficeId()),
+      office_id: targetOfficeId,
       ...processData
     };
 
@@ -412,7 +418,19 @@ async function handlePatch(req, res) {
     }
 
     if (conversationId) {
-      const convCheck = await validateConversation(conversationId);
+      const { data: targetCaseRow } = await supabase
+        .from('cases')
+        .select('office_id')
+        .eq('id', id)
+        .maybeSingle();
+      if (!targetCaseRow) {
+        return res.status(404).json({ error: 'Caso não encontrado' });
+      }
+      const tenantOfficeIdForCheck = typeof getTenantOfficeId === 'function' ? getTenantOfficeId(req) : (req.user?.office_id || null);
+      if (!req.user?.is_master && tenantOfficeIdForCheck && targetCaseRow.office_id !== tenantOfficeIdForCheck) {
+        return res.status(403).json({ error: 'Acesso não autorizado' });
+      }
+      const convCheck = await validateConversation(conversationId, targetCaseRow.office_id);
       if (!convCheck.valid) {
         logger('warn', 'CASE_UPDATE_CONVERSATION_INVALID', { userId, caseId: id, conversationId, httpStatus: convCheck.status, errorCode: convCheck.error });
         return res.status(convCheck.status).json({ error: convCheck.error });

@@ -42,15 +42,21 @@ async function handleGet(req, res) {
 
   try {
     if (id) {
+      const caseId = await resolveCaseIdForProcess({ supabase, processId: id });
+      if (!caseId) {
+        return res.status(404).json({ error: 'Processo não encontrado' });
+      }
+      const { allowed } = await verifyCaseAccess({ supabase, caseId, user: req.user });
+      if (!allowed) {
+        return res.status(403).json({ error: 'Acesso não autorizado ao caso.' });
+      }
       const { data, error } = await supabase
         .from('case_processes')
-        .select('*, cases:case_id (assigned_user_id)')
+        .select('*')
         .eq('id', id)
-        .single();
+        .maybeSingle();
       if (error) throw error;
       if (!data) return res.status(404).json({ error: 'Processo não encontrado' });
-      const allowed = req.user.role === 'admin' || data.cases?.assigned_user_id === req.user.id;
-      if (!allowed) return res.status(403).json({ error: 'Acesso não autorizado ao caso.' });
       return res.status(200).json(stripAlias(data));
     }
 
