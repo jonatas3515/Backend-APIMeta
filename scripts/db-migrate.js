@@ -85,7 +85,7 @@ async function main() {
   const migrationsDir = path.join(__dirname, '..', 'supabase', 'migrations');
   let files = fs
     .readdirSync(migrationsDir)
-    .filter((f) => f.endsWith('.sql'))
+    .filter((f) => f.endsWith('.sql') && !f.endsWith('.rollback.sql'))
     .sort();
 
   // Modo baseline: apenas registra migrations ja aplicadas manualmente no passado

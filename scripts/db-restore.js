@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
- * Restaura um snapshot JSON gerado por scripts/db-backup.js.
- * Por seguranca, opera apenas em staging por padrao.
+ * Restaura um snapshot transacional cifrado (snapshot.json.enc) gerado por scripts/db-backup.js.
+ * Executa TODA a restauracao (inclusive DISABLE/ENABLE TRIGGER USER) dentro de UMA UNICA
+ * transacao BEGIN ... COMMIT, garantindo que triggers nunca fiquem desabilitados em caso de erro.
+ *
  * Uso:
- *   node scripts/db-restore.js --env staging --dir backups/staging-2026-... [--truncate]
+ *   node scripts/db-restore.js --env staging --dir backups/staging-2026-... [--tables tasks,cases] [--truncate]
  */
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 if (fs.existsSync('.env.local')) {
   process.loadEnvFile('.env.local');
@@ -18,17 +21,44 @@ const PROJECTS = {
   production: 'uytvsxualogrimpueran',
 };
 
-const RESTORE_ORDER = ['cases', 'tasks', 'process_movements', 'audit_logs'];
+const RESTORE_ORDER = [
+  'offices',
+  'users',
+  'cases',
+  'case_processes',
+  'process_movements',
+  'tasks',
+  'audit_logs',
+];
 
 function parseArgs(argv) {
-  const args = { env: 'staging', dir: null, confirm: false, truncate: false };
+  const args = { env: 'staging', dir: null, confirm: false, truncate: false, tables: null };
   for (let i = 2; i < argv.length; i++) {
     if (argv[i] === '--env' && argv[i + 1]) args.env = argv[++i];
     else if (argv[i] === '--dir' && argv[i + 1]) args.dir = argv[++i];
+    else if (argv[i] === '--tables' && argv[i + 1]) args.tables = argv[++i].split(',').map((s) => s.trim());
     else if (argv[i] === '--confirm') args.confirm = true;
     else if (argv[i] === '--truncate') args.truncate = true;
   }
   return args;
+}
+
+function getBackupKey() {
+  const secret = process.env.BACKUP_ENCRYPTION_KEY || process.env.SUPABASE_ACCESS_TOKEN;
+  if (!secret) throw new Error('Nenhuma chave de decifragem disponivel.');
+  return crypto.createHash('sha256').update(secret).digest();
+}
+
+function decryptPayload(encText) {
+  const parsed = JSON.parse(encText);
+  const key = getBackupKey();
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(parsed.iv, 'base64'));
+  decipher.setAuthTag(Buffer.from(parsed.tag, 'base64'));
+  const plain = Buffer.concat([
+    decipher.update(Buffer.from(parsed.data, 'base64')),
+    decipher.final(),
+  ]).toString('utf8');
+  return JSON.parse(plain);
 }
 
 async function execSql(projectRef, token, query) {
@@ -65,27 +95,31 @@ async function main() {
     console.error('BLOQUEADO: restauracao em producao exige --confirm explicito.');
     process.exit(1);
   }
-  if (!args.dir || !fs.existsSync(args.dir)) {
-    console.error('Erro: informe um diretorio --dir valido gerado por db-backup.js.');
+  if (!args.dir || !fs.existsSync(path.join(args.dir, 'snapshot.json.enc'))) {
+    console.error('Erro: informe um diretorio --dir valido contendo snapshot.json.enc.');
     process.exit(1);
   }
 
-  const files = fs.readdirSync(args.dir).filter((f) => f.endsWith('.json') && f !== 'manifest.json');
-  const availableTables = files.map((f) => f.replace(/\.json$/, ''));
+  const snapshotObj = decryptPayload(fs.readFileSync(path.join(args.dir, 'snapshot.json.enc'), 'utf8'));
+  const tablesData = snapshotObj.tables || {};
+  const availableTables = Object.keys(tablesData).filter((t) => !args.tables || args.tables.includes(t));
+
   const ordered = [
     ...RESTORE_ORDER.filter((t) => availableTables.includes(t)),
     ...availableTables.filter((t) => !RESTORE_ORDER.includes(t)),
   ];
 
+  // Monta UM UNICO bloco transacional BEGIN ... COMMIT
+  const sqlParts = ['BEGIN;'];
+
   if (args.truncate) {
-    const rev = [...ordered].reverse();
-    for (const table of rev) {
-      await execSql(projectRef, token, `DELETE FROM public."${table}";`);
+    for (const table of [...ordered].reverse()) {
+      sqlParts.push(`DELETE FROM public."${table}";`);
     }
   }
 
   for (const table of ordered) {
-    const rows = JSON.parse(fs.readFileSync(path.join(args.dir, `${table}.json`), 'utf8'));
+    const rows = tablesData[table];
     if (!Array.isArray(rows) || rows.length === 0) {
       console.log(`Restore ${args.env}.${table}: 0 registro(s)`);
       continue;
@@ -95,31 +129,33 @@ async function main() {
     const colList = cols.map((c) => `"${c}"`).join(', ');
     const updateCols = cols.filter((c) => c !== 'id').map((c) => `"${c}" = EXCLUDED."${c}"`).join(', ');
 
-    // Desabilita triggers de usuario temporariamente se for tasks para restaurar estado fiel do snapshot
     if (table === 'tasks') {
-      await execSql(projectRef, token, `ALTER TABLE public.tasks DISABLE TRIGGER USER;`);
+      sqlParts.push(`ALTER TABLE public.tasks DISABLE TRIGGER USER;`);
     }
-    try {
-      for (let i = 0; i < rows.length; i += 25) {
-        const batch = rows.slice(i, i + 25);
-        const valuesSql = batch
-          .map((r) => `(${cols.map((c) => sqlLiteral(r[c])).join(', ')})`)
-          .join(',\n');
-        const sql = `INSERT INTO public."${table}" (${colList}) VALUES\n${valuesSql}\nON CONFLICT (id) DO UPDATE SET ${updateCols};`;
-        await execSql(projectRef, token, sql);
-      }
-    } finally {
-      if (table === 'tasks') {
-        await execSql(projectRef, token, `ALTER TABLE public.tasks ENABLE TRIGGER USER;`);
-      }
+
+    for (let i = 0; i < rows.length; i += 50) {
+      const batch = rows.slice(i, i + 50);
+      const valuesSql = batch
+        .map((r) => `(${cols.map((c) => sqlLiteral(r[c])).join(', ')})`)
+        .join(',\n');
+      sqlParts.push(
+        `INSERT INTO public."${table}" (${colList}) VALUES\n${valuesSql}\nON CONFLICT (id) DO UPDATE SET ${updateCols};`
+      );
     }
-    console.log(`Restore ${args.env}.${table}: ${rows.length} registro(s) restaurado(s).`);
+
+    if (table === 'tasks') {
+      sqlParts.push(`ALTER TABLE public.tasks ENABLE TRIGGER USER;`);
+    }
+    console.log(`Preparado restore ${args.env}.${table}: ${rows.length} registro(s).`);
   }
 
-  console.log('Restauracao concluida.');
+  sqlParts.push('COMMIT;');
+
+  await execSql(projectRef, token, sqlParts.join('\n'));
+  console.log('Restauracao transacional atomica concluida com sucesso.');
 }
 
 main().catch((err) => {
-  console.error('Falha na restauracao:', err.message);
+  console.error('Falha na restauracao (rollback automatico garantido pela transacao):', err.message);
   process.exit(1);
 });

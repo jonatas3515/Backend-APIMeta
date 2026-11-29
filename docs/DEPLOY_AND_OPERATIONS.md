@@ -34,14 +34,15 @@ Este documento define o procedimento padrão e repetível para alterações de c
      ```
    - Validar triggers, constraints, idempotência e fluxos na Vercel Preview (push na branch `staging`).
 3. **Backup Pré-Produção e Plano de Recuperação**
-   - Como o plano Free da Supabase não possui PITR/backups automáticos via API (`pitr_enabled: false`), o snapshot JSON local é obrigatório antes de qualquer alteração em produção:
+   - Como o plano Free da Supabase não possui PITR/backups automáticos via API (`pitr_enabled: false`), o snapshot transacional cifrado é obrigatório antes de qualquer alteração em produção:
      ```bash
-     node scripts/db-backup.js --env production --tables tasks,process_movements,audit_logs,cases
+     node scripts/db-backup.js --env production
      ```
-   - Os arquivos gerados em `backups/` são ignorados pelo Git (`.gitignore`) e devem permanecer apenas localmente em ambiente seguro.
-   - **Plano de Recuperação (Rollback):**
-     1. Caso uma migration recém-aplicada cause regressão, reverter imediatamente o deploy na Vercel para o deployment anterior estável.
-     2. Restaurar os registros do snapshot JSON usando o script testado em Staging:
+   - O script executa uma única transação `REPEATABLE READ READ ONLY` abrangendo `offices`, `users`, `cases`, `case_processes`, `process_movements`, `tasks` e `audit_logs`, cifrando o conteúdo em `snapshot.json.enc` (AES-256-GCM) dentro de `backups/` (ignorado pelo `.gitignore`).
+   - **Plano de Recuperação (Rollback de Deploy, Esquema e Dados):**
+     1. Caso o deploy na Vercel falhe ou apresente regressão, reverter imediatamente para o deployment anterior estável na Vercel.
+     2. Caso seja necessário reverter o esquema da Migration `075`, executar `supabase/migrations/075_task_resolution_and_audit.rollback.sql` (remove triggers, funções, constraints e colunas da `075` sem apagar tarefas existentes).
+     3. Caso seja necessário restaurar registros a partir do snapshot cifrado, executar o restore atômico (toda a restauração, inclusive `DISABLE/ENABLE TRIGGER USER`, ocorre em uma única transação `BEGIN ... COMMIT`):
         ```bash
         node scripts/db-restore.js --env production --confirm --dir backups/production-<timestamp>
         ```
