@@ -128,8 +128,8 @@ async function validateConversation(conversationId, expectedOfficeId = null) {
     return { valid: false, status: 404, error: 'Conversa nao encontrada' };
   }
 
-  if (expectedOfficeId && data.office_id && data.office_id !== expectedOfficeId) {
-    return { valid: false, status: 403, error: 'A conversa pertence a outro escritório' };
+  if (expectedOfficeId && (!data.office_id || data.office_id !== expectedOfficeId)) {
+    return { valid: false, status: 403, error: 'A conversa não possui escritório válido ou pertence a outro escritório' };
   }
 
   const status = (data.client_status || '').toLowerCase().trim();
