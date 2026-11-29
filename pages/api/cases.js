@@ -48,7 +48,6 @@ const CASE_UPDATABLE_FIELDS = [
   'deadline_type',
   'notes',
   'assigned_user_id',
-  'office_id',
   ...PROCESS_FIELDS
 ];
 
@@ -170,9 +169,15 @@ async function handleGet(req, res) {
 
   try {
     if (id) {
-      const detailKey = `cases:detail:${id}`;
+      const detailKey = `cases:detail:${officeId}:${user.role}:${user.id}:${id}`;
       const cached = getCache(detailKey);
       if (cached) {
+        if (!req.user?.is_master && cached.office_id !== officeId) {
+          return res.status(403).json({ error: 'Acesso não autorizado' });
+        }
+        if (user.role !== 'admin' && !req.user?.is_master && cached.conversations?.assigned_user_id !== user.id) {
+          return res.status(403).json({ error: 'Acesso não autorizado' });
+        }
         return res.status(200).json(cached);
       }
 
@@ -339,7 +344,9 @@ async function handlePost(req, res) {
       deadline_date: deadline_date || null,
       deadline_type: deadline_type || null,
       notes: notes || null,
-      office_id: req.body?.office_id || (typeof getTenantOfficeId === 'function' ? getTenantOfficeId(req) : null) || req.user?.office_id || getDefaultOfficeId(),
+      office_id: (req.user?.is_master && req.body?.office_id)
+        ? req.body.office_id
+        : ((typeof getTenantOfficeId === 'function' ? getTenantOfficeId(req) : null) || req.user?.office_id || getDefaultOfficeId()),
       ...processData
     };
 
@@ -443,6 +450,10 @@ async function handlePatch(req, res) {
       }
     }
 
+    if (Object.prototype.hasOwnProperty.call(updates, 'office_id') && req.user?.is_master && updates.office_id) {
+      sanitizedUpdates.office_id = updates.office_id;
+    }
+
     if (Object.keys(sanitizedUpdates).length === 0) {
       logger('warn', 'CASE_UPDATE_VALIDATION', { userId, caseId: id, httpStatus: 400, errorCode: 'NO_FIELDS' });
       return res.status(400).json({ error: 'Nenhum campo válido para atualizar' });
@@ -479,7 +490,7 @@ async function handlePatch(req, res) {
     }
 
     clearCacheByPrefix(`cases:list:${userId}:`);
-    deleteCache(`cases:detail:${id}`);
+    clearCacheByPrefix(`cases:detail:`);
 
     if (conversationId) {
       incrementMetric('cases', 'link');

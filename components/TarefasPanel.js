@@ -32,7 +32,7 @@ function statusOf(task) {
 
 export default function TarefasPanel() {
   const { profile, isMaster } = useAuth();
-  const canDeleteTask = profile?.role === 'admin' || profile?.role === 'master' || Boolean(isMaster?.());
+  const canDeleteTask = profile?.role === 'admin' || Boolean(isMaster?.());
   const [tasks, setTasks] = useState([]);
   const [clients, setClients] = useState([]);
   const [cases, setCases] = useState([]);

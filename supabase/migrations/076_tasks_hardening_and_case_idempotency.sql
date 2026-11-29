@@ -53,7 +53,7 @@ CREATE POLICY "tasks_delete_admin_only" ON public.tasks
       AND EXISTS (
         SELECT 1 FROM public.users u
         WHERE u.auth_user_id = auth.uid()
-          AND u.role IN ('admin', 'master')
+          AND u.role = 'admin'
       )
     )
   );
@@ -72,7 +72,7 @@ DECLARE
   v_is_master BOOLEAN := false;
 BEGIN
   IF v_auth_uid IS NOT NULL THEN
-    SELECT id, office_id, (role = 'master')
+    SELECT id, office_id, COALESCE(is_master, false)
     INTO v_user_id, v_user_office_id, v_is_master
     FROM public.users
     WHERE auth_user_id = v_auth_uid
