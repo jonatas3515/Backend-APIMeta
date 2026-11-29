@@ -170,6 +170,24 @@ async function main() {
     console.log(`   OK: ${file}`);
   }
 
+  // Recarrega o schema cache do PostgREST via Management API para evitar PGRST204 apos DDL
+  if (!args.dryRun) {
+    try {
+      const pgRes = await fetch(`https://api.supabase.com/v1/projects/${projectRef}/postgrest`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (pgRes.ok) {
+        const cfg = await pgRes.json();
+        await fetch(`https://api.supabase.com/v1/projects/${projectRef}/postgrest`, {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ db_schema: cfg.db_schema }),
+        });
+        console.log('PostgREST schema cache recarregado.');
+      }
+    } catch (_) {}
+  }
+
   console.log('Concluido.');
 }
 

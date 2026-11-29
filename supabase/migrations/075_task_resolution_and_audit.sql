@@ -165,6 +165,9 @@ CREATE TRIGGER trg_tasks_after_status_audit
 -- 5. Protecao de audit_logs contra mutacao por perfis da aplicacao
 REVOKE UPDATE, DELETE ON public.audit_logs FROM authenticated, anon;
 
+-- 6. Recarrega o schema cache do PostgREST (supabase-js) imediatamente
+NOTIFY pgrst, 'reload schema';
+
 -- ============================================================================
 -- FIM DA MIGRATION 075
 -- ============================================================================
