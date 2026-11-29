@@ -32,7 +32,7 @@ const PROCESS_STRING_FIELDS = [
 const FEE_NUMERIC_FIELDS = ['awarded_value', 'fee_fixed_value', 'fee_final_value', 'fee_percentage'];
 const FEE_STRING_FIELDS = ['fee_type', 'fee_basis'];
 
-const PROCESS_FIELDS = [...PROCESS_STRING_FIELDS, 'case_value', 'distribution_date', ...FEE_NUMERIC_FIELDS, ...FEE_STRING_FIELDS];
+const PROCESS_FIELDS = [...PROCESS_STRING_FIELDS, 'case_value', 'distribution_date'];
 
 const CASE_UPDATABLE_FIELDS = [
   'conversation_id',
@@ -221,8 +221,8 @@ async function handleGet(req, res) {
       }
     }
 
-    const filters = { conversation_id, status, priority, legal_area, municipality, process_number, court, procedural_step };
-    const listKey = `cases:list:${user.id}:${buildFiltersHash(filters)}`;
+    const filters = { office_id: officeId, conversation_id, status, priority, legal_area, municipality, process_number, court, procedural_step };
+    const listKey = `cases:list:${officeId}:${user.id}:${buildFiltersHash(filters)}`;
     const cachedList = getCache(listKey);
     if (cachedList) {
       return res.status(200).json(cachedList);
@@ -448,10 +448,6 @@ async function handlePatch(req, res) {
       } else {
         sanitizedUpdates[field] = updates[field];
       }
-    }
-
-    if (Object.prototype.hasOwnProperty.call(updates, 'office_id') && req.user?.is_master && updates.office_id) {
-      sanitizedUpdates.office_id = updates.office_id;
     }
 
     if (Object.keys(sanitizedUpdates).length === 0) {

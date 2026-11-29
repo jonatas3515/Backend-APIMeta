@@ -451,6 +451,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
       // 1. Sincronização / Cadastro com a Aba Clientes (tabela conversations)
       const draftKey = getDraftKey(targetCase?.id || 'new', text);
       const batchToken = operationBatchId || newUid();
+      const partialErrors = [];
 
       const persistDraftProgress = (extra = {}) => {
         try {
@@ -665,26 +666,30 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
 
         // Cria vínculo no case_processes de forma idempotente se houver número de processo
         if (processNumberTrimmed && activeCaseId) {
-          try {
-            const { data: existingProc } = await supabase
-              .from('case_processes')
-              .select('id')
-              .eq('case_id', activeCaseId)
-              .eq('process_number', processNumberTrimmed)
-              .maybeSingle();
-            if (!existingProc) {
-              await supabase.from('case_processes').insert([{
-                case_id: activeCaseId,
-                process_number: processNumberTrimmed,
-                court_name: newCaseData.court || dp.tribunal || 'TJ',
-                court_unit: (newCaseData.court_division || dp.vara || dp.orgao_julgador || '').trim() || null,
-                client_role: representedRole,
-                is_primary: true,
-                monitoring_status: 'ativo'
-              }]);
+          const normalizedCnj = cleanDigits(processNumberTrimmed) || processNumberTrimmed.toLowerCase();
+          const { data: existingProc, error: findProcErr } = await supabase
+            .from('case_processes')
+            .select('id')
+            .eq('case_id', activeCaseId)
+            .eq('process_number_normalized', normalizedCnj)
+            .maybeSingle();
+          if (findProcErr) {
+            partialErrors.push(`Consulta de processo (${processNumberTrimmed}): ${findProcErr.message}`);
+          } else if (!existingProc) {
+            const { error: procErr } = await supabase.from('case_processes').insert([{
+              case_id: activeCaseId,
+              ...(office?.id ? { office_id: office.id } : {}),
+              process_number: processNumberTrimmed,
+              process_number_normalized: normalizedCnj,
+              court_name: newCaseData.court || dp.tribunal || 'TJ',
+              court_unit: (newCaseData.court_division || dp.vara || dp.orgao_julgador || '').trim() || null,
+              client_role: representedRole,
+              is_primary: true,
+              monitoring_status: 'ativo'
+            }]);
+            if (procErr) {
+              partialErrors.push(`Vínculo do processo (${processNumberTrimmed}): ${procErr.message}`);
             }
-          } catch (e) {
-            console.warn('[AI-EXTRACT] Erro ao cadastrar case_processes:', e);
           }
         }
       } else {
@@ -795,8 +800,6 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         }
       }
 
-      const partialErrors = [];
-
       // Aplica decisões humanas sobre tarefas abertas anteriores (sem baixa automática)
       for (const t of existingOpenTasks) {
         const cfg = existingTaskActions[t.id];
@@ -817,15 +820,22 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           let caseProcessId = procs && procs[0] ? procs[0].id : null;
 
           if (!caseProcessId) {
-            const cnj = isNewCase ? newCaseData.process_number : targetCase?.process_number;
+            const cnj = (isNewCase ? newCaseData.process_number : targetCase?.process_number || '').trim();
             if (cnj) {
-              const { data: newProc } = await supabase.from('case_processes').insert([{
+              const normalizedCnj = cleanDigits(cnj) || cnj.toLowerCase();
+              const { data: newProc, error: newProcErr } = await supabase.from('case_processes').insert([{
                 case_id: activeCaseId,
+                ...(office?.id ? { office_id: office.id } : {}),
                 process_number: cnj,
+                process_number_normalized: normalizedCnj,
                 court_name: targetCase?.court || newCaseData.court || 'TJ',
                 is_primary: true
               }]).select().single();
-              if (newProc) caseProcessId = newProc.id;
+              if (newProcErr) {
+                partialErrors.push(`Vínculo do processo (${cnj}): ${newProcErr.message}`);
+              } else if (newProc) {
+                caseProcessId = newProc.id;
+              }
             }
           }
 
