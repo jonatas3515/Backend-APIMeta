@@ -64,6 +64,27 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
   const [applyCourtDetails, setApplyCourtDetails] = useState(true);
   const [saveMovement, setSaveMovement] = useState(true);
 
+  // Tokens estáveis de idempotência e revisão humana de tarefas abertas
+  const [operationBatchId, setOperationBatchId] = useState(null);
+  const [taskUids, setTaskUids] = useState({});
+  const [existingOpenTasks, setExistingOpenTasks] = useState([]);
+  const [existingTaskActions, setExistingTaskActions] = useState({});
+
+  const newUid = () => (typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `uid-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+
+  const hashText = (str) => {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  };
+
+  const getDraftKey = (caseIdOrNew, rawText) => `ai_extract_draft_${caseIdOrNew || 'new'}_${hashText(String(rawText || ''))}`;
+
   const cleanDigits = (s) => String(s || '').replace(/\D/g, '');
 
   const formatBRL = (val) => {
@@ -290,10 +311,44 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         });
 
         const initialTasks = {};
-        (ana.tarefas_sugeridas || []).forEach((t, i) => {
+        const generatedUids = {};
+        const draftKey = getDraftKey(effectiveCase?.id || 'new', text);
+        let storedDraft = null;
+        try {
+          const raw = typeof window !== 'undefined' ? window.sessionStorage.getItem(draftKey) : null;
+          if (raw) storedDraft = JSON.parse(raw);
+        } catch (_) {}
+
+        const batchId = storedDraft?.operationBatchId || newUid();
+        (ana.tarefas_sugeridas || []).forEach((_, i) => {
           initialTasks[i] = true;
+          generatedUids[i] = storedDraft?.taskUids?.[i] || newUid();
         });
+        setOperationBatchId(batchId);
+        setTaskUids(generatedUids);
         setSelectedTasks(initialTasks);
+
+        try {
+          if (typeof window !== 'undefined') {
+            window.sessionStorage.setItem(draftKey, JSON.stringify({ operationBatchId: batchId, taskUids: generatedUids }));
+          }
+        } catch (_) {}
+
+        if (effectiveCase?.id) {
+          const { data: openTasks } = await supabase
+            .from('tasks')
+            .select('id, title, status, due_date, priority')
+            .eq('case_id', effectiveCase.id)
+            .in('status', ['pendente', 'em_andamento']);
+          const list = openTasks || [];
+          setExistingOpenTasks(list);
+          const initActions = {};
+          list.forEach((t) => { initActions[t.id] = { action: 'manter', reason: '' }; });
+          setExistingTaskActions(initActions);
+        } else {
+          setExistingOpenTasks([]);
+          setExistingTaskActions({});
+        }
       } else {
         setError('Não foi possível analisar o ato judicial. Verifique o texto e tente novamente.');
       }
@@ -646,13 +701,36 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         }
       }
 
-      // Salva no histórico de movimentações se selecionado
+      // Valida justificativas antes de iniciar gravações
+      for (const t of existingOpenTasks) {
+        const cfg = existingTaskActions[t.id];
+        if (cfg?.action === 'cancelar' && !(cfg.reason || '').trim()) {
+          throw new Error(`Informe a justificativa para cancelar a tarefa "${t.title}".`);
+        }
+      }
+
+      const partialErrors = [];
+      const batchToken = operationBatchId || newUid();
+
+      // Aplica decisões humanas sobre tarefas abertas anteriores (sem baixa automática)
+      for (const t of existingOpenTasks) {
+        const cfg = existingTaskActions[t.id];
+        if (!cfg || cfg.action === 'manter') continue;
+        const patch = cfg.action === 'concluir'
+          ? { status: 'concluida', done: true, updated_at: new Date().toISOString() }
+          : { status: 'cancelada', done: false, cancellation_reason: cfg.reason.trim(), updated_at: new Date().toISOString() };
+        const { error: revErr } = await supabase.from('tasks').update(patch).eq('id', t.id);
+        if (revErr) {
+          partialErrors.push(`Revisão da tarefa "${t.title}": ${revErr.message}`);
+        }
+      }
+
+      // Salva no histórico de movimentações se selecionado (com idempotência garantida pelo banco)
       if (saveMovement && activeCaseId) {
         try {
           let { data: procs } = await supabase.from('case_processes').select('id').eq('case_id', activeCaseId).limit(1);
           let caseProcessId = procs && procs[0] ? procs[0].id : null;
 
-          // Se não encontrou case_process, cria um básico para registrar a movimentação
           if (!caseProcessId) {
             const cnj = isNewCase ? newCaseData.process_number : targetCase?.process_number;
             if (cnj) {
@@ -670,38 +748,77 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
             const atoLabel = analysis.tipo_ato || 'Movimentação';
             const movementText = `[IA] ${atoLabel}: ${analysis.resumo || text.slice(0, 300)}`;
             const movementDate = toIsoDate(analysis.data_ato) || analysis.audiencia?.data || new Date().toISOString().slice(0, 10);
-            await supabase.from('process_movements').insert([{
+            const { error: movErr } = await supabase.from('process_movements').insert([{
               case_process_id: caseProcessId,
               movement_date: movementDate,
               movement_text: movementText,
               movement_text_normalized: movementText.toLowerCase(),
               source: 'IA - Extração de Decisão',
               detected_at: new Date().toISOString(),
-              review_status: 'nova'
+              review_status: 'nova',
+              idempotency_key: batchToken
             }]);
+            if (movErr) {
+              const isDup = movErr.code === '23505' || String(movErr.message || '').includes('uq_process_movements_process_idempotency');
+              if (isDup) {
+                const { data: existingMov } = await supabase
+                  .from('process_movements')
+                  .select('id')
+                  .eq('case_process_id', caseProcessId)
+                  .eq('idempotency_key', batchToken)
+                  .maybeSingle();
+                if (!existingMov) partialErrors.push(`Movimentação: ${movErr.message}`);
+              } else {
+                partialErrors.push(`Movimentação: ${movErr.message}`);
+              }
+            }
           }
         } catch (e) {
-          console.warn('[AI-EXTRACT] Erro ao gravar movimentação automática:', e);
+          partialErrors.push(`Movimentação: ${e.message}`);
         }
       }
 
-      // Cria tarefas sugeridas selecionadas
-      const tasksToCreate = (analysis.tarefas_sugeridas || []).filter((_, i) => selectedTasks[i]);
-      for (const taskTitle of tasksToCreate) {
-        try {
-          await supabase.from('tasks').insert([{
-            title: taskTitle,
-            description: `Gerada automaticamente via IA para o caso "${activeCaseTitle}"`,
-            case_id: activeCaseId,
-            priority: 'alta',
-            due_date: (analysis.audiencia?.data || analysis.prazo?.sugestao_data_limite) || null,
-            status: 'pendente',
-            done: false
-          }]);
-        } catch (e) {
-          console.warn('[AI-EXTRACT] Erro ao criar tarefa:', e);
+      // Cria tarefas sugeridas selecionadas com idempotência por client_task_uid
+      const selectedEntries = (analysis.tarefas_sugeridas || [])
+        .map((taskTitle, idx) => ({ taskTitle, uid: taskUids[idx] || `${batchToken}-${idx}` }))
+        .filter((_, idx) => selectedTasks[idx]);
+
+      for (const { taskTitle, uid } of selectedEntries) {
+        const { error: taskErr } = await supabase.from('tasks').insert([{
+          title: taskTitle,
+          description: `Gerada automaticamente via IA para o caso "${activeCaseTitle}"`,
+          case_id: activeCaseId,
+          priority: 'alta',
+          due_date: (analysis.audiencia?.data || analysis.prazo?.sugestao_data_limite) || null,
+          status: 'pendente',
+          done: false,
+          idempotency_key: uid
+        }]);
+        if (taskErr) {
+          const isDup = taskErr.code === '23505' || String(taskErr.message || '').includes('uq_tasks_office_idempotency');
+          if (isDup) {
+            const { data: existingTask } = await supabase
+              .from('tasks')
+              .select('id')
+              .eq('idempotency_key', uid)
+              .maybeSingle();
+            if (!existingTask) partialErrors.push(`Tarefa "${taskTitle}": ${taskErr.message}`);
+          } else {
+            partialErrors.push(`Tarefa "${taskTitle}": ${taskErr.message}`);
+          }
         }
       }
+
+      if (partialErrors.length > 0) {
+        setError(`Alterações parciais aplicadas, mas ocorreram falhas (clique em Aplicar novamente para tentar só o que faltou): ${partialErrors.join(' | ')}`);
+        return;
+      }
+
+      try {
+        if (typeof window !== 'undefined') {
+          window.sessionStorage.removeItem(getDraftKey(targetCase?.id || 'new', text));
+        }
+      } catch (_) {}
 
       setSuccessMsg(
         isNewCase
@@ -1305,6 +1422,54 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                   </span>
                 </div>
               </div>
+
+              {/* 4b. Revisão humana de tarefas abertas do caso */}
+              {existingOpenTasks.length > 0 && (
+                <div className="p-4 rounded-xl border border-amber-800/50 bg-amber-950/20">
+                  <h4 className="font-bold text-xs text-amber-300 mb-2 flex items-center gap-1.5">
+                    <span>⚖️</span> Tarefas Abertas Anteriores ({existingOpenTasks.length}) — Decisão Humana:
+                  </h4>
+                  <p className="text-[11px] text-gray-400 mb-2.5">
+                    Nenhuma tarefa é encerrada automaticamente. Escolha individualmente o que fazer com cada pendência:
+                  </p>
+                  <div className="space-y-2">
+                    {existingOpenTasks.map((t) => {
+                      const cfg = existingTaskActions[t.id] || { action: 'manter', reason: '' };
+                      return (
+                        <div key={t.id} className="p-2.5 bg-[#1B1D1E] rounded-lg border border-gray-800 space-y-2 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-gray-100 font-medium">{t.title}</span>
+                            <select
+                              value={cfg.action}
+                              onChange={(e) => setExistingTaskActions({
+                                ...existingTaskActions,
+                                [t.id]: { ...cfg, action: e.target.value }
+                              })}
+                              className="px-2 py-1 bg-[#141516] border border-gray-700 rounded text-xs text-gray-200"
+                            >
+                              <option value="manter">Manter aberta</option>
+                              <option value="concluir">Concluir</option>
+                              <option value="cancelar">Cancelar (com justificativa)</option>
+                            </select>
+                          </div>
+                          {cfg.action === 'cancelar' && (
+                            <input
+                              type="text"
+                              placeholder="Justificativa obrigatória para cancelamento..."
+                              value={cfg.reason}
+                              onChange={(e) => setExistingTaskActions({
+                                ...existingTaskActions,
+                                [t.id]: { ...cfg, reason: e.target.value }
+                              })}
+                              className="w-full px-2.5 py-1.5 bg-[#141516] border border-amber-700/60 rounded text-xs text-white placeholder-gray-500"
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* 5. Tarefas sugeridas */}
               {analysis.tarefas_sugeridas && analysis.tarefas_sugeridas.length > 0 && (

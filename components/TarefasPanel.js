@@ -66,13 +66,29 @@ export default function TarefasPanel() {
 
   useEffect(() => { load(); }, []);
 
-  const setStatus = async (task, status) => {
+  const setStatus = async (task, status, cancellationReason = null) => {
+    if (status === 'cancelada' && (!cancellationReason || !cancellationReason.trim())) {
+      const input = window.prompt('Informe a justificativa para cancelar esta tarefa:');
+      if (!input || !input.trim()) {
+        setMsg({ type: 'error', text: 'Cancelamento cancelado: justificativa obrigatória.' });
+        setTimeout(() => setMsg(null), 3000);
+        return;
+      }
+      cancellationReason = input.trim();
+    }
     const isDone = status === 'concluida';
-    const patch = { status, done: isDone, updated_at: new Date().toISOString() };
+    const patch = {
+      status,
+      done: isDone,
+      ...(status === 'cancelada' ? { cancellation_reason: cancellationReason } : {}),
+      updated_at: new Date().toISOString()
+    };
     setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, ...patch } : t)));
     const { error } = await supabase.from('tasks').update(patch).eq('id', task.id);
     if (error) {
       safeError('tarefas_status_error', error, { component: 'TarefasPanel' });
+      setMsg({ type: 'error', text: error.message || 'Erro ao atualizar status da tarefa.' });
+      setTimeout(() => setMsg(null), 3000);
       load();
     }
   };
@@ -197,18 +213,21 @@ export default function TarefasPanel() {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className={`px-2 py-0.5 text-[10px] font-bold rounded border ${PRIORITY_BADGE[t.priority] || PRIORITY_BADGE.media}`}>
                 {(t.priority || 'media').toUpperCase()}
               </span>
               <span className={`px-2 py-0.5 text-[10px] font-bold rounded border ${STATUS_BADGE[st] || STATUS_BADGE.pendente}`}>
                 {STATUS_LABELS[st] || 'Pendente'}
               </span>
+              {st === 'cancelada' && t.cancellation_reason && (
+                <span className="text-[11px] text-gray-400 italic">Motivo: {t.cancellation_reason}</span>
+              )}
             </div>
           </div>
 
           <div className="flex items-center gap-2 self-end sm:self-center">
-            {st === 'concluida' ? (
+            {st === 'concluida' || st === 'cancelada' ? (
               <button
                 type="button"
                 onClick={() => setStatus(t, 'pendente')}

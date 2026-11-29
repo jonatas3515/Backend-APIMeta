@@ -16,13 +16,14 @@ export default function TasksQuickPanel() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  const [undoTask, setUndoTask] = useState(null);
 
   const load = async () => {
     try {
       const { data, error } = await supabase
         .from('tasks')
         .select('*')
-        .order('done', { ascending: true })
+        .in('status', ['pendente', 'em_andamento'])
         .order('due_date', { ascending: true, nullsFirst: false })
         .limit(20);
       if (error) throw error;
@@ -36,13 +37,40 @@ export default function TasksQuickPanel() {
   useEffect(() => { load(); }, []);
 
   const toggleDone = async (task) => {
-    const next = !task.done;
-    setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, done: next } : t)));
-    const { error } = await supabase.from('tasks').update({ done: next }).eq('id', task.id);
+    const nextStatus = task.status === 'concluida' ? 'pendente' : 'concluida';
+    const nextDone = nextStatus === 'concluida';
+    if (nextDone) {
+      setTasks((prev) => prev.filter((t) => t.id !== task.id));
+      setUndoTask(task);
+      setTimeout(() => {
+        setUndoTask((curr) => (curr && curr.id === task.id ? null : curr));
+      }, 6000);
+    } else {
+      setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, status: nextStatus, done: nextDone } : t)));
+    }
+    const { error } = await supabase
+      .from('tasks')
+      .update({ status: nextStatus, done: nextDone, updated_at: new Date().toISOString() })
+      .eq('id', task.id);
     if (error) {
       safeError('tasks_toggle_error', error, { component: 'TasksQuickPanel' });
+      setUndoTask(null);
       load();
     }
+  };
+
+  const handleUndo = async () => {
+    if (!undoTask) return;
+    const taskToReopen = undoTask;
+    setUndoTask(null);
+    const { error } = await supabase
+      .from('tasks')
+      .update({ status: 'pendente', done: false, updated_at: new Date().toISOString() })
+      .eq('id', taskToReopen.id);
+    if (error) {
+      safeError('tasks_undo_error', error, { component: 'TasksQuickPanel' });
+    }
+    load();
   };
 
   const addTask = async (e) => {
@@ -52,7 +80,7 @@ export default function TasksQuickPanel() {
     try {
       const { data, error } = await supabase
         .from('tasks')
-        .insert({ title: title.trim(), priority, due_date: dueDate || null, done: false })
+        .insert({ title: title.trim(), priority, due_date: dueDate || null, status: 'pendente', done: false })
         .select()
         .single();
       if (error) throw error;
@@ -68,7 +96,7 @@ export default function TasksQuickPanel() {
     }
   };
 
-  const pending = tasks.filter((t) => !t.done).length;
+  const pending = tasks.filter((t) => (t.status ? ['pendente', 'em_andamento'].includes(t.status) : !t.done)).length;
 
   return (
     <section className="bg-[#1B1D1E] border border-gray-800 rounded-2xl shadow-lg p-5" data-testid="tasks-quick-panel">
@@ -93,6 +121,19 @@ export default function TasksQuickPanel() {
           {showForm ? 'Cancelar' : '+ Nova Tarefa'}
         </button>
       </div>
+
+      {undoTask && (
+        <div className="mb-3 px-3 py-2 rounded-lg bg-emerald-950/40 border border-emerald-700/50 text-emerald-200 text-xs flex items-center justify-between gap-2">
+          <span>Tarefa &quot;{undoTask.title}&quot; concluída.</span>
+          <button
+            type="button"
+            onClick={handleUndo}
+            className="font-bold text-nc-yellow hover:underline shrink-0"
+          >
+            Desfazer
+          </button>
+        </div>
+      )}
 
       {showForm && (
         <form onSubmit={addTask} className="mb-4 p-4 bg-[#1E2022] rounded-xl border border-gray-800 space-y-3">

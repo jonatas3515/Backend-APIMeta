@@ -228,13 +228,6 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
         .from('cases')
         .update({ deadline_date: null, deadline_type: null, updated_at: new Date().toISOString() })
         .eq('id', caseItem.id);
-
-      // 3. Sincroniza e marca como concluída qualquer tarefa pendente vinculada a este caso
-      await supabase
-        .from('tasks')
-        .update({ status: 'concluida', done: true, updated_at: new Date().toISOString() })
-        .eq('case_id', caseItem.id)
-        .eq('status', 'pendente');
     } catch (e) {
       safeError('calendar_cumprir_error', e, { component: 'MonthlyCalendarPanel' });
     }

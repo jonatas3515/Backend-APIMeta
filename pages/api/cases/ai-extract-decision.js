@@ -124,29 +124,27 @@ Regras Cruciais:
    - O sistema é utilizado pelo escritório de advocacia 'NEVES & COSTA ADVOCACIA' (advogado principal Jonatas do Nascimento Costa).
    - As tarefas e o resumo DEVEM ser redigidos ESTRITAMENTE sob a ótica do que o ADVOGADO ou a EQUIPE DO ESCRITÓRIO deve fazer para defender os interesses do seu CLIENTE (seja Autor ou Réu).
    - NUNCA crie tarefas como "Intimar as partes...", "Agendar AIJ...", "Expedir mandado...", "Publicar decisão...". Quem intima, agenda audiência e expede atos é o Juiz/Cartório judicial, NUNCA o advogado!
+   - PROIBIÇÃO DE TAREFAS PASSIVAS: NUNCA crie tarefas de mera espera ou acompanhamento passivo como "Aguardar manifestação...", "Aguardar cumprimento voluntário...", "Acompanhar intimação...", "Acompanhar citação...", "Acompanhar apreciação judicial...", "Monitorar andamento...". Crie apenas providências práticas reais (audiências com data, peças/defesas/recursos com prazo, contato/orientação ao cliente ou execução). Se não houver providência prática para o advogado agora, retorne 'tarefas_sugeridas': [].
    
    A) SE O ESCRITÓRIO REPRESENTA O RÉU / EXECUTADO (DEFESA):
       * Se houver ordem de SISBAJUD / bloqueio judicial / penhora de ativos contra a parte executada:
         - NUNCA diga para comemorar ou recolher o dinheiro! O dinheiro a ser bloqueado é da cliente defendida!
-        - Crie tarefas como: "Acompanhar ordem de bloqueio via SISBAJUD nas contas da executada e verificar eventuais constrições indevidas."
-        - "Avaliar cabimento de impugnação ao cumprimento de sentença por impenhorabilidade (salário / poupança até 40 salários mínimos) ou excesso de execução."
-        - "Orientar a cliente executada sobre a ordem de bloqueio judicial e monitorar movimentações bancárias."
-      * Se houver decurso de prazo da ré/executada ou petição protocolada pela defesa (ex: evento de Juntada de Petição pela defesa):
-        - "Acompanhar apreciação judicial da petição protocolada pela defesa nos autos."
+        - Crie tarefas práticas como: "Avaliar cabimento de impugnação ao cumprimento de sentença por impenhorabilidade (salário / poupança até 40 salários mínimos) ou excesso de execução."
+        - "Contatar e orientar a cliente executada sobre a ordem de bloqueio judicial (SISBAJUD)."
       * Se a decisão for desfavorável ao réu (condenação):
-        - "Avaliar cabimento de recurso inominado/apelação ou orientar a parte ré sobre cumprimento voluntário/acordo para evitar penhora."
+        - "Avaliar cabimento de recurso inominado/apelação ou orientar a parte ré sobre cumprimento voluntário/acordo."
 
    B) SE O ESCRITÓRIO REPRESENTA O AUTOR / EXEQUENTE:
-      * Se houver condenação em dinheiro contra a parte ré:
-        - "Aguardar cumprimento voluntário pela parte ré (R$ [valor total]) ou protocolar Cumprimento de Sentença / requerer SISBAJUD."
-      * Se houver prazo aberto para o réu contestar/recorrer:
-        - "Aguardar manifestação / prazo recursal da parte ré."
+      * Se houver condenação definitiva ou fase de cumprimento contra a parte ré:
+        - "Protocolar Cumprimento de Sentença / requerer SISBAJUD (valor: R$ [valor total]) caso não haja pagamento."
+      * Se não houver ação prática imediata (ex: apenas prazo correndo para a parte contrária):
+        - Retorne 'tarefas_sugeridas': [] (não crie tarefa passiva de "Aguardar").
 
    C) REGRAS COMUNS (AUDIÊNCIAS E PRAZOS DO ESCRITÓRIO):
       * Se houver audiência designada ou pautada (AIJ, Conciliação, Una) com data futura:
-        - "Acompanhar [tipo da audiência] designada para [data e hora] e preparar/orientar o cliente."
+        - "Participar da [tipo da audiência] designada para [data e hora] e preparar/orientar o cliente."
       * Se houver prazo aberto para o escritório peticionar:
-        - "Apresentar [tipo da peça, ex: Contrarrazões, Impugnação, Manifestação] até [data limite ou prazo]."
+        - "Apresentar [tipo da peça, ex: Contestação, Contrarrazões, Impugnação, Recurso] até [data limite ou prazo]."
 6. REGRAS CRÍTICAS PARA 'tipo_de_prazo', 'audiencia' E EVENTOS PASSADOS:
    - ATENÇÃO MÁXIMA A HISTÓRICO PROCESSUAL: Em extratos de sistemas judiciais (Projudi, PJe, e-SAJ), os eventos mais recentes aparecem no topo com numeração maior (ex: evento 103, 102... ou evento 227, 226...). Dê prioridade total aos eventos mais recentes do topo!
    - NUNCA identifique audiências que já foram REALIZADAS, REDESIGNADAS NO PASSADO ou CANCELADAS como audiência futura! Se no histórico constar "Audiência de Conciliação Realizada" em datas passadas (2025, início de 2026, etc.), a 'audiencia.identificada' DEVE SER FALSE.
@@ -258,6 +256,14 @@ async function handler(req, res) {
           }
         }
       }
+    }
+
+    // Filtro determinístico contra tarefas passivas (ex: aguardar, acompanhar intimação/citação)
+    const PASSIVE_TASK_RE = /^(aguardar|acompanhar\s+(intima[cç][aã]o|cita[cç][aã]o|publica[cç][aã]o|aprecia[cç][aã]o|andamento|despacho|juntada|prazo\s+da\s+parte)|monitorar\s+andamento|verificar\s+andamento)/i;
+    if (Array.isArray(parsed.tarefas_sugeridas)) {
+      parsed.tarefas_sugeridas = parsed.tarefas_sugeridas
+        .map((t) => (typeof t === 'string' ? t.trim() : ''))
+        .filter((t) => t.length > 0 && !PASSIVE_TASK_RE.test(t));
     }
 
     // Normalização e proteção matemática de valores (Garantia de integridade)

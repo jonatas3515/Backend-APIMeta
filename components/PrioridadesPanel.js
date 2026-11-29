@@ -19,7 +19,7 @@ export default function PrioridadesPanel() {
   useEffect(() => {
     let mounted = true;
     const officeId = profile?.office_id || profile?.office?.id;
-    let taskQuery = supabase.from('tasks').select('*').eq('done', false);
+    let taskQuery = supabase.from('tasks').select('*').in('status', ['pendente', 'em_andamento']);
     if (officeId) {
       taskQuery = taskQuery.eq('office_id', officeId);
     }

@@ -581,16 +581,8 @@ export default function CasesPanel({ notice }) {
         method: 'PATCH',
         body: JSON.stringify({ deadline_date: null, deadline_type: null })
       });
-      // Sincronizar e concluir tarefas pendentes vinculadas na tabela tasks
-      try {
-        await supabase
-          .from('tasks')
-          .update({ status: 'concluida', done: true, updated_at: new Date().toISOString() })
-          .eq('case_id', id)
-          .eq('status', 'pendente');
-      } catch (_) {}
 
-      addToast('Prazo/audiência marcado como realizado e data limpa com sucesso!', 'success');
+      addToast('Prazo/audiência marcado como realizado e data limpa. As tarefas vinculadas permanecem inalteradas.', 'success');
       fetchCases();
       if (selectedCase && selectedCase.id === id) {
         setSelectedCase((prev) => ({ ...prev, deadline_date: null, deadline_type: null }));

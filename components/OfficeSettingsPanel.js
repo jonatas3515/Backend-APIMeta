@@ -179,10 +179,35 @@ export default function OfficeSettingsPanel() {
     try {
       const parsed = JSON.parse(await file.text());
       const tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+      const { data: officeUsers } = await supabase.from('users').select('id').eq('office_id', officeId);
+      const validUserIds = new Set((officeUsers || []).map((u) => u.id));
       let ok = 0;
       for (const t of tasks) {
-        const { id, created_at, updated_at, ...rest } = t;
-        const { error } = await supabase.from('tasks').insert({ ...rest, office_id: officeId });
+        const { id, created_at, updated_at, idempotency_key, ...rest } = t;
+        let normalizedStatus = 'pendente';
+        let normalizedDone = false;
+        let normalizedReason = null;
+        if (t.status === 'cancelada') {
+          normalizedStatus = 'cancelada';
+          normalizedDone = false;
+          normalizedReason = (t.cancellation_reason || '').trim() || 'Importado de backup como cancelada';
+        } else if (t.status === 'concluida' || t.done === true) {
+          normalizedStatus = 'concluida';
+          normalizedDone = true;
+        } else if (t.status === 'em_andamento') {
+          normalizedStatus = 'em_andamento';
+          normalizedDone = false;
+        }
+        const sanitizedResolvedBy = t.resolved_by && validUserIds.has(t.resolved_by) ? t.resolved_by : null;
+        const { error } = await supabase.from('tasks').insert({
+          ...rest,
+          office_id: officeId,
+          status: normalizedStatus,
+          done: normalizedDone,
+          cancellation_reason: normalizedReason,
+          resolved_by: sanitizedResolvedBy,
+          idempotency_key: null
+        });
         if (!error) ok += 1;
       }
       setMsg({ type: 'success', text: `${ok} tarefa(s) importada(s) do backup.` });
