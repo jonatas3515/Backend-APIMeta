@@ -5,7 +5,10 @@
 --    - SELECT, INSERT, UPDATE restritos ao office_id do usuario (ou master)
 --    - DELETE restrito exclusivamente a role = 'admin' do escritorio (ou master)
 -- 2. Cria trigger AFTER DELETE em public.cases para registrar exclusoes
---    excepcionais em public.audit_logs com autoria via auth.uid().
+--    excepcionais em public.audit_logs com autoria, incluindo contagem de
+--    registros cascateados (processos, movimentacoes, tarefas afetadas).
+-- 3. Atualiza idx_cases_active_per_conversation para excluir tambem 'arquivado',
+--    alinhando o comportamento do indice com a logica de encerramento do modal.
 -- NOTA: Nao altera dados existentes de cases nem de tasks.
 -- ============================================================================
 
@@ -56,11 +59,15 @@ CREATE POLICY "cases_delete_admin_only" ON public.cases
   );
 
 -- 2. Auditoria de exclusao fisica excepcional em cases
+-- Registra autoria, dados do caso e contagem de registros cascateados
 CREATE OR REPLACE FUNCTION public.fn_cases_audit_delete()
 RETURNS TRIGGER AS $$
 DECLARE
   v_auth_uid UUID := auth.uid();
   v_actor_id UUID;
+  v_process_count INT;
+  v_movement_count INT;
+  v_task_count INT;
 BEGIN
   IF v_auth_uid IS NOT NULL THEN
     SELECT id INTO v_actor_id
@@ -68,6 +75,14 @@ BEGIN
     WHERE auth_user_id = v_auth_uid
     LIMIT 1;
   END IF;
+
+  -- Conta registros que serão ou foram cascateados
+  SELECT COUNT(*) INTO v_process_count FROM public.case_processes WHERE case_id = OLD.id;
+  SELECT COUNT(*) INTO v_movement_count
+    FROM public.process_movements pm
+    JOIN public.case_processes cp ON pm.case_process_id = cp.id
+    WHERE cp.case_id = OLD.id;
+  SELECT COUNT(*) INTO v_task_count FROM public.tasks WHERE case_id = OLD.id;
 
   INSERT INTO public.audit_logs (
     user_id,
@@ -90,7 +105,10 @@ BEGIN
       'title', OLD.title,
       'process_number', OLD.process_number,
       'conversation_id', OLD.conversation_id,
-      'deleted_at', NOW()
+      'deleted_at', NOW(),
+      'cascaded_processes', v_process_count,
+      'cascaded_movements', v_movement_count,
+      'affected_tasks', v_task_count
     ),
     NOW()
   );
@@ -106,6 +124,20 @@ CREATE TRIGGER trg_cases_after_delete_audit
   EXECUTE FUNCTION public.fn_cases_audit_delete();
 
 NOTIFY pgrst, 'reload schema';
+
+-- ============================================================================
+-- 3. Alinha idx_cases_active_per_conversation com a logica de encerramento:
+--    'arquivado' passa a ser tratado como encerrado para fins de unicidade.
+--    Isso impede abrir novo caso em conversa que ja tenha caso arquivado ativo.
+-- ============================================================================
+DROP INDEX IF EXISTS idx_cases_active_per_conversation;
+
+CREATE UNIQUE INDEX idx_cases_active_per_conversation
+ON public.cases(conversation_id)
+WHERE status NOT IN ('encerrado', 'arquivado');
+
+COMMENT ON INDEX idx_cases_active_per_conversation IS
+'Garante que cada conversa tenha no maximo um caso ativo (status nao encerrado nem arquivado). Atualizado em 077 para incluir arquivado como status terminal.';
 
 -- ============================================================================
 -- FIM DA MIGRATION 077

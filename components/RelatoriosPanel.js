@@ -192,12 +192,21 @@ export default function RelatoriosPanel() {
     setMarkingId(caseItem.id);
     try {
       // Se houver tarefas abertas vinculadas, abre o modal para revisão individual obrigatória
-      const { data: openTasks } = await supabase
+      const { data: openTasks, error: tErr } = await supabase
         .from('tasks')
         .select('id')
         .eq('case_id', caseItem.id)
         .in('status', ['pendente', 'em_andamento'])
         .limit(1);
+      // Issue 1: query failure must block finalize — never treated as "no tasks"
+      if (tErr) {
+        setActionMsg({
+          type: 'error',
+          text: 'Não foi possível verificar as tarefas abertas. O encerramento foi bloqueado. Tente novamente.'
+        });
+        setTimeout(() => setActionMsg(null), 5000);
+        return;
+      }
       if (openTasks && openTasks.length > 0) {
         setFinalizeCase(caseItem);
         return;
@@ -718,6 +727,7 @@ export default function RelatoriosPanel() {
       {finalizeCase && (
         <CaseFinalizeModal
           caseItem={finalizeCase}
+          markAsReceived={true}
           onClose={() => setFinalizeCase(null)}
           onRefresh={async () => {
             setFinalizeCase(null);

@@ -425,12 +425,18 @@ export default function CasesPanel({ notice }) {
           editingCase.status !== 'encerrado' &&
           editingCase.status !== 'arquivado';
         if (isClosingNow) {
-          const { data: openTasks } = await supabase
+          const { data: openTasks, error: tErr } = await supabase
             .from('tasks')
             .select('id')
             .eq('case_id', editingCase.id)
             .in('status', ['pendente', 'em_andamento'])
             .limit(1);
+          // Issue 1: query failure must block finalize — never treated as "no tasks"
+          if (tErr) {
+            setSaving(false);
+            addToast('Não foi possível verificar as tarefas abertas. Tente novamente antes de encerrar.', 'error');
+            return;
+          }
           if (openTasks && openTasks.length > 0) {
             setSaving(false);
             setShowForm(false);
@@ -579,6 +585,25 @@ export default function CasesPanel({ notice }) {
       addToast('Apenas administradores podem excluir casos fisicamente. Use Finalizar / Arquivar.', 'error');
       return false;
     }
+
+    // Issue 4: block physical delete if case has linked case_processes
+    const { data: linkedProcesses, error: procErr } = await supabase
+      .from('case_processes')
+      .select('id')
+      .eq('case_id', id)
+      .limit(1);
+    if (procErr) {
+      addToast('Não foi possível verificar os processos vinculados. Tente novamente.', 'error');
+      return false;
+    }
+    if (linkedProcesses && linkedProcesses.length > 0) {
+      addToast(
+        'Este caso possui processos judiciais vinculados e não pode ser excluído fisicamente. Use Finalizar ou Arquivar para encerrar o caso preservando o histórico.',
+        'error'
+      );
+      return false;
+    }
+
     if (!confirm('Tem certeza que deseja excluir fisicamente este caso? Esta ação será registrada em auditoria.')) return false;
     if (deleting) return false;
 

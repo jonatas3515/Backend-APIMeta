@@ -3,7 +3,7 @@ import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { parseCaseFee, calculateFeeAmount, serializeFeeIntoNotes } from '../lib/caseFeeHelper';
 
-export default function CaseFinalizeModal({ caseItem, onClose, onRefresh }) {
+export default function CaseFinalizeModal({ caseItem, onClose, onRefresh, markAsReceived = false }) {
   const initialFee = parseCaseFee(caseItem);
 
   const [saving, setSaving] = useState(false);
@@ -11,6 +11,8 @@ export default function CaseFinalizeModal({ caseItem, onClose, onRefresh }) {
   const [openTasks, setOpenTasks] = useState([]);
   const [taskActions, setTaskActions] = useState({});
   const [loadingTasks, setLoadingTasks] = useState(true);
+  // Issue 1: query failure must block submit — never treated as "no tasks"
+  const [queryFailed, setQueryFailed] = useState(false);
 
   const [resultado, setResultado] = useState('procedente_parcial');
   const [awardedValue, setAwardedValue] = useState(initialFee.awarded_value != null ? String(initialFee.awarded_value) : '');
@@ -38,7 +40,9 @@ export default function CaseFinalizeModal({ caseItem, onClose, onRefresh }) {
           .in('status', ['pendente', 'em_andamento']);
         if (!mounted) return;
         if (tErr) {
-          setError('Não foi possível carregar as tarefas abertas do caso.');
+          // Issue 1: query error must block submit — never treat as "no tasks"
+          setQueryFailed(true);
+          setError('Não foi possível carregar as tarefas abertas do caso. O encerramento está bloqueado até que a lista seja carregada com sucesso.');
         } else {
           const list = data || [];
           setOpenTasks(list);
@@ -47,7 +51,10 @@ export default function CaseFinalizeModal({ caseItem, onClose, onRefresh }) {
           setTaskActions(init);
         }
       } catch {
-        if (mounted) setError('Erro ao carregar tarefas vinculadas.');
+        if (mounted) {
+          setQueryFailed(true);
+          setError('Erro ao carregar tarefas vinculadas. O encerramento está bloqueado até que a lista seja carregada com sucesso.');
+        }
       } finally {
         if (mounted) setLoadingTasks(false);
       }
@@ -71,8 +78,16 @@ export default function CaseFinalizeModal({ caseItem, onClose, onRefresh }) {
   const handleFinalize = async (e) => {
     e.preventDefault();
     if (saving) return;
+    // Issue 1: block if task query failed
+    if (queryFailed) {
+      setError('As tarefas abertas não puderam ser carregadas. Feche o modal e tente novamente.');
+      return;
+    }
     setSaving(true);
     setError(null);
+
+    // Issue 3: track which tasks were already updated for partial-success reporting
+    const completedTaskIds = [];
 
     try {
       // 1. Valida justificativas de cancelamento antes de qualquer gravação
@@ -97,17 +112,27 @@ export default function CaseFinalizeModal({ caseItem, onClose, onRefresh }) {
           .select('id, status')
           .maybeSingle();
         if (taskErr || !updatedTask) {
-          throw new Error(`Falha ao atualizar a tarefa "${t.title}": ${taskErr?.message || 'registro não atualizado'}`);
+          // Issue 3: report exactly which tasks succeeded and which failed
+          const doneList = completedTaskIds.length > 0
+            ? ` Tarefas já atualizadas: ${completedTaskIds.join(', ')}.`
+            : '';
+          throw new Error(`Falha ao atualizar a tarefa "${t.title}": ${taskErr?.message || 'registro não atualizado'}.${doneList} O encerramento do caso não foi efetuado.`);
         }
+        completedTaskIds.push(t.title);
       }
 
+      // Issue 2: merge initialFee to preserve all existing fee fields;
+      // only override what the user explicitly changed in this modal.
+      // markAsReceived=true (Relatórios path) forces fee_paid=true.
       const feeData = {
+        ...initialFee,
         fee_type: feeType,
         fee_percentage: Number(feePercentage) || 30,
         fee_basis: feeBasis,
-        awarded_value: awardedValue ? Number(awardedValue) : null,
-        fee_fixed_value: feeFixedValue ? Number(feeFixedValue) : null,
-        fee_final_value: finalHonorarios
+        awarded_value: awardedValue !== '' ? Number(awardedValue) : initialFee.awarded_value,
+        fee_fixed_value: feeFixedValue !== '' ? Number(feeFixedValue) : initialFee.fee_fixed_value,
+        fee_final_value: finalHonorarios,
+        ...(markAsReceived ? { fee_paid: true } : {})
       };
 
       const closingNote = `[ENCERRAMENTO DO PROCESSO em ${new Date(dataEncerramento + 'T12:00:00').toLocaleDateString('pt-BR')}]
@@ -338,7 +363,6 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
                 className="w-full px-3 py-2 bg-[#1B1D1E] border border-[#2A2D2F] rounded-lg text-white"
               >
                 <option value="encerrado">Encerrado</option>
-                <option value="arquivado">Arquivado</option>
               </select>
             </div>
           </div>
@@ -413,7 +437,7 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || loadingTasks || queryFailed}
               className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-md inline-flex items-center gap-1.5 transition disabled:opacity-50"
             >
               {saving ? 'Finalizando...' : '✓ Confirmar Encerramento do Processo'}

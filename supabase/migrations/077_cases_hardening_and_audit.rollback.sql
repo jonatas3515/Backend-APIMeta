@@ -23,6 +23,15 @@ CREATE POLICY "cases_tenant_isolation" ON public.cases
     OR public.current_user_is_master() = true
   );
 
+-- Restaura o índice original (apenas encerrado como status terminal)
+DROP INDEX IF EXISTS idx_cases_active_per_conversation;
+CREATE UNIQUE INDEX idx_cases_active_per_conversation
+ON public.cases(conversation_id)
+WHERE status != 'encerrado';
+
+COMMENT ON INDEX idx_cases_active_per_conversation IS
+'Garante que cada conversa tenha no maximo um caso ativo (status != encerrado). Versao pre-077.';
+
 DELETE FROM public._agent_migrations
 WHERE filename = '077_cases_hardening_and_audit.sql';
 
