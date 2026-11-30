@@ -28,7 +28,7 @@ health check is not authorization to deploy to Production.
    update time. Do not assume the old count of 33 is still current.
 2. Check the Production migration registry and run a dry-run selecting only
    each missing Stage 1 migration. Apply `077`, `078`, `079`, `080`, `081`,
-   `082` in that order, **only if missing**. Never rewrite a migration already
+   `082`, `083` in that order, **only if missing**. Never rewrite a migration already
    applied. Reload PostgREST schema cache and verify the policies, guards,
    RPC grants and triggers.
 3. Publish exactly the validated commit to Production and check authenticated
@@ -40,4 +40,5 @@ health check is not authorization to deploy to Production.
 
 Migration `081` replaces the `080` guard and requires the finalization API;
 rolling it back without rolling back the application breaks closure. The `082`
-guard prevents creating a case directly in a terminal state.
+guard prevents creating a case directly in a terminal state. Migration `083`
+requires the updated API and makes every case edit advance `updated_at`.

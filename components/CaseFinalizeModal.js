@@ -123,6 +123,7 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
         case_id: caseItem.id,
         expected_status: caseItem.status,
         expected_notes: caseItem.notes ?? null,
+        expected_updated_at: caseItem.updated_at ?? null,
         notes: combinedNotes,
         expected_task_ids: openTasks.map((task) => task.id),
         actions: openTasks.map((task) => ({
