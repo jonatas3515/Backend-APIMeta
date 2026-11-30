@@ -18,7 +18,7 @@ FOR EACH ROW EXECUTE FUNCTION pg_temp.fail_final_audit();
 
 DO $test$
 DECLARE
-  v_office uuid; v_other_office uuid; v_actor uuid; v_intern uuid; v_foreign uuid;
+  v_office uuid; v_other_office uuid; v_actor uuid; v_lawyer uuid; v_intern uuid; v_foreign uuid;
   v_case uuid; v_empty_case uuid; v_done uuid; v_cancel uuid; v_keep uuid;
   v_ids uuid[]; v_actions jsonb; v_failed boolean; v_result jsonb;
 BEGIN
@@ -30,6 +30,9 @@ BEGIN
   INSERT INTO public.users (name,email,role,office_id)
     VALUES ('Stage1 test intern','stage1-'||gen_random_uuid()||'@example.invalid','estagiario',v_office)
     RETURNING id INTO v_intern;
+  INSERT INTO public.users (name,email,role,office_id)
+    VALUES ('Stage1 test lawyer','stage1-'||gen_random_uuid()||'@example.invalid','advogado',v_office)
+    RETURNING id INTO v_lawyer;
   INSERT INTO public.users (name,email,role,office_id)
     VALUES ('Stage1 other lawyer','stage1-'||gen_random_uuid()||'@example.invalid','advogado',v_other_office)
     RETURNING id INTO v_foreign;
@@ -155,7 +158,7 @@ BEGIN
     VALUES ('Stage1 case without tasks',v_office,'em_execucao',NULL)
     RETURNING id INTO v_empty_case;
   v_result := public.finalize_case_with_task_review(
-    v_empty_case,v_actor,'em_execucao',NULL,'Closed without tasks',ARRAY[]::uuid[],'[]'::jsonb);
+    v_empty_case,v_lawyer,'em_execucao',NULL,'Closed without tasks',ARRAY[]::uuid[],'[]'::jsonb);
   IF v_result->>'status' <> 'encerrado'
      OR (SELECT count(*) FROM public.audit_logs WHERE action='finalize_case' AND entity_id=v_empty_case) <> 1 THEN
     RAISE EXCEPTION 'Case without tasks did not close and audit';

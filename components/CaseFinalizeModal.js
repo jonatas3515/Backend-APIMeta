@@ -142,7 +142,7 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
       }
 
       if (onRefresh) onRefresh();
-      onClose();
+      onClose(true);
     } catch (err) {
       setError(err.message || 'Erro ao finalizar o processo.');
       // A network failure may happen after commit; never resend a stale review.

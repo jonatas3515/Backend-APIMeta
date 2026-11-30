@@ -103,6 +103,7 @@ export default function CasesPanel({ notice }) {
   const [conversations, setConversations] = useState([]);
   const [decisionExtractorCase, setDecisionExtractorCase] = useState(null);
   const [finalizeCase, setFinalizeCase] = useState(null);
+  const [finalizeFromForm, setFinalizeFromForm] = useState(false);
   const [formData, setFormData] = useState({
     conversation_id: '',
     title: '',
@@ -427,8 +428,9 @@ export default function CasesPanel({ notice }) {
         if (isClosingNow) {
           setSaving(false);
           setShowForm(false);
+          setFinalizeFromForm(true);
           setFinalizeCase(editingCase);
-          addToast('Confirme o encerramento e revise as pendências no modal.', 'info');
+          addToast('Outras edições deste formulário não foram salvas. Cancele o encerramento para voltar e salvá-las antes.', 'info');
           return;
         }
 
@@ -1278,7 +1280,7 @@ export default function CasesPanel({ notice }) {
             }
             setRequestCase(selectedCase);
           }}
-          onFinalizeCase={() => setFinalizeCase(selectedCase)}
+          onFinalizeCase={() => { setFinalizeFromForm(false); setFinalizeCase(selectedCase); }}
           onDeleteCase={canDeleteCase ? () => handleDeleteCase(selectedCase.id) : null}
           userRole={profile?.role}
           conversations={conversations}
@@ -1292,11 +1294,17 @@ export default function CasesPanel({ notice }) {
         {finalizeCase && (
           <CaseFinalizeModal
             caseItem={finalizeCase}
-            onClose={() => setFinalizeCase(null)}
-            onFinalized={(updated) => {
-              setCases((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-              setSelectedCase(updated);
+            onClose={(finished) => {
               setFinalizeCase(null);
+              if (!finished && finalizeFromForm) setShowForm(true);
+              setFinalizeFromForm(false);
+            }}
+            onRefresh={async () => {
+              setFinalizeFromForm(false);
+              setShowForm(false);
+              await fetchCases();
+              const { data, error } = await supabase.from('cases').select('*').eq('id', finalizeCase.id).maybeSingle();
+              if (!error && data) setSelectedCase(data);
             }}
           />
         )}
@@ -1756,8 +1764,16 @@ export default function CasesPanel({ notice }) {
       {finalizeCase && (
         <CaseFinalizeModal
           caseItem={finalizeCase}
-          onClose={() => setFinalizeCase(null)}
-          onRefresh={fetchCases}
+          onClose={(finished) => {
+            setFinalizeCase(null);
+            if (!finished && finalizeFromForm) setShowForm(true);
+            setFinalizeFromForm(false);
+          }}
+          onRefresh={() => {
+            setFinalizeFromForm(false);
+            setShowForm(false);
+            fetchCases();
+          }}
         />
       )}
 
