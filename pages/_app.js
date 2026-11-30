@@ -28,6 +28,8 @@ function AppContent({ Component, pageProps }) {
 }
 
 function MyApp({ Component, pageProps }) {
+  if (Component.isRecoveryPage) return <Component {...pageProps} />;
+
   return (
     <AuthProvider>
       <AreaFilterProvider>
