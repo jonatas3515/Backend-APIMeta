@@ -119,6 +119,7 @@ describe('CaseFinalizeModal — Proteção de Encerramento e Revisão de Tarefas
     });
     // Apenas 1 tarefa atualizada (t-cancel); t-keep foi mantida aberta
     expect(mockTasksUpdateMaybeSingle).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(mockApiJson.mock.calls[0][1].body).reviewed_task_ids).toEqual(['t-keep']);
   });
 
   // ─── Issue 1: query failure blocks finalize ──────────────────────────────────

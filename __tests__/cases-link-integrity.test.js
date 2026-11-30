@@ -114,4 +114,61 @@ describe('API /api/cases - integridade do vinculo caso-conversa', () => {
     expect(res._getStatusCode()).toBe(409);
     expect(res._getJSONData().error).toMatch(/Nao e possivel remover/i);
   });
+
+  test('PATCH impede encerramento com tarefa aberta sem revisao', async () => {
+    global.__supabaseQueue = [
+      { data: { id: 'case-1', office_id: 'office-1', status: 'em_execucao' }, error: null },
+      { data: [{ id: 'task-1' }], error: null }
+    ];
+    const { req, res } = createMocks({
+      method: 'PATCH',
+      query: { id: 'case-1' },
+      body: { status: 'encerrado' },
+      __testUser: { role: 'admin', id: 'user-1', office_id: 'office-1' }
+    });
+    await casesHandler(req, res);
+    expect(res._getStatusCode()).toBe(409);
+    expect(res._getJSONData().error).toMatch(/tarefas abertas/i);
+  });
+
+  test('PATCH falha fechado quando a consulta das tarefas falha', async () => {
+    global.__supabaseQueue = [
+      { data: { id: 'case-1', office_id: 'office-1', status: 'em_execucao' }, error: null },
+      { data: null, error: new Error('RLS denied') }
+    ];
+    const { req, res } = createMocks({
+      method: 'PATCH',
+      query: { id: 'case-1' },
+      body: { status: 'encerrado', reviewed_task_ids: [] },
+      __testUser: { role: 'admin', id: 'user-1', office_id: 'office-1' }
+    });
+    await casesHandler(req, res);
+    expect(res._getStatusCode()).toBe(503);
+  });
+
+  test('PATCH aceita revisao exata e rejeita lista desatualizada', async () => {
+    const user = { role: 'admin', id: 'user-1', office_id: 'office-1' };
+    global.__supabaseQueue = [
+      { data: { id: 'case-1', office_id: 'office-1', status: 'em_execucao' }, error: null },
+      { data: [{ id: 'task-1' }], error: null }
+    ];
+    let mocks = createMocks({
+      method: 'PATCH', query: { id: 'case-1' },
+      body: { status: 'encerrado', reviewed_task_ids: ['task-old'] }, __testUser: user
+    });
+    await casesHandler(mocks.req, mocks.res);
+    expect(mocks.res._getStatusCode()).toBe(409);
+
+    global.__supabaseQueue = [
+      { data: { id: 'case-1', office_id: 'office-1', status: 'em_execucao' }, error: null },
+      { data: [{ id: 'task-1' }], error: null },
+      { data: { id: 'case-1', status: 'encerrado' }, error: null }
+    ];
+    mocks = createMocks({
+      method: 'PATCH', query: { id: 'case-1' },
+      body: { status: 'encerrado', reviewed_task_ids: ['task-1'] }, __testUser: user
+    });
+    await casesHandler(mocks.req, mocks.res);
+    expect(mocks.res._getStatusCode()).toBe(200);
+  });
 });

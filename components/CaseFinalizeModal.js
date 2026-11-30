@@ -153,7 +153,8 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
         procedural_step: 'encerrado',
         deadline_date: null,
         deadline_type: null,
-        notes: combinedNotes
+        notes: combinedNotes,
+        reviewed_task_ids: openTasks.filter((task) => taskActions[task.id]?.action === 'manter').map((task) => task.id)
       };
 
       const updatedCase = await apiJson(`/api/cases?id=${caseItem.id}`, {

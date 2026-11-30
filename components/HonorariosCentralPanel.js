@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
-import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
 import { parseCaseFee } from '../lib/caseFeeHelper';
+import CaseFinalizeModal from './CaseFinalizeModal';
 
 const brl = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
@@ -11,6 +11,7 @@ export default function HonorariosCentralPanel() {
   const [eventos, setEventos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState(null);
+  const [finalizeEvent, setFinalizeEvent] = useState(null);
 
   useEffect(() => {
     let mounted = true;
@@ -29,6 +30,7 @@ export default function HonorariosCentralPanel() {
 
               return {
                 id: c.id,
+                caseItem: c,
                 cliente: c.client_name || c.title,
                 titulo: c.title,
                 processo: c.process_number,
@@ -68,18 +70,7 @@ export default function HonorariosCentralPanel() {
   const totalCausa = (arr) => arr.reduce((s, e) => s + (e.valorCausa || 0), 0);
 
   const marcarRecebido = async (evento) => {
-    setEventos((prev) => prev.filter((e) => e.id !== evento.id));
-    setMsg({ type: 'success', text: `Recebimento de honorários de ${evento.cliente} registrado com sucesso!` });
-    setTimeout(() => setMsg(null), 3000);
-
-    try {
-      await apiJson(`/api/cases?id=${evento.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: 'encerrado' })
-      });
-    } catch {
-      await supabase.from('cases').update({ status: 'encerrado', updated_at: new Date().toISOString() }).eq('id', evento.id);
-    }
+    setFinalizeEvent(evento);
   };
 
   const colunas = [
@@ -116,6 +107,17 @@ export default function HonorariosCentralPanel() {
 
   return (
     <div className="min-h-full bg-nc-surface text-white p-4 md:p-6" data-testid="honorarios-central">
+      {finalizeEvent && (
+        <CaseFinalizeModal
+          caseItem={finalizeEvent.caseItem}
+          markAsReceived
+          onClose={() => setFinalizeEvent(null)}
+          onRefresh={() => {
+            setEventos((prev) => prev.filter((e) => e.id !== finalizeEvent.id));
+            setMsg({ type: 'success', text: 'Recebimento e encerramento confirmados.' });
+          }}
+        />
+      )}
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
         <div>

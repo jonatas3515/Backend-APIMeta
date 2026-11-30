@@ -300,6 +300,9 @@ async function handlePost(req, res) {
     logger('warn', 'CASE_CREATE_VALIDATION', { userId, httpStatus: 400, errorCode: 'TITLE_MISSING' });
     return res.status(400).json({ error: 'Título do caso é obrigatório' });
   }
+  if (status === 'encerrado' || status === 'arquivado') {
+    return res.status(400).json({ error: 'Crie o caso ativo antes de encerrá-lo ou arquivá-lo.' });
+  }
 
   const targetOfficeId = (req.user?.is_master && req.body?.office_id)
     ? req.body.office_id
@@ -476,6 +479,36 @@ async function handlePatch(req, res) {
     }
 
     const tenantOfficeId = typeof getTenantOfficeId === 'function' ? getTenantOfficeId(req) : (req.user?.office_id || null);
+    if (sanitizedUpdates.status === 'encerrado' || sanitizedUpdates.status === 'arquivado') {
+      const { data: currentCase, error: currentError } = await supabase
+        .from('cases')
+        .select('id, status, office_id')
+        .eq('id', id)
+        .maybeSingle();
+      if (currentError) throw currentError;
+      if (!currentCase || (!req.user?.is_master && (!tenantOfficeId || currentCase.office_id !== tenantOfficeId))) {
+        return res.status(403).json({ error: 'Caso não encontrado neste escritório.' });
+      }
+      if (currentCase.status !== 'encerrado' && currentCase.status !== 'arquivado') {
+        const { data: openTasks, error: tasksError } = await supabase
+          .from('tasks')
+          .select('id')
+          .eq('case_id', id)
+          .in('status', ['pendente', 'em_andamento']);
+        if (tasksError || !Array.isArray(openTasks)) {
+          return res.status(503).json({ error: 'Não foi possível verificar as tarefas abertas. Encerramento bloqueado.' });
+        }
+        const reviewed = updates.reviewed_task_ids;
+        const actual = openTasks.map((task) => task.id);
+        if (actual.length && (!Array.isArray(reviewed) || reviewed.length !== actual.length ||
+          new Set(reviewed).size !== actual.length || actual.some((taskId) => !reviewed.includes(taskId)))) {
+          return res.status(409).json({ error: 'As tarefas abertas mudaram ou não foram revisadas. Reabra a revisão antes de encerrar.' });
+        }
+        if (Array.isArray(reviewed) && reviewed.length && reviewed.some((taskId) => !actual.includes(taskId))) {
+          return res.status(409).json({ error: 'As tarefas abertas mudaram. Reabra a revisão antes de encerrar.' });
+        }
+      }
+    }
 
     let updateQuery = supabase
       .from('cases')
