@@ -425,25 +425,11 @@ export default function CasesPanel({ notice }) {
           editingCase.status !== 'encerrado' &&
           editingCase.status !== 'arquivado';
         if (isClosingNow) {
-          const { data: openTasks, error: tErr } = await supabase
-            .from('tasks')
-            .select('id')
-            .eq('case_id', editingCase.id)
-            .in('status', ['pendente', 'em_andamento'])
-            .limit(1);
-          // Issue 1: query failure must block finalize — never treated as "no tasks"
-          if (tErr) {
-            setSaving(false);
-            addToast('Não foi possível verificar as tarefas abertas. Tente novamente antes de encerrar.', 'error');
-            return;
-          }
-          if (openTasks && openTasks.length > 0) {
-            setSaving(false);
-            setShowForm(false);
-            setFinalizeCase(editingCase);
-            addToast('Este caso possui tarefas abertas. Revise cada pendência antes de encerrar.', 'info');
-            return;
-          }
+          setSaving(false);
+          setShowForm(false);
+          setFinalizeCase(editingCase);
+          addToast('Confirme o encerramento e revise as pendências no modal.', 'info');
+          return;
         }
 
         const { data, error } = await supabase
@@ -836,7 +822,7 @@ export default function CasesPanel({ notice }) {
               <option value="aguardando_decisao">Aguardando Decisão</option>
               <option value="em_recurso">Fase de Recurso</option>
               <option value="em_execucao">Fase de Execução / Cumprimento de Sentença</option>
-              <option value="encerrado">Encerrado</option>
+              {editingCase && <option value="encerrado">Encerrado</option>}
             </select>
             <select
               value={formData.priority}

@@ -115,10 +115,9 @@ describe('API /api/cases - integridade do vinculo caso-conversa', () => {
     expect(res._getJSONData().error).toMatch(/Nao e possivel remover/i);
   });
 
-  test('PATCH impede encerramento com tarefa aberta sem revisao', async () => {
+  test('PATCH impede encerramento direto mesmo com tarefas abertas', async () => {
     global.__supabaseQueue = [
-      { data: { id: 'case-1', office_id: 'office-1', status: 'em_execucao' }, error: null },
-      { data: [{ id: 'task-1' }], error: null }
+      { data: { id: 'case-1', office_id: 'office-1', status: 'em_execucao' }, error: null }
     ];
     const { req, res } = createMocks({
       method: 'PATCH',
@@ -128,13 +127,12 @@ describe('API /api/cases - integridade do vinculo caso-conversa', () => {
     });
     await casesHandler(req, res);
     expect(res._getStatusCode()).toBe(409);
-    expect(res._getJSONData().error).toMatch(/tarefas abertas/i);
+    expect(res._getJSONData().error).toMatch(/revisão transacional/i);
   });
 
-  test('PATCH falha fechado quando a consulta das tarefas falha', async () => {
+  test('PATCH impede encerramento direto mesmo quando nao ha tarefas', async () => {
     global.__supabaseQueue = [
-      { data: { id: 'case-1', office_id: 'office-1', status: 'em_execucao' }, error: null },
-      { data: null, error: new Error('RLS denied') }
+      { data: { id: 'case-1', office_id: 'office-1', status: 'em_execucao' }, error: null }
     ];
     const { req, res } = createMocks({
       method: 'PATCH',
@@ -143,14 +141,13 @@ describe('API /api/cases - integridade do vinculo caso-conversa', () => {
       __testUser: { role: 'admin', id: 'user-1', office_id: 'office-1' }
     });
     await casesHandler(req, res);
-    expect(res._getStatusCode()).toBe(503);
+    expect(res._getStatusCode()).toBe(409);
   });
 
-  test('PATCH aceita revisao exata e rejeita lista desatualizada', async () => {
+  test('PATCH nao aceita lista de revisao forjada; edicao de caso ja encerrado continua permitida', async () => {
     const user = { role: 'admin', id: 'user-1', office_id: 'office-1' };
     global.__supabaseQueue = [
-      { data: { id: 'case-1', office_id: 'office-1', status: 'em_execucao' }, error: null },
-      { data: [{ id: 'task-1' }], error: null }
+      { data: { id: 'case-1', office_id: 'office-1', status: 'em_execucao' }, error: null }
     ];
     let mocks = createMocks({
       method: 'PATCH', query: { id: 'case-1' },
@@ -160,8 +157,7 @@ describe('API /api/cases - integridade do vinculo caso-conversa', () => {
     expect(mocks.res._getStatusCode()).toBe(409);
 
     global.__supabaseQueue = [
-      { data: { id: 'case-1', office_id: 'office-1', status: 'em_execucao' }, error: null },
-      { data: [{ id: 'task-1' }], error: null },
+      { data: { id: 'case-1', office_id: 'office-1', status: 'encerrado' }, error: null },
       { data: { id: 'case-1', status: 'encerrado' }, error: null }
     ];
     mocks = createMocks({

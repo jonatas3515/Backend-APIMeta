@@ -87,47 +87,18 @@ export default function CaseFinalizeModal({ caseItem, onClose, onRefresh, markAs
       setError('As tarefas abertas não puderam ser carregadas. Feche o modal e tente novamente.');
       return;
     }
+    for (const t of openTasks) {
+      const cfg = taskActions[t.id];
+      if (cfg?.action === 'cancelar' && !(cfg.reason || '').trim()) {
+        setError(`Informe a justificativa para cancelar a tarefa "${t.title}".`);
+        return;
+      }
+    }
     setSaving(true);
     setError(null);
 
-    // Issue 3: track which tasks were already updated for partial-success reporting
-    const completedTaskIds = [];
-
     try {
-      // 1. Valida justificativas de cancelamento antes de qualquer gravação
-      for (const t of openTasks) {
-        const cfg = taskActions[t.id];
-        if (cfg?.action === 'cancelar' && !(cfg.reason || '').trim()) {
-          throw new Error(`Informe a justificativa para cancelar a tarefa "${t.title}".`);
-        }
-      }
-
-      // 2. Aplica decisões individuais sobre tarefas abertas (sem baixa automática)
-      for (const t of openTasks) {
-        const cfg = taskActions[t.id];
-        if (!cfg || cfg.action === 'manter') continue;
-        const patch = cfg.action === 'concluir'
-          ? { status: 'concluida', done: true, updated_at: new Date().toISOString() }
-          : { status: 'cancelada', done: false, cancellation_reason: cfg.reason.trim(), updated_at: new Date().toISOString() };
-        const { data: updatedTask, error: taskErr } = await supabase
-          .from('tasks')
-          .update(patch)
-          .eq('id', t.id)
-          .select('id, status')
-          .maybeSingle();
-        if (taskErr || !updatedTask) {
-          // Issue 3: report exactly which tasks succeeded and which failed
-          const doneList = completedTaskIds.length > 0
-            ? ` Tarefas já atualizadas: ${completedTaskIds.join(', ')}.`
-            : '';
-          throw new Error(`Falha ao atualizar a tarefa "${t.title}": ${taskErr?.message || 'registro não atualizado'}.${doneList} O encerramento do caso não foi efetuado.`);
-        }
-        completedTaskIds.push(t.title);
-      }
-
-      // Issue 2: merge initialFee to preserve all existing fee fields;
-      // only override what the user explicitly changed in this modal.
-      // markAsReceived=true (Relatórios path) forces fee_paid=true.
+      // Preserve existing fee metadata; only the receipt action changes fee_paid.
       const feeData = {
         ...initialFee,
         fee_type: feeType,
@@ -148,18 +119,22 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
 
       const combinedNotes = serializeFeeIntoNotes(caseItem.notes ? `${caseItem.notes}\n\n${closingNote}` : closingNote, feeData);
 
-      const updates = {
-        status: statusFinal,
-        procedural_step: 'encerrado',
-        deadline_date: null,
-        deadline_type: null,
+      const request = {
+        case_id: caseItem.id,
+        expected_status: caseItem.status,
+        expected_notes: caseItem.notes ?? null,
         notes: combinedNotes,
-        reviewed_task_ids: openTasks.filter((task) => taskActions[task.id]?.action === 'manter').map((task) => task.id)
+        expected_task_ids: openTasks.map((task) => task.id),
+        actions: openTasks.map((task) => ({
+          id: task.id,
+          action: taskActions[task.id]?.action || 'manter',
+          reason: taskActions[task.id]?.reason?.trim() || null
+        }))
       };
 
-      const updatedCase = await apiJson(`/api/cases?id=${caseItem.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify(updates)
+      const updatedCase = await apiJson('/api/cases/finalize', {
+        method: 'POST',
+        body: JSON.stringify(request)
       });
 
       if (!updatedCase || updatedCase.id !== caseItem.id || updatedCase.status !== statusFinal) {
@@ -169,31 +144,9 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
       if (onRefresh) onRefresh();
       onClose();
     } catch (err) {
-      const partialResult = completedTaskIds.length > 0
-        ? ` Tarefas já alteradas: ${completedTaskIds.join(', ')}. O caso pode não ter sido encerrado.`
-        : '';
-      setError(`${err.message || 'Erro ao finalizar o processo.'}${partialResult}`);
-      if (completedTaskIds.length > 0) {
-        setLoadingTasks(true);
-        try {
-          const { data, error: refreshError } = await supabase
-            .from('tasks')
-            .select('id, title, status, due_date, priority')
-            .eq('case_id', caseItem.id)
-            .in('status', ['pendente', 'em_andamento']);
-          if (refreshError) throw refreshError;
-          const remaining = data || [];
-          setOpenTasks(remaining);
-          setTaskActions((previous) => Object.fromEntries(
-            remaining.map((task) => [task.id, previous[task.id] || { action: 'manter', reason: '' }])
-          ));
-        } catch {
-          setQueryFailed(true);
-          setError((previous) => `${previous} Não foi possível recarregar as tarefas; feche e reabra o modal antes de tentar novamente.`);
-        } finally {
-          setLoadingTasks(false);
-        }
-      }
+      setError(err.message || 'Erro ao finalizar o processo.');
+      // A network failure may happen after commit; never resend a stale review.
+      if (!err.status || err.status === 409) setQueryFailed(true);
     } finally {
       setSaving(false);
     }

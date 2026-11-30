@@ -12,7 +12,6 @@ jest.mock('../lib/apiClient', () => ({
 
 // Permite configurar comportamento de cada tabela individualmente por teste
 const mockTasksSelect = jest.fn();
-const mockTasksUpdateMaybeSingle = jest.fn();
 const mockProcessesSelect = jest.fn();
 
 jest.mock('../lib/supabaseClient', () => ({
@@ -20,8 +19,7 @@ jest.mock('../lib/supabaseClient', () => ({
     from: jest.fn((table) => {
       if (table === 'tasks') {
         return {
-          select: () => ({ eq: () => ({ in: mockTasksSelect }) }),
-          update: () => ({ eq: () => ({ select: () => ({ maybeSingle: mockTasksUpdateMaybeSingle }) }) })
+          select: () => ({ eq: () => ({ in: mockTasksSelect }) })
         };
       }
       if (table === 'case_processes') {
@@ -108,7 +106,6 @@ describe('CaseFinalizeModal — Proteção de Encerramento e Revisão de Tarefas
     fireEvent.change(screen.getByLabelText(/Justificativa para cancelar Protocolar réplica/i), {
       target: { value: 'Acordo homologado' }
     });
-    mockTasksUpdateMaybeSingle.mockResolvedValueOnce({ data: { id: 't-cancel', status: 'cancelada' }, error: null });
     mockApiJson.mockResolvedValueOnce({ id: 'case-1', status: 'encerrado' });
 
     fireEvent.click(screen.getByText(/Confirmar Encerramento do Processo/i));
@@ -117,9 +114,13 @@ describe('CaseFinalizeModal — Proteção de Encerramento e Revisão de Tarefas
       expect(onRefresh).toHaveBeenCalledTimes(1);
       expect(onClose).toHaveBeenCalledTimes(1);
     });
-    // Apenas 1 tarefa atualizada (t-cancel); t-keep foi mantida aberta
-    expect(mockTasksUpdateMaybeSingle).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(mockApiJson.mock.calls[0][1].body).reviewed_task_ids).toEqual(['t-keep']);
+    const request = JSON.parse(mockApiJson.mock.calls[0][1].body);
+    expect(mockApiJson.mock.calls[0][0]).toBe('/api/cases/finalize');
+    expect(request.expected_task_ids).toEqual(['t-keep', 't-cancel']);
+    expect(request.actions).toEqual([
+      { id: 't-keep', action: 'manter', reason: null },
+      { id: 't-cancel', action: 'cancelar', reason: 'Acordo homologado' }
+    ]);
   });
 
   // ─── Issue 1: query failure blocks finalize ──────────────────────────────────
@@ -203,19 +204,14 @@ describe('CaseFinalizeModal — Proteção de Encerramento e Revisão de Tarefas
     expect(body.notes).toMatch(/"fee_paid":true/);
   });
 
-  // ─── Issue 3: partial success on task update failure ─────────────────────────
+  // ─── Issue 3: the server rolls back all writes on failure ───────────────────
 
-  it('[Issue 3] falha na 2ª tarefa mostra mensagem de sucesso parcial e NÃO fecha modal', async () => {
-    mockTasksSelect
-      .mockResolvedValueOnce({
+  it('[Issue 3] falha transacional não fecha o modal e mantém todas as decisões para tentar novamente', async () => {
+    mockTasksSelect.mockResolvedValueOnce({
         data: [
           { id: 't1', title: 'Tarefa A', status: 'pendente' },
           { id: 't2', title: 'Tarefa B', status: 'pendente' }
         ],
-        error: null
-      })
-      .mockResolvedValueOnce({
-        data: [{ id: 't2', title: 'Tarefa B', status: 'pendente' }],
         error: null
       });
 
@@ -226,35 +222,26 @@ describe('CaseFinalizeModal — Proteção de Encerramento e Revisão de Tarefas
     const selects = await screen.findAllByRole('combobox', { name: /Decisão para tarefa/i });
     selects.forEach((s) => fireEvent.change(s, { target: { value: 'concluir' } }));
 
-    // 1ª tarefa atualiza; 2ª falha
-    mockTasksUpdateMaybeSingle
-      .mockResolvedValueOnce({ data: { id: 't1', status: 'concluida' }, error: null })
-      .mockResolvedValueOnce({ data: null, error: new Error('DB timeout') });
-
+    const dbError = new Error('Transação revertida');
+    dbError.status = 500;
+    mockApiJson.mockRejectedValueOnce(dbError);
     fireEvent.click(screen.getByText(/Confirmar Encerramento do Processo/i));
 
     await waitFor(() => {
-      // A mensagem deve mencionar a tarefa que falhou
-      expect(screen.getByText(/Falha ao atualizar a tarefa "Tarefa B"/i)).toBeInTheDocument();
-      // E informar qual já foi atualizada (pode aparecer em mais de um elemento)
-      const matches = screen.getAllByText(/Tarefa A/i);
-      expect(matches.length).toBeGreaterThan(0);
+      expect(screen.getByText(/Transação revertida/i)).toBeInTheDocument();
     });
-
-    // Modal não fecha e API de caso não foi chamada
     expect(onClose).not.toHaveBeenCalled();
-    expect(mockApiJson).not.toHaveBeenCalled();
-    await waitFor(() => {
-      expect(screen.queryByRole('combobox', { name: /Decisão para tarefa Tarefa A/i })).not.toBeInTheDocument();
-      expect(screen.getByRole('combobox', { name: /Decisão para tarefa Tarefa B/i })).toHaveValue('concluir');
-    });
-
-    mockTasksUpdateMaybeSingle.mockResolvedValueOnce({ data: { id: 't2', status: 'concluida' }, error: null });
+    expect(screen.getByRole('combobox', { name: /Decisão para tarefa Tarefa A/i })).toHaveValue('concluir');
+    expect(screen.getByRole('combobox', { name: /Decisão para tarefa Tarefa B/i })).toHaveValue('concluir');
+    expect(JSON.parse(mockApiJson.mock.calls[0][1].body).actions).toEqual([
+      { id: 't1', action: 'concluir', reason: null },
+      { id: 't2', action: 'concluir', reason: null }
+    ]);
     mockApiJson.mockResolvedValueOnce({ id: 'case-1', status: 'encerrado' });
     fireEvent.click(screen.getByText(/Confirmar Encerramento do Processo/i));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-    expect(mockTasksUpdateMaybeSingle).toHaveBeenCalledTimes(3);
+    expect(mockApiJson).toHaveBeenCalledTimes(2);
   });
 
   // ─── Issue 5: arquivado removido do select de status ─────────────────────────

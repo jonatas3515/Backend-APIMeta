@@ -490,23 +490,7 @@ async function handlePatch(req, res) {
         return res.status(403).json({ error: 'Caso não encontrado neste escritório.' });
       }
       if (currentCase.status !== 'encerrado' && currentCase.status !== 'arquivado') {
-        const { data: openTasks, error: tasksError } = await supabase
-          .from('tasks')
-          .select('id')
-          .eq('case_id', id)
-          .in('status', ['pendente', 'em_andamento']);
-        if (tasksError || !Array.isArray(openTasks)) {
-          return res.status(503).json({ error: 'Não foi possível verificar as tarefas abertas. Encerramento bloqueado.' });
-        }
-        const reviewed = updates.reviewed_task_ids;
-        const actual = openTasks.map((task) => task.id);
-        if (actual.length && (!Array.isArray(reviewed) || reviewed.length !== actual.length ||
-          new Set(reviewed).size !== actual.length || actual.some((taskId) => !reviewed.includes(taskId)))) {
-          return res.status(409).json({ error: 'As tarefas abertas mudaram ou não foram revisadas. Reabra a revisão antes de encerrar.' });
-        }
-        if (Array.isArray(reviewed) && reviewed.length && reviewed.some((taskId) => !actual.includes(taskId))) {
-          return res.status(409).json({ error: 'As tarefas abertas mudaram. Reabra a revisão antes de encerrar.' });
-        }
+        return res.status(409).json({ error: 'Use a revisão transacional de tarefas para encerrar o caso.' });
       }
     }
 

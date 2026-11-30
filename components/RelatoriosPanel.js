@@ -191,46 +191,31 @@ export default function RelatoriosPanel() {
     if (markingId) return;
     setMarkingId(caseItem.id);
     try {
-      // Se houver tarefas abertas vinculadas, abre o modal para revisão individual obrigatória
-      const { data: openTasks, error: tErr } = await supabase
-        .from('tasks')
-        .select('id')
-        .eq('case_id', caseItem.id)
-        .in('status', ['pendente', 'em_andamento'])
-        .limit(1);
-      // Issue 1: query failure must block finalize — never treated as "no tasks"
-      if (tErr) {
-        setActionMsg({
-          type: 'error',
-          text: 'Não foi possível verificar as tarefas abertas. O encerramento foi bloqueado. Tente novamente.'
-        });
-        setTimeout(() => setActionMsg(null), 5000);
-        return;
-      }
-      if (openTasks && openTasks.length > 0) {
+      if (caseItem.status !== 'encerrado' && caseItem.status !== 'arquivado') {
         setFinalizeCase(caseItem);
         return;
       }
 
-      const nowIso = new Date().toISOString();
+      // An already-closed case only needs the receipt flag, not a second closure.
       const currentFee = parseCaseFee(caseItem);
       const updatedNotes = serializeFeeIntoNotes(caseItem.notes || '', { ...currentFee, fee_paid: true });
 
-      const { data, error } = await supabase
+      let receiptQuery = supabase
         .from('cases')
         .update({
-          status: 'encerrado',
-          procedural_step: 'encerrado',
-          deadline_date: null,
-          deadline_type: null,
           notes: updatedNotes,
-          updated_at: nowIso
+          updated_at: new Date().toISOString()
         })
         .eq('id', caseItem.id)
+        .eq('status', caseItem.status);
+      receiptQuery = caseItem.notes == null
+        ? receiptQuery.is('notes', null)
+        : receiptQuery.eq('notes', caseItem.notes);
+      const { data, error } = await receiptQuery
         .select('id, status, notes, updated_at')
         .maybeSingle();
 
-      if (error || !data || data.status !== 'encerrado') {
+      if (error || !data || !parseCaseFee(data).fee_paid) {
         throw new Error(error?.message || 'A liquidação não foi confirmada pelo servidor.');
       }
 
