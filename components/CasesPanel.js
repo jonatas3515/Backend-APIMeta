@@ -48,7 +48,7 @@ const STATUS_LABELS = {
 
 export default function CasesPanel({ notice }) {
   const router = useRouter();
-  const { profile } = useAuth();
+  const { profile, isMaster } = useAuth();
   const { addToast } = useToast();
   const canEdit = profile?.role === 'admin' || profile?.role === 'advogado';
   const canDeleteCase = profile?.role === 'admin' || Boolean(isMaster?.());

@@ -317,7 +317,8 @@ async function handlePost(req, res) {
         .from('cases')
         .select('id, status, title')
         .eq('conversation_id', conversation_id)
-        .neq('status', 'encerrado');
+        .neq('status', 'encerrado')
+        .neq('status', 'arquivado');
 
       if (checkError) {
         console.error('[CASES] Erro ao verificar casos existentes:', checkError);
@@ -441,6 +442,7 @@ async function handlePatch(req, res) {
         .select('id, status, title')
         .eq('conversation_id', conversationId)
         .neq('status', 'encerrado')
+        .neq('status', 'arquivado')
         .neq('id', id);
 
       if (checkError) {

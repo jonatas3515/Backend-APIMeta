@@ -205,13 +205,18 @@ describe('CaseFinalizeModal — Proteção de Encerramento e Revisão de Tarefas
   // ─── Issue 3: partial success on task update failure ─────────────────────────
 
   it('[Issue 3] falha na 2ª tarefa mostra mensagem de sucesso parcial e NÃO fecha modal', async () => {
-    mockTasksSelect.mockResolvedValueOnce({
-      data: [
-        { id: 't1', title: 'Tarefa A', status: 'pendente' },
-        { id: 't2', title: 'Tarefa B', status: 'pendente' }
-      ],
-      error: null
-    });
+    mockTasksSelect
+      .mockResolvedValueOnce({
+        data: [
+          { id: 't1', title: 'Tarefa A', status: 'pendente' },
+          { id: 't2', title: 'Tarefa B', status: 'pendente' }
+        ],
+        error: null
+      })
+      .mockResolvedValueOnce({
+        data: [{ id: 't2', title: 'Tarefa B', status: 'pendente' }],
+        error: null
+      });
 
     const onClose = jest.fn();
     render(<CaseFinalizeModal caseItem={baseCase} onClose={onClose} onRefresh={jest.fn()} />);
@@ -238,6 +243,17 @@ describe('CaseFinalizeModal — Proteção de Encerramento e Revisão de Tarefas
     // Modal não fecha e API de caso não foi chamada
     expect(onClose).not.toHaveBeenCalled();
     expect(mockApiJson).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(screen.queryByRole('combobox', { name: /Decisão para tarefa Tarefa A/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: /Decisão para tarefa Tarefa B/i })).toHaveValue('concluir');
+    });
+
+    mockTasksUpdateMaybeSingle.mockResolvedValueOnce({ data: { id: 't2', status: 'concluida' }, error: null });
+    mockApiJson.mockResolvedValueOnce({ id: 'case-1', status: 'encerrado' });
+    fireEvent.click(screen.getByText(/Confirmar Encerramento do Processo/i));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(mockTasksUpdateMaybeSingle).toHaveBeenCalledTimes(3);
   });
 
   // ─── Issue 5: arquivado removido do select de status ─────────────────────────

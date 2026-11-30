@@ -11,7 +11,7 @@ const supabase = SUPABASE_URL && SUPABASE_SERVICE_KEY
 /**
  * GET /api/cases/active?conversation_id=<id>
  * Retorna o caso ativo vinculado a uma conversa (se existir)
- * Caso ativo = status != 'encerrado'
+ * Caso ativo = status diferente de encerrado e arquivado.
  */
 async function handler(req, res) {
   if (!supabase) {
@@ -36,6 +36,7 @@ async function handler(req, res) {
       .eq('conversation_id', conversation_id)
       .eq('office_id', officeId)
       .neq('status', 'encerrado')
+      .neq('status', 'arquivado')
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();

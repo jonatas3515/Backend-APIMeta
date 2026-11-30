@@ -29,7 +29,11 @@ export default function CaseFinalizeModal({ caseItem, onClose, onRefresh, markAs
     let mounted = true;
     async function loadOpenTasks() {
       if (!supabase || !caseItem?.id) {
-        if (mounted) setLoadingTasks(false);
+        if (mounted) {
+          setQueryFailed(true);
+          setError('Não foi possível verificar as tarefas abertas deste caso.');
+          setLoadingTasks(false);
+        }
         return;
       }
       try {
@@ -77,7 +81,7 @@ export default function CaseFinalizeModal({ caseItem, onClose, onRefresh, markAs
 
   const handleFinalize = async (e) => {
     e.preventDefault();
-    if (saving) return;
+    if (saving || loadingTasks) return;
     // Issue 1: block if task query failed
     if (queryFailed) {
       setError('As tarefas abertas não puderam ser carregadas. Feche o modal e tente novamente.');
@@ -164,7 +168,31 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
       if (onRefresh) onRefresh();
       onClose();
     } catch (err) {
-      setError(err.message || 'Erro ao finalizar o processo.');
+      const partialResult = completedTaskIds.length > 0
+        ? ` Tarefas já alteradas: ${completedTaskIds.join(', ')}. O caso pode não ter sido encerrado.`
+        : '';
+      setError(`${err.message || 'Erro ao finalizar o processo.'}${partialResult}`);
+      if (completedTaskIds.length > 0) {
+        setLoadingTasks(true);
+        try {
+          const { data, error: refreshError } = await supabase
+            .from('tasks')
+            .select('id, title, status, due_date, priority')
+            .eq('case_id', caseItem.id)
+            .in('status', ['pendente', 'em_andamento']);
+          if (refreshError) throw refreshError;
+          const remaining = data || [];
+          setOpenTasks(remaining);
+          setTaskActions((previous) => Object.fromEntries(
+            remaining.map((task) => [task.id, previous[task.id] || { action: 'manter', reason: '' }])
+          ));
+        } catch {
+          setQueryFailed(true);
+          setError((previous) => `${previous} Não foi possível recarregar as tarefas; feche e reabra o modal antes de tentar novamente.`);
+        } finally {
+          setLoadingTasks(false);
+        }
+      }
     } finally {
       setSaving(false);
     }

@@ -43,7 +43,8 @@ describe('API /api/cases - integridade do vinculo caso-conversa', () => {
 
   test('PATCH rejeita conversa inativa', async () => {
     global.__supabaseQueue = [
-      { data: { id: 'conv-1', client_status: 'inativo' }, error: null }
+      { data: { office_id: 'office-1' }, error: null },
+      { data: { id: 'conv-1', client_status: 'inativo', office_id: 'office-1' }, error: null }
     ];
 
     const { req, res } = createMocks({
@@ -60,6 +61,7 @@ describe('API /api/cases - integridade do vinculo caso-conversa', () => {
 
   test('PATCH rejeita conversa inexistente', async () => {
     global.__supabaseQueue = [
+      { data: { office_id: 'office-1' }, error: null },
       { data: null, error: null }
     ];
 
@@ -77,7 +79,8 @@ describe('API /api/cases - integridade do vinculo caso-conversa', () => {
 
   test('PATCH permite vincular conversa ativa', async () => {
     global.__supabaseQueue = [
-      { data: { id: 'conv-1', client_status: 'ativo' }, error: null },
+      { data: { office_id: 'office-1' }, error: null },
+      { data: { id: 'conv-1', client_status: 'ativo', office_id: 'office-1' }, error: null },
       { data: [], error: null },
       { data: { id: 'case-1', conversation_id: 'conv-1' }, error: null }
     ];
