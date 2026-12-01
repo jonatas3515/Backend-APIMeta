@@ -34,8 +34,8 @@ export default function ResetPassword() {
     event.preventDefault();
     if (status !== 'ready') return;
     setError('');
-    if (password.length < 12) {
-      setError('Use pelo menos 12 caracteres.');
+    if (password.length < 8) {
+      setError('Use pelo menos 8 caracteres.');
       return;
     }
     if (password !== confirmation) {
@@ -72,13 +72,13 @@ export default function ResetPassword() {
               <p className="text-sm text-gray-300">Escolha uma senha exclusiva para esta conta.</p>
               <label className="block text-sm">
                 Nova senha
-                <input type="password" autoComplete="new-password" minLength={12} required
+                <input type="password" autoComplete="new-password" minLength={8} required
                   value={password} onChange={(event) => setPassword(event.target.value)}
                   className="mt-1 w-full rounded border border-gray-600 bg-[#181A1B] p-3 text-white" />
               </label>
               <label className="block text-sm">
                 Confirme a nova senha
-                <input type="password" autoComplete="new-password" minLength={12} required
+                <input type="password" autoComplete="new-password" minLength={8} required
                   value={confirmation} onChange={(event) => setConfirmation(event.target.value)}
                   className="mt-1 w-full rounded border border-gray-600 bg-[#181A1B] p-3 text-white" />
               </label>
