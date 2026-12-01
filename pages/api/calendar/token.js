@@ -24,6 +24,15 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: 'Token inválido' });
     }
 
+    const { data: activeProfile, error: activeError } = await supabase
+      .from('users')
+      .select('id, is_active')
+      .eq('auth_user_id', user.id)
+      .single();
+    if (activeError || activeProfile?.is_active !== true) {
+      return res.status(403).json({ error: 'Usuário inativo ou sem acesso' });
+    }
+
     if (req.method === 'GET') {
       return handleGet(user.id, res);
     } else if (req.method === 'POST') {

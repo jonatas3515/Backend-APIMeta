@@ -19,11 +19,11 @@ export default async function handler(req, res) {
     // Verifica se é admin
     const { data: profile, error: profileError } = await supabaseAdmin
       .from('users')
-      .select('id, role')
+      .select('id, role, is_active')
       .eq('auth_user_id', user.id)
       .single();
 
-    if (profileError || profile?.role !== 'admin') {
+    if (profileError || profile?.role !== 'admin' || profile?.is_active !== true) {
       return res.status(403).json({ error: 'Apenas administradores podem configurar assinatura' });
     }
 

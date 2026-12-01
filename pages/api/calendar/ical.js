@@ -1,4 +1,5 @@
 import { supabaseAdmin as supabase } from '../../../lib/auth';
+import { getIcalEvents, generateIcal } from '../../../lib/calendar';
 import crypto from 'crypto';
 
 export default async function handler(req, res) {
@@ -20,30 +21,23 @@ export default async function handler(req, res) {
     // Busca usuário pelo token iCal
     const { data: user, error: userError } = await supabase
       .from('users')
-      .select('id, name, email')
+      .select('id, name, email, is_active, office_id')
       .eq('ical_token', token)
       .eq('ical_token_disabled', false)
       .single();
 
-    if (userError || !user) {
+    if (userError || !user || user.is_active !== true || !user.office_id) {
       return res.status(404).json({ error: 'Token inválido ou desabilitado' });
     }
 
     // Registra acesso no log de auditoria
     await logICalAccess(user.id, token, req);
 
-    // Busca eventos do usuário (agenda consolidada)
-    const { data: events, error: eventsError } = await supabase
-      .from('agenda_consolidada')
-      .select('*')
-      .eq('user_id', user.id)
-      .gte('event_date', new Date().toISOString().split('T')[0])
-      .order('event_date', { ascending: true });
-
-    if (eventsError) throw eventsError;
-
-    // Gera iCalendar
-    const ical = generateICalendar(user, events || []);
+    const today = new Date();
+    const startDate = today.toISOString().split('T')[0];
+    const endDate = new Date(today.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const events = await getIcalEvents(startDate, endDate, user.office_id);
+    const ical = generateIcal(events);
 
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="agenda_${user.id}.ics"`);

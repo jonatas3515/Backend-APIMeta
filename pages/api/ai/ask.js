@@ -20,10 +20,10 @@ async function getUserFromToken(req) {
 async function canUseAssistant(userId) {
   const { data } = await supabaseServer
     .from('users')
-    .select('role')
+    .select('role, is_active')
     .eq('auth_user_id', userId)
     .single();
-  return data && ['admin', 'advogado', 'estagiario'].includes(data.role);
+  return data?.is_active === true && ['admin', 'advogado', 'estagiario'].includes(data.role);
 }
 
 function buildContext(chunks, maxChars = MAX_CONTEXT_LENGTH) {

@@ -7,6 +7,10 @@ export default function UserManagement() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null);
+  const [actionReason, setActionReason] = useState('');
+  const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -54,8 +58,8 @@ export default function UserManagement() {
       return;
     }
 
-    if (passwordData.newPassword.length < 6) {
-      setError('A nova senha deve ter pelo menos 6 caracteres');
+    if (passwordData.newPassword.length < 8) {
+      setError('A nova senha deve ter pelo menos 8 caracteres');
       return;
     }
 
@@ -81,37 +85,61 @@ export default function UserManagement() {
     setError('');
     setMessage('');
 
-    if (!formData.name || !formData.email || !formData.password) {
+    if (!formData.name || (!editingUser && (!formData.email || !formData.password))) {
       setError('Preencha todos os campos');
       return;
     }
 
+    setSaving(true);
     try {
       await apiJson('/api/auth/users', {
-        method: 'POST',
-        body: JSON.stringify(formData)
+        method: editingUser ? 'PATCH' : 'POST',
+        body: JSON.stringify(editingUser
+          ? { id: editingUser.id, action: 'edit', name: formData.name, role: formData.role,
+              expected_role: editingUser.role, expected_active: editingUser.is_active }
+          : formData)
       });
 
-      setMessage('Usuário criado com sucesso');
+      setMessage(editingUser ? 'Usuário atualizado com sucesso' : 'Usuário criado com sucesso');
       setFormData({ name: '', email: '', role: 'estagiario', password: '' });
+      setEditingUser(null);
       setShowForm(false);
-      fetchUsers();
+      await fetchUsers();
     } catch (err) {
       console.error(err);
-      setError(err.message || 'Erro ao criar usuário');
+      setError(err.message || 'Erro ao salvar usuário');
+      await fetchUsers();
+    } finally {
+      setSaving(false);
     }
   };
 
-  const toggleActive = async (userId, isActive) => {
+  const submitStatusChange = async (event) => {
+    event.preventDefault();
+    if (!pendingAction || !actionReason.trim()) return;
+    setSaving(true);
+    setError('');
     try {
       await apiJson('/api/auth/users', {
         method: 'PATCH',
-        body: JSON.stringify({ id: userId, is_active: !isActive })
+        body: JSON.stringify({
+          id: pendingAction.id,
+          action: pendingAction.is_active ? 'disable' : 'enable',
+          expected_role: pendingAction.role,
+          expected_active: pendingAction.is_active,
+          reason: actionReason.trim()
+        })
       });
-      fetchUsers();
+      setMessage(pendingAction.is_active ? 'Acesso desligado; histórico preservado.' : 'Acesso reativado.');
+      setPendingAction(null);
+      setActionReason('');
+      await fetchUsers();
     } catch (err) {
       console.error(err);
       setError(err.message || 'Erro ao atualizar usuário');
+      await fetchUsers();
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -137,19 +165,43 @@ export default function UserManagement() {
   const isAdvogado = profile?.role === 'advogado';
   const isEstagiario = profile?.role === 'estagiario';
   const canCreateUsers = isAdmin || isAdvogado;
+  const canManage = (user) => user.id !== profile?.id &&
+    !(user.is_master || (!profile?.is_master && user.role === 'admin')) &&
+    (isAdmin || (isAdvogado && user.role === 'estagiario'));
+  const startEdit = (user) => {
+    setEditingUser(user);
+    setFormData({ name: user.name, email: user.email, role: user.role, password: '' });
+    setShowForm(true);
+    setShowPasswordForm(false);
+    setPendingAction(null);
+    setMessage('');
+    setError('');
+  };
+  const userActions = (user) => canManage(user) && (
+    <div className="flex flex-wrap gap-2">
+      <button type="button" onClick={() => startEdit(user)}
+        className="min-h-11 rounded-lg border border-gray-600 px-3 text-sm text-white">Editar</button>
+      <button type="button" onClick={() => { setPendingAction(user); setActionReason(''); setError(''); }}
+        className={`min-h-11 rounded-lg border px-3 text-sm ${user.is_active
+          ? 'border-red-800 text-red-300' : 'border-emerald-800 text-emerald-300'}`}>
+        {user.is_active ? 'Desligar acesso' : 'Reativar'}
+      </button>
+    </div>
+  );
 
   return (
     <div className="flex-1 flex flex-col bg-[#1B1D1E] overflow-y-auto">
-      <div className="flex-1 p-6 overflow-y-auto">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex-1 p-3 sm:p-6 overflow-y-auto">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
         <h2 className="text-2xl font-bold text-white">
           {isAdmin ? '⚙️ Gestão de Usuários' : isAdvogado ? '👥 Gestão de Equipe' : '🎓 Meu Perfil'}
         </h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => {
               setShowPasswordForm(!showPasswordForm);
               setShowForm(false);
+              setEditingUser(null);
               setMessage('');
               setError('');
             }}
@@ -161,14 +213,11 @@ export default function UserManagement() {
             <button
               onClick={() => {
                 setShowForm(!showForm);
+                setEditingUser(null);
                 setShowPasswordForm(false);
                 setMessage('');
                 setError('');
-                // Define papel inicial válido conforme nível de permissão
-                setFormData(prev => ({
-                  ...prev,
-                  role: isAdvogado ? 'estagiario' : (prev.role === 'admin' && !profile?.is_master ? 'advogado' : prev.role)
-                }));
+                setFormData({ name: '', email: '', role: isAdvogado ? 'estagiario' : 'advogado', password: '' });
               }}
               className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
             >
@@ -212,7 +261,7 @@ export default function UserManagement() {
                 onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
                 className="w-full px-3 py-2 bg-[#1B1D1E] border border-gray-800 rounded-lg text-sm text-gray-100 focus:border-nc-yellow focus:outline-none"
                 required
-                minLength={6}
+                minLength={8}
               />
             </div>
             <div>
@@ -223,7 +272,7 @@ export default function UserManagement() {
                 onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
                 className="w-full px-3 py-2 bg-[#1B1D1E] border border-gray-800 rounded-lg text-sm text-gray-100 focus:border-nc-yellow focus:outline-none"
                 required
-                minLength={6}
+                minLength={8}
               />
             </div>
           </div>
@@ -239,8 +288,8 @@ export default function UserManagement() {
 
       {showForm && (
         <form onSubmit={handleSubmit} className="mb-6 p-4 border border-gray-800 rounded-xl bg-[#181A1B]">
-          <h3 className="font-semibold mb-3 text-white">Criar novo usuário</h3>
-          <div className="grid grid-cols-2 gap-4 mb-4">
+          <h3 className="font-semibold mb-3 text-white">{editingUser ? 'Editar usuário' : 'Criar novo usuário'}</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">Nome</label>
               <input
@@ -257,6 +306,7 @@ export default function UserManagement() {
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                disabled={!!editingUser}
                 className="w-full px-3 py-2 bg-[#1B1D1E] border border-gray-800 rounded-lg text-sm text-gray-100 focus:border-nc-yellow focus:outline-none"
                 required
               />
@@ -273,23 +323,51 @@ export default function UserManagement() {
                 <option value="estagiario">🎓 Estagiário</option>
               </select>
             </div>
-            <div>
+            {!editingUser && <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">Senha inicial</label>
               <input
-                type="text"
+                type="password"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 className="w-full px-3 py-2 bg-[#1B1D1E] border border-gray-800 rounded-lg text-sm text-gray-100 focus:border-nc-yellow focus:outline-none"
                 required
+                minLength={8}
               />
-            </div>
+            </div>}
           </div>
           <button
             type="submit"
-            className="px-4 py-2 bg-nc-yellow text-nc-black font-bold rounded-lg text-sm hover:bg-yellow-500 transition"
+            disabled={saving}
+            className="min-h-11 px-4 py-2 bg-nc-yellow text-nc-black font-bold rounded-lg text-sm hover:bg-yellow-500 disabled:opacity-50 transition"
           >
-            Criar Usuário
+            {saving ? 'Salvando...' : editingUser ? 'Salvar alterações' : 'Criar Usuário'}
           </button>
+        </form>
+      )}
+
+      {pendingAction && (
+        <form onSubmit={submitStatusChange} className="mb-6 rounded-xl border border-amber-700 p-4 bg-[#181A1B]">
+          <h3 className="font-semibold text-white mb-2">
+            {pendingAction.is_active ? 'Desligar acesso' : 'Reativar acesso'}: {pendingAction.name}
+          </h3>
+          <p className="text-sm text-gray-300 mb-3">
+            {pendingAction.is_active
+              ? 'O acesso será bloqueado; os registros e a autoria serão preservados.'
+              : 'O integrante voltará a ter acesso ao escritório.'}
+          </p>
+          <label className="block text-sm text-gray-300 mb-3">
+            Justificativa
+            <textarea value={actionReason} onChange={(event) => setActionReason(event.target.value)}
+              required maxLength={500} rows={2}
+              className="mt-1 block w-full rounded-lg border border-gray-700 bg-[#1B1D1E] p-3 text-white" />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={saving} className="min-h-11 px-4 rounded-lg bg-nc-yellow text-black font-semibold disabled:opacity-50">
+              {saving ? 'Salvando...' : 'Confirmar'}
+            </button>
+            <button type="button" onClick={() => setPendingAction(null)}
+              className="min-h-11 px-4 rounded-lg border border-gray-600 text-white">Cancelar</button>
+          </div>
         </form>
       )}
 
@@ -300,7 +378,19 @@ export default function UserManagement() {
       ) : loading ? (
         <p className="text-gray-500">Carregando...</p>
       ) : (
-        <table className="w-full text-sm">
+        <>
+        <div className="space-y-3 md:hidden">
+          {users.length === 0 && <p className="p-4 text-gray-400">Nenhum usuário encontrado</p>}
+          {users.map(user => (
+            <article key={user.id} className="rounded-xl border border-gray-700 bg-[#181A1B] p-4 text-sm">
+              <p className="font-semibold text-white break-words">{user.name}</p>
+              <p className="text-gray-400 break-all">{user.email}</p>
+              <p className="my-3 text-gray-300">{getRoleLabel(user.role)} · {user.is_active ? 'Ativo' : 'Inativo'}</p>
+              {userActions(user)}
+            </article>
+          ))}
+        </div>
+        <table className="hidden md:table w-full text-sm">
           <thead>
             <tr className="border-b border-gray-800 bg-[#181A1B]">
               <th className="text-left p-3 font-semibold text-gray-400">Nome</th>
@@ -333,20 +423,14 @@ export default function UserManagement() {
                     </span>
                   </td>
                   <td className="p-3">
-                    {(isAdmin || (isAdvogado && user.role === 'estagiario')) && user.id !== profile?.id && (
-                      <button
-                        onClick={() => toggleActive(user.id, user.is_active)}
-                        className={`text-xs px-3 py-1 rounded transition ${user.is_active ? 'bg-red-950/60 text-red-300 border border-red-800/60 hover:bg-red-900/60' : 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60 hover:bg-emerald-900/60'}`}
-                      >
-                        {user.is_active ? 'Desativar' : 'Ativar'}
-                      </button>
-                    )}
+                    {userActions(user)}
                   </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
+        </>
       )}
       </div>
     </div>

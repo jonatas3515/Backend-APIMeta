@@ -29,6 +29,7 @@ jest.mock('../lib/auth', () => ({
     req.user = mockUser;
     return handler(req, res);
   },
+  isMasterAdmin: (profile) => Boolean(profile?.is_master),
   supabaseAdmin: {
     from: (...args) => mockAdminFrom(...args),
     auth: {
@@ -82,6 +83,7 @@ beforeEach(() => {
   mockUser = { id: 'user-1', role: 'admin', auth_user_id: 'auth-1' };
   global.alert = jest.fn();
   global.confirm = jest.fn(() => true);
+  window.open = jest.fn();
 });
 
 // ---------------------------------------------------------------------------
@@ -218,8 +220,8 @@ describe('DocumentRequestModal', () => {
       expect(body.items).toEqual(['item-1']);
     });
 
-    await waitFor(() => screen.getByText('Confirmar e enviar'));
-    fireEvent.click(screen.getByText('Confirmar e enviar'));
+    await waitFor(() => screen.getByText('Confirmar e abrir no WhatsApp'));
+    fireEvent.click(screen.getByText('Confirmar e abrir no WhatsApp'));
 
     await waitFor(() => {
       const call = mockApiJson.mock.calls.find(c => c[0].includes('action=send'));
@@ -277,9 +279,9 @@ describe('SignatureSettings', () => {
     await waitFor(() => screen.getByText('zapsign'));
 
     // Salvar -> PATCH
-    fireEvent.click(screen.getByText('+ Adicionar Integração'));
-    fireEvent.change(screen.getByPlaceholderText('Cole sua API Key aqui'), { target: { value: 'key-123' } });
-    fireEvent.click(screen.getByText('Salvar Configuração'));
+    fireEvent.click(screen.getByText('+ Adicionar Outra Plataforma'));
+    fireEvent.change(screen.getByPlaceholderText('Cole o token ou API Key gerado no painel da sua plataforma'), { target: { value: 'key-123' } });
+    fireEvent.click(screen.getByText('💾 Salvar e Ativar Integração'));
 
     await waitFor(() => {
       const call = mockApiJson.mock.calls.find(c => c[1]?.method === 'PATCH');
@@ -304,7 +306,9 @@ describe('GET /api/signatures/status', () => {
   const handler = require('../pages/api/signatures/status').default;
 
   test('retorna 200 com signatures: [] quando nao ha assinaturas', async () => {
-    mockAdminFrom.mockImplementation(() => chain({ data: [], error: null }));
+    mockAdminFrom.mockImplementation((table) => table === 'users'
+      ? chain({ data: { id: 'user-1', email: 'admin@example.com', role: 'admin', office_id: 'office-1', is_active: true, is_master: false }, error: null })
+      : chain({ data: [], error: null }));
 
     const req = { method: 'GET', headers: { authorization: 'Bearer t' }, query: { case_id: '11111111-1111-1111-1111-111111111111' } };
     const res = mockRes();

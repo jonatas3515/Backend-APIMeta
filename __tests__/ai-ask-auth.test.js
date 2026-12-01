@@ -42,7 +42,7 @@ describe('/api/ai/ask - autenticação e acesso', () => {
         return {
           select: jest.fn(() => ({
             eq: jest.fn(() => ({
-              single: jest.fn(() => Promise.resolve({ data: { role }, error: null }))
+              single: jest.fn(() => Promise.resolve({ data: { role, is_active: true }, error: null }))
             }))
           }))
         };
@@ -126,6 +126,33 @@ describe('/api/ai/ask - autenticação e acesso', () => {
 
   test('papel não permitido retorna 403', async () => {
     mockUser('cliente');
+    const { req, res } = createMocks({
+      method: 'POST',
+      headers: { authorization: 'Bearer valid-token' },
+      body: { query: 'O que fazer?' }
+    });
+    await askHandler(req, res);
+    expect(res._getStatusCode()).toBe(403);
+  });
+
+
+  test('perfil inativo não pode usar o assistente mesmo com token válido', async () => {
+    supabaseServer.auth.getUser.mockResolvedValue({
+      data: { user: { id: 'auth-user-inactive' } },
+      error: null
+    });
+    supabaseServer.from.mockImplementation((table) => {
+      if (table === 'users') {
+        return {
+          select: jest.fn(() => ({
+            eq: jest.fn(() => ({
+              single: jest.fn(() => Promise.resolve({ data: { role: 'advogado', is_active: false }, error: null }))
+            }))
+          }))
+        };
+      }
+      return { insert: jest.fn(() => Promise.resolve({ error: null })) };
+    });
     const { req, res } = createMocks({
       method: 'POST',
       headers: { authorization: 'Bearer valid-token' },

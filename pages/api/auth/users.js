@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { verifyAuthAndGetUser, requireRole } from '@/lib/auth';
+import { verifyAuthAndGetUser, isMasterAdmin } from '@/lib/auth';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
@@ -22,9 +22,9 @@ export default async function handler(req, res) {
     } else if (req.method === 'POST') {
       return handlePost(req, res, profile);
     } else if (req.method === 'PATCH') {
-      return handlePatch(req, res, profile);
+      return handleMutation(req, res, profile);
     } else if (req.method === 'DELETE') {
-      return handleDelete(req, res, profile);
+      return handleMutation(req, res, profile);
     } else {
       return res.status(405).json({ error: 'Método não permitido' });
     }
@@ -44,7 +44,7 @@ async function handleGet(req, res, profile) {
     ? req.query.office_id
     : (profile.office_id || profile.office?.id || '00000000-0000-0000-0000-000000000001');
 
-  let query = supabase.from('users').select('id, name, email, role, is_active, created_at, auth_user_id, office_id');
+  let query = supabase.from('users').select('id, name, email, role, is_active, is_master, created_at, auth_user_id, office_id');
 
   // Cada admin/advogado vê ESTRITAMENTE os integrantes do seu próprio escritório
   query = query.eq('office_id', officeId);
@@ -64,7 +64,11 @@ async function handleGet(req, res, profile) {
 async function handlePost(req, res, profile) {
   const { name, email, role, password } = req.body;
 
-  if (!name || !email || !role || !password) {
+  const normalizedName = typeof name === 'string' ? name.trim() : '';
+  const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (!normalizedName || normalizedName.length > 150 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) ||
+      typeof password !== 'string' || password.length < 8 || !role) {
     return res.status(400).json({ error: 'Nome, email, papel e senha são obrigatórios' });
   }
 
@@ -84,14 +88,20 @@ async function handlePost(req, res, profile) {
   if (!['admin', 'advogado', 'estagiario'].includes(role)) {
     return res.status(400).json({ error: 'Papel inválido' });
   }
+  const { data: existing, error: existingError } = await supabase
+    .from('users').select('id').ilike('email', normalizedEmail).maybeSingle();
+  if (existingError) return res.status(500).json({ error: 'Falha ao conferir cadastro existente.' });
+  if (existing) return res.status(409).json({ error: 'E-mail já vinculado a um usuário. Edite ou reative a conta existente.' });
 
+  let authUserId = null;
+  let createdUserId = null;
   try {
     // 1. Cria usuário no Supabase Auth
     const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-      email,
+      email: normalizedEmail,
       password,
       email_confirm: true,
-      user_metadata: { name }
+      user_metadata: { name: normalizedName }
     });
 
     if (authError) {
@@ -101,195 +111,132 @@ async function handlePost(req, res, profile) {
       throw authError;
     }
 
-    const authUserId = authData.user.id;
+    authUserId = authData?.user?.id;
+    if (!authUserId) throw new Error('Supabase Auth não retornou a conta criada.');
 
-    // 2. Insere/atualiza na tabela users
-    const { data: existing, error: existingError } = await supabase
+    const { data: inserted, error: insertError } = await supabase
       .from('users')
+      .insert({ name: normalizedName, email: normalizedEmail, role, is_active: true, auth_user_id: authUserId, office_id: profile.office_id, is_master: false })
       .select('id')
-      .eq('email', email)
       .single();
-
-    let userId;
-
-    if (existing) {
-      const { data: updated, error: updateError } = await supabase
-        .from('users')
-        .update({ name, role, is_active: true, auth_user_id: authUserId, office_id: profile.office_id })
-        .eq('id', existing.id)
-        .select('id')
-        .single();
-
-      if (updateError) throw updateError;
-      userId = updated.id;
-    } else {
-      const { data: inserted, error: insertError } = await supabase
-        .from('users')
-        .insert({ name, email, role, is_active: true, auth_user_id: authUserId, office_id: profile.office_id, is_master: false })
-        .select('id')
-        .single();
-
-      if (insertError) throw insertError;
-      userId = inserted.id;
-    }
+    if (insertError) throw insertError;
+    if (!inserted?.id) throw new Error('O perfil do usuário não foi persistido.');
+    createdUserId = inserted.id;
+    const userId = inserted.id;
 
     // 3. Registra audit log
-    await supabase.rpc('log_audit', {
+    const { error: auditError } = await supabase.rpc('log_audit', {
       p_user_id: profile.id,
       p_entity_type: 'user',
       p_entity_id: userId,
       p_action: 'create',
-      p_new_value: `${name} (${email}) - ${role}`,
+      p_new_value: `${normalizedName} (${normalizedEmail}) - ${role}`,
       p_details: JSON.stringify({ role, created_by: profile.email })
     });
+    if (auditError) throw auditError;
 
     return res.status(201).json({
       success: true,
       message: 'Usuário criado com sucesso',
       user: {
         id: userId,
-        name,
-        email,
+        name: normalizedName,
+        email: normalizedEmail,
         role,
         auth_user_id: authUserId
       }
     });
   } catch (error) {
+    if (createdUserId) {
+      try { await supabase.from('users').delete().eq('id', createdUserId); } catch (_) {}
+    }
+    if (authUserId) {
+      try { await supabase.auth.admin.deleteUser(authUserId); } catch (_) {}
+    }
     console.error('[USERS] create_user_failed:', error.message);
-    return res.status(500).json({ error: error.message });
+    return res.status(500).json({ error: 'Não foi possível concluir o cadastro com auditoria.' });
   }
 }
 
-async function handlePatch(req, res, profile) {
-  const { id, name, role, is_active } = req.body;
-
-  if (!id) {
-    return res.status(400).json({ error: 'ID do usuário é obrigatório' });
+async function handleMutation(req, res, profile) {
+  const { id, action, name, role, reason, expected_role, expected_active } = req.body || {};
+  const operation = req.method === 'DELETE' ? 'disable' : action;
+  if (!id || !['edit', 'disable', 'enable'].includes(operation) ||
+      typeof expected_role !== 'string' || typeof expected_active !== 'boolean') {
+    return res.status(400).json({ error: 'Ação ou versão do usuário inválida.' });
   }
-
-  // Admin pode gerenciar membros do seu escritório; advogado só pode gerenciar estagiários
+  if (req.method === 'DELETE' && action && action !== 'disable') {
+    return res.status(400).json({ error: 'Ação inválida para desligamento.' });
+  }
   if (profile.role === 'estagiario') {
-    return res.status(403).json({ error: 'Acesso negado' });
+    return res.status(403).json({ error: 'Sem permissão para gerir usuários.' });
   }
 
-  const officeId = profile.office_id || profile.office?.id || '00000000-0000-0000-0000-000000000001';
-
-  // Verifica se alvo existe e pertence ao mesmo escritório
-  const { data: target } = await supabase
-    .from('users')
-    .select('id, role, office_id')
-    .eq('id', id)
-    .maybeSingle();
-
-  if (!target) {
-    return res.status(404).json({ error: 'Usuário não encontrado' });
+  const { data: target, error: lookupError } = await supabase.from('users')
+    .select('id, email, role, office_id, is_master, is_active, auth_user_id')
+    .eq('id', id).maybeSingle();
+  if (lookupError) return res.status(500).json({ error: 'Falha ao consultar usuário.' });
+  if (!target) return res.status(404).json({ error: 'Usuário não encontrado.' });
+  if ((!profile.is_master && target.office_id !== profile.office_id) ||
+      isMasterAdmin(target) || target.id === profile.id ||
+      (profile.role === 'advogado' && target.role !== 'estagiario') ||
+      (!profile.is_master && target.role === 'admin')) {
+    return res.status(403).json({ error: 'Sem permissão para este usuário.' });
   }
-
-  // Isolamento estrito por escritório
-  if (!profile.is_master && target.office_id !== officeId) {
-    return res.status(403).json({ error: 'Acesso negado: usuário pertence a outro escritório' });
+  if (operation === 'edit' &&
+      (typeof name !== 'string' || !name.trim() || name.trim().length > 150 ||
+       !['admin', 'advogado', 'estagiario'].includes(role) ||
+       (!profile.is_master && role === 'admin') ||
+       (profile.role === 'advogado' && role !== 'estagiario'))) {
+    return res.status(400).json({ error: 'Nome ou papel inválido.' });
   }
-
-  // Verifica se alvo é estagiário (para advogado)
-  if (profile.role === 'advogado') {
-    if (target.role !== 'estagiario') {
-      return res.status(403).json({ error: 'Advogado só pode editar estagiários' });
-    }
+  if (operation !== 'edit' &&
+      (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 500)) {
+    return res.status(400).json({ error: 'Justificativa é obrigatória.' });
   }
-
-  // Evita que advogado promova para admin ou advogado
-  if (profile.role === 'advogado' && (role === 'admin' || role === 'advogado')) {
-    return res.status(403).json({ error: 'Advogado só pode manter estagiários' });
+  if (target.role !== expected_role || target.is_active !== expected_active) {
+    return res.status(409).json({ error: 'Usuário alterado. Recarregue a equipe.' });
   }
-
-  const updateData = {};
-  if (name) updateData.name = name;
-  if (role) updateData.role = role;
-  if (is_active !== undefined) updateData.is_active = is_active;
 
   try {
-    const { data, error } = await supabase
-      .from('users')
-      .update(updateData)
-      .eq('id', id)
-      .select('id, name, email, role, is_active')
-      .single();
-
-    if (error) throw error;
-
-    // Registra audit log
-    await supabase.rpc('log_audit', {
-      p_user_id: profile.id,
-      p_entity_type: 'user',
-      p_entity_id: id,
-      p_action: 'update',
-      p_new_value: JSON.stringify(updateData),
-      p_details: JSON.stringify({ updated_by: profile.email })
+    // Unban first: if the database rejects reactivation, RLS still denies access.
+    if (operation === 'enable' && target.auth_user_id) {
+      const { error } = await supabase.auth.admin.updateUserById(
+        target.auth_user_id, { ban_duration: 'none' }
+      );
+      if (error) throw error;
+    }
+    const { data, error } = await supabase.rpc('manage_office_user', {
+      p_actor_id: profile.id,
+      p_target_id: id,
+      p_action: operation,
+      p_name: operation === 'edit' ? name.trim() : null,
+      p_role: operation === 'edit' ? role : null,
+      p_expected_role: expected_role,
+      p_expected_active: expected_active,
+      p_reason: operation === 'edit' ? null : reason.trim()
     });
-
+    if (error) {
+      if (error.code === '40001') return res.status(409).json({ error: 'Usuário alterado. Recarregue a equipe.' });
+      if (error.code === '42501') return res.status(403).json({ error: 'Sem permissão para este usuário.' });
+      if (error.code === '23514') return res.status(400).json({ error: error.message });
+      throw error;
+    }
+    if (!data || data.id !== id) throw new Error('Resposta inválida da gestão de usuários.');
+    if (operation === 'disable' && target.auth_user_id) {
+      const { error: banError } = await supabase.auth.admin.updateUserById(
+        target.auth_user_id, { ban_duration: '876000h' }
+      );
+      if (banError) {
+        return res.status(503).json({
+          error: 'Usuário desativado no sistema, mas o bloqueio do login está pendente. Contate o suporte.',
+          partial: true
+        });
+      }
+    }
     return res.status(200).json(data);
   } catch (error) {
-    console.error('[USERS] update_user_failed:', error.message);
-    return res.status(500).json({ error: error.message });
-  }
-}
-
-async function handleDelete(req, res, profile) {
-  const { id } = req.body;
-
-  if (!id) {
-    return res.status(400).json({ error: 'ID do usuário é obrigatório' });
-  }
-
-  // Apenas admin pode desativar (não exclui de verdade)
-  if (profile.role !== 'admin') {
-    return res.status(403).json({ error: 'Acesso negado' });
-  }
-
-  const officeId = profile.office_id || profile.office?.id || '00000000-0000-0000-0000-000000000001';
-
-  // Verifica se alvo pertence ao escritório do admin
-  const { data: target } = await supabase
-    .from('users')
-    .select('id, role, office_id')
-    .eq('id', id)
-    .maybeSingle();
-
-  if (!target) {
-    return res.status(404).json({ error: 'Usuário não encontrado' });
-  }
-
-  if (!profile.is_master && target.office_id !== officeId) {
-    return res.status(403).json({ error: 'Acesso negado: usuário pertence a outro escritório' });
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from('users')
-      .update({ is_active: false })
-      .eq('id', id)
-      .select('id, name, email, is_active')
-      .single();
-
-    if (error) throw error;
-
-    // Registra audit log
-    await supabase.rpc('log_audit', {
-      p_user_id: profile.id,
-      p_entity_type: 'user',
-      p_entity_id: id,
-      p_action: 'disable',
-      p_new_value: 'is_active: false',
-      p_details: JSON.stringify({ disabled_by: profile.email })
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: 'Usuário desativado com sucesso',
-      user: data
-    });
-  } catch (error) {
-    console.error('[USERS] disable_user_failed:', error.message);
-    return res.status(500).json({ error: error.message });
+    console.error('[USERS] manage_user_failed:', error.message);
+    return res.status(500).json({ error: 'Não foi possível atualizar o usuário.' });
   }
 }

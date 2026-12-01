@@ -1,4 +1,4 @@
-import { supabaseAdmin as supabase } from '../../../lib/auth';
+import { supabaseAdmin as supabase, isMasterAdmin } from '../../../lib/auth';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -26,7 +26,20 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: 'Token inválido' });
     }
 
+    const { data: profile, error: profileError } = await supabase
+      .from('users')
+      .select('id, email, role, office_id, is_active, is_master')
+      .eq('auth_user_id', user.id)
+      .single();
+    if (profileError || profile?.is_active !== true ||
+        (!isMasterAdmin(profile) && !profile.office_id)) {
+      return res.status(403).json({ error: 'Usuário inativo ou sem acesso' });
+    }
+
     let query = supabase.from('document_signatures').select('*');
+    if (!isMasterAdmin(profile)) {
+      query = query.eq('office_id', profile.office_id);
+    }
 
     if (signature_id) {
       if (!UUID_REGEX.test(signature_id)) {

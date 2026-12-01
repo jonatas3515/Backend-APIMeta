@@ -42,11 +42,11 @@ export default async function handler(req, res) {
     // Restrição: apenas admins podem simular webhooks
     const { data: profile, error: profileError } = await supabase
       .from('users')
-      .select('role')
+      .select('role, is_active')
       .eq('auth_user_id', user.id)
       .single();
 
-    if (profileError || profile?.role !== 'admin') {
+    if (profileError || profile?.role !== 'admin' || profile?.is_active !== true) {
       return res.status(403).json({ error: 'Apenas administradores podem simular webhooks' });
     }
 
