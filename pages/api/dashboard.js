@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth, getTenantOfficeId } from '@/lib/auth';
+import { applyCaseVisibilityScope, getCaseVisibilityScope, getVisibleCaseIds } from '@/lib/caseVisibility';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
@@ -22,6 +23,8 @@ async function handler(req, res) {
     const userRole = req.user?.role;
     const officeId = getTenantOfficeId(req);
     const isAdmin = userRole === 'admin';
+    const visibilityScope = await getCaseVisibilityScope(supabase, req.user, officeId);
+    const visibleCaseIds = visibilityScope.restricted ? await getVisibleCaseIds(supabase, req.user, officeId) : null;
 
     if (!userId) {
       return res.status(401).json({ error: 'Usuário não autenticado' });
@@ -39,7 +42,7 @@ async function handler(req, res) {
     // 1. Próximos prazos (hoje + 3 dias) - de cases e case_events
     let nextDeadlines = [];
     try {
-      const { data: caseDeadlines, error: caseError } = await supabase
+      let caseDeadlinesQuery = supabase
         .from('cases')
         .select('id, title, legal_area, priority, deadline_date, status, conversation_id')
         .eq('office_id', officeId)
@@ -48,16 +51,20 @@ async function handler(req, res) {
         .not('status', 'in', '("encerrado","cancelado")')
         .order('deadline_date', { ascending: true })
         .limit(10);
+      caseDeadlinesQuery = applyCaseVisibilityScope(caseDeadlinesQuery, visibilityScope);
+      const { data: caseDeadlines, error: caseError } = await caseDeadlinesQuery;
 
       if (caseError) throw caseError;
 
-      const { data: eventDeadlines, error: eventsError } = await supabase
+      let eventDeadlinesQuery = supabase
         .from('case_events')
         .select('id, case_id, event_date, event_type, description, priority, cases(title, legal_area, conversation_id)')
         .gte('event_date', today)
         .lte('event_date', threeDaysLater)
         .order('event_date', { ascending: true })
         .limit(10);
+      if (visibleCaseIds) eventDeadlinesQuery = visibleCaseIds.length ? eventDeadlinesQuery.in('case_id', visibleCaseIds) : eventDeadlinesQuery.eq('case_id', '00000000-0000-0000-0000-000000000000');
+      const { data: eventDeadlines, error: eventsError } = await eventDeadlinesQuery;
 
       if (eventsError) throw eventsError;
 
@@ -149,7 +156,7 @@ async function handler(req, res) {
     let criticalCases = [];
     try {
       const fiveDaysAgo = new Date(todayDate.getTime() - 5 * 24 * 60 * 60 * 1000).toISOString();
-      const { data: propostaCases, error: propostaError } = await supabase
+      let propostaCasesQuery = supabase
         .from('cases')
         .select('id, title, legal_area, status, created_at, updated_at, conversation_id, conversations(client_name)')
         .eq('office_id', officeId)
@@ -157,6 +164,8 @@ async function handler(req, res) {
         .lte('updated_at', fiveDaysAgo)
         .order('updated_at', { ascending: true })
         .limit(10);
+      propostaCasesQuery = applyCaseVisibilityScope(propostaCasesQuery, visibilityScope);
+      const { data: propostaCases, error: propostaError } = await propostaCasesQuery;
 
       if (propostaError) throw propostaError;
 
@@ -255,6 +264,7 @@ async function handler(req, res) {
         .gte('updated_at', todayStart)
         .lte('updated_at', todayEnd);
       if (legalArea) contractsTodayQuery = contractsTodayQuery.eq('legal_area', legalArea);
+      contractsTodayQuery = applyCaseVisibilityScope(contractsTodayQuery, visibilityScope);
       const { count: contractsToday, error: contractsTodayError } = await contractsTodayQuery;
 
       if (contractsTodayError) throw contractsTodayError;
@@ -268,6 +278,7 @@ async function handler(req, res) {
         .gte('updated_at', yesterdayStart)
         .lte('updated_at', yesterdayEnd);
       if (legalArea) contractsYesterdayQuery = contractsYesterdayQuery.eq('legal_area', legalArea);
+      contractsYesterdayQuery = applyCaseVisibilityScope(contractsYesterdayQuery, visibilityScope);
       const { count: contractsYesterday, error: contractsYesterdayError } = await contractsYesterdayQuery;
 
       if (contractsYesterdayError) throw contractsYesterdayError;
@@ -279,6 +290,7 @@ async function handler(req, res) {
         .eq('office_id', officeId)
         .not('status', 'in', '("encerrado","cancelado")');
       if (legalArea) activeCasesQuery = activeCasesQuery.eq('legal_area', legalArea);
+      activeCasesQuery = applyCaseVisibilityScope(activeCasesQuery, visibilityScope);
       const { count: activeCases, error: activeError } = await activeCasesQuery;
 
       if (activeError) throw activeError;
@@ -291,6 +303,7 @@ async function handler(req, res) {
         .eq('deadline_date', today)
         .not('status', 'in', '("encerrado","cancelado")');
       if (legalArea) dueTodayQuery = dueTodayQuery.eq('legal_area', legalArea);
+      dueTodayQuery = applyCaseVisibilityScope(dueTodayQuery, visibilityScope);
       const { count: dueToday, error: dueError } = await dueTodayQuery;
 
       if (dueError) throw dueError;

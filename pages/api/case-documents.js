@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth } from '@/lib/auth';
 import { getSignedUrl, uploadCaseFile } from '@/lib/storage';
+import { verifyCaseAccess } from '@/lib/caseAuth';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -38,21 +39,11 @@ async function handler(req, res) {
 export default withAuth(handler, { minRole: 'estagiario' });
 
 async function canAccessCase(caseId, user) {
-  if (user.role === 'admin' || user.role === 'advogado') return true;
-
-  const { data, error } = await supabase
-    .from('cases')
-    .select('assigned_user_id')
-    .eq('id', caseId)
-    .single();
-
-  if (error || !data) return false;
-  return data.assigned_user_id === user.id;
+  const { allowed } = await verifyCaseAccess({ supabase, caseId, user });
+  return allowed;
 }
 
 async function canAccessDocument(docId, user) {
-  if (user.role === 'admin' || user.role === 'advogado') return true;
-
   const { data: doc, error } = await supabase
     .from('case_documents')
     .select('is_sensitive, case_id')

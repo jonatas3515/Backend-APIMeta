@@ -47,7 +47,7 @@ jest.mock('../lib/auth', () => ({
     req.user = req.__testUser || { role: 'advogado', id: 'user-1' };
     return fn(req, res);
   },
-  getTenantOfficeId: (req) => req?.body?.office_id || req?.query?.office_id || req?.user?.office_id || '00000000-0000-0000-0000-000000000001',
+  getTenantOfficeId: (req) => (req?.user?.is_master && (req?.headers?.['x-office-id'] || req?.body?.office_id || req?.query?.office_id)) || req?.user?.office_id || '00000000-0000-0000-0000-000000000001',
   hasMinimumRole: () => true,
   supabaseAdmin: supabaseBuilder()
 }));
@@ -97,7 +97,7 @@ describe('POST /api/cases - office_id', () => {
     expect(global.__supabaseInsert.office_id).toBe(OFFICE_ID);
   });
 
-  test('respeita office_id informado no body (tenant alternativo)', async () => {
+  test('ignora office_id enviado por admin comum e mantém o escritório da sessão', async () => {
     global.__supabaseQueue = [
       { data: { id: 'case-new' }, error: null }
     ];
@@ -106,6 +106,23 @@ describe('POST /api/cases - office_id', () => {
       method: 'POST',
       body: { title: 'Caso Outro Escritorio', office_id: 'office-xyz' },
       __testUser: { role: 'admin', id: 'user-1' }
+    });
+
+    await casesHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(201);
+    expect(global.__supabaseInsert.office_id).toBe(OFFICE_ID);
+  });
+
+  test('somente master pode criar caso em outro escritório', async () => {
+    global.__supabaseQueue = [
+      { data: { id: 'case-new' }, error: null }
+    ];
+
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: { title: 'Caso Outro Escritorio', office_id: 'office-xyz' },
+      __testUser: { role: 'admin', id: 'user-1', is_master: true }
     });
 
     await casesHandler(req, res);

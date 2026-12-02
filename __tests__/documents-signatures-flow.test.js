@@ -332,9 +332,9 @@ describe('POST /api/signatures/send', () => {
   };
 
   test('usuario sem acesso recebe 403 e Zapsign nao eh chamada', async () => {
-    mockUser = { id: 'user-2', role: 'advogado', auth_user_id: 'auth-2' };
+    mockUser = { id: 'user-2', role: 'estagiario', auth_user_id: 'auth-2', office_id: 'office-1' };
     mockAdminFrom.mockImplementation((table) => {
-      if (table === 'cases') return chain({ data: { id: validBody.case_id, conversation_id: 'conv-9', assigned_user_id: 'other' }, error: null });
+      if (table === 'cases') return chain({ data: { id: validBody.case_id, conversation_id: 'conv-9', assigned_user_id: 'other', office_id: 'office-1', conversations: { assigned_user_id: 'other' } }, error: null });
       if (table === 'conversations') return chain({ data: { assigned_user_id: 'other' }, error: null });
       return chain({ data: null, error: null });
     });
@@ -349,9 +349,9 @@ describe('POST /api/signatures/send', () => {
 
   test('admin autorizado segue fluxo mockado ate a Zapsign', async () => {
     process.env.ZAPSIGN_API_KEY = 'test-key';
-    mockUser = { id: 'admin-1', role: 'admin', auth_user_id: 'auth-admin' };
+    mockUser = { id: 'admin-1', role: 'admin', auth_user_id: 'auth-admin', office_id: 'office-1' };
     mockAdminFrom.mockImplementation((table) => {
-      if (table === 'cases') return chain({ data: { id: validBody.case_id, conversation_id: 'conv-9', assigned_user_id: null }, error: null });
+      if (table === 'cases') return chain({ data: { id: validBody.case_id, conversation_id: 'conv-9', assigned_user_id: null, office_id: 'office-1', conversations: null }, error: null });
       if (table === 'document_signatures') return chain({ data: { id: 'sig-1', status: 'pending', signers: [] }, error: null });
       return chain({ data: null, error: null });
     });
@@ -384,6 +384,13 @@ describe('PATCH /api/case-documents', () => {
         return chain({ data: null, error: null });
       }),
     };
+    mockUser = { id: 'admin-1', role: 'admin', auth_user_id: 'auth-admin', office_id: 'office-1' };
+    client.from.mockImplementation((table) => {
+      if (table === 'case_documents') return chain({ data: { case_id: 'case-A', is_sensitive: false }, error: null });
+      if (table === 'cases') return chain({ data: { id: 'case-A', office_id: 'office-1', assigned_user_id: null, conversations: null }, error: null });
+      if (table === 'case_document_checklists') return chain({ data: { case_id: 'case-B' }, error: null });
+      return chain({ data: null, error: null });
+    });
     createClient.mockReturnValue(client);
     const handler = require('../pages/api/case-documents').default;
     const req = { method: 'PATCH', query: { id: 'doc-1' }, body: { checklist_item_id: 'item-outro' }, headers: {} };

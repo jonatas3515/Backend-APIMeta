@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth, getTenantOfficeId } from '@/lib/auth';
+import { applyCaseVisibilityScope, getCaseVisibilityScope } from '@/lib/caseVisibility';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -30,7 +31,8 @@ async function handler(req, res) {
 
   try {
     const officeId = getTenantOfficeId(req);
-    const { data, error } = await supabase
+    const visibilityScope = await getCaseVisibilityScope(supabase, req.user, officeId);
+    let query = supabase
       .from('cases')
       .select('*')
       .eq('conversation_id', conversation_id)
@@ -38,8 +40,9 @@ async function handler(req, res) {
       .neq('status', 'encerrado')
       .neq('status', 'arquivado')
       .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .limit(1);
+    query = applyCaseVisibilityScope(query, visibilityScope);
+    const { data, error } = await query.maybeSingle();
 
     if (error) throw error;
 

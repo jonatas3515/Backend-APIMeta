@@ -2,9 +2,12 @@ import { useState, useEffect } from 'react';
 import { apiCall } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import ExportButtons from './ExportButtons';
+import { useAuth } from '../lib/useAuth';
 import { exportAuditPdf, exportAuditExcel } from '../lib/export';
 
 export default function CollaborationPanel({ conversationId, caseId }) {
+  const { profile } = useAuth();
+  const canAssign = Boolean(profile?.is_master || profile?.role === 'admin' || profile?.role === 'advogado');
   const [activeTab, setActiveTab] = useState('notes');
   const [notes, setNotes] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
@@ -64,14 +67,13 @@ export default function CollaborationPanel({ conversationId, caseId }) {
     try {
       await apiCall('/api/collaboration', {
         method: 'POST',
-        body: {
+        body: JSON.stringify({
           action: 'add_note',
           conversation_id: conversationId,
           case_id: caseId,
           text: newNote,
-          is_visible_to_client: isVisibleToClient,
-          user_id: null
-        }
+          is_visible_to_client: isVisibleToClient
+        })
       });
 
       setNewNote('');
@@ -87,13 +89,12 @@ export default function CollaborationPanel({ conversationId, caseId }) {
     try {
       await apiCall('/api/collaboration', {
         method: 'POST',
-        body: {
+        body: JSON.stringify({
           action: 'assign_user',
           entity_type: caseId ? 'case' : 'conversation',
           entity_id: caseId || conversationId,
-          user_id: userId,
-          current_user_id: null
-        }
+          user_id: userId
+        })
       });
 
       setAssignedUser(userId);
@@ -130,6 +131,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
           >
             📋 Auditoria
           </button>
+          {canAssign && (
           <button
             onClick={() => setActiveTab('assign')}
             className={`px-3 py-1 rounded text-sm font-medium transition ${
@@ -140,6 +142,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
           >
             👤 Atribuir
           </button>
+          )}
         </div>
       </div>
 
@@ -240,6 +243,9 @@ export default function CollaborationPanel({ conversationId, caseId }) {
             )}
           </div>
         ) : activeTab === 'assign' ? (
+          !canAssign ? (
+            <p className="text-xs text-gray-500 text-center py-4">Somente admin ou advogado podem atribuir responsáveis.</p>
+          ) : (
           <div className="space-y-3">
             <p className="text-sm text-gray-400 mb-3">Atribuir responsável:</p>
             {users.length === 0 ? (
@@ -264,6 +270,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
               ))
             )}
           </div>
+          )
         ) : null}
       </div>
     </div>

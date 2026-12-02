@@ -21,7 +21,7 @@ export default async function handler(req, res) {
     // Busca usuário pelo token iCal
     const { data: user, error: userError } = await supabase
       .from('users')
-      .select('id, name, email, is_active, office_id')
+      .select('id, name, email, role, is_master, is_active, office_id')
       .eq('ical_token', token)
       .eq('ical_token_disabled', false)
       .single();
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
     const today = new Date();
     const startDate = today.toISOString().split('T')[0];
     const endDate = new Date(today.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-    const events = await getIcalEvents(startDate, endDate, user.office_id);
+    const events = await getIcalEvents(startDate, endDate, user.office_id, user);
     const ical = generateIcal(events);
 
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');

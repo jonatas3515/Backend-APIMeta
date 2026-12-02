@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { apiJson } from '../lib/apiClient';
 import DocumentChecklist from './DocumentChecklist';
 import FeeSimulator from './FeeSimulator';
 
@@ -61,14 +62,13 @@ export default function CaseSidebar({ conversationId, userRole }) {
     setSaving(true);
     setMessage(null);
     try {
-      const { error } = await supabase
-        .from('cases')
-        .insert([{
+      await apiJson('/api/cases', {
+        method: 'POST',
+        body: JSON.stringify({
           conversation_id: conversationId,
           ...formData
-        }]);
-
-      if (error) throw error;
+        })
+      });
       setShowForm(false);
       setFormData({
         title: '',
@@ -96,15 +96,14 @@ export default function CaseSidebar({ conversationId, userRole }) {
   const handleUpdateCase = async (caseId, updates) => {
     if (!caseId || !canEdit) return;
     try {
-      const { error } = await supabase
-        .from('cases')
-        .update(updates)
-        .eq('id', caseId);
-
-      if (error) throw error;
+      await apiJson(`/api/cases?id=${caseId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(updates)
+      });
       fetchCases();
     } catch (error) {
       console.error('[CASE_SIDEBAR] Erro ao atualizar caso');
+      setMessage({ type: 'error', text: error?.message || 'Erro ao atualizar caso. Tente novamente.' });
     }
   };
 
@@ -204,7 +203,7 @@ export default function CaseSidebar({ conversationId, userRole }) {
               <option value="contrato_assinado">Contrato Assinado</option>
               <option value="acao_protocolada">Ação Protocolada</option>
               <option value="aguardando_decisao">Aguardando Decisão</option>
-              <option value="encerrado">Encerrado</option>
+              <option value="encerrado" disabled>Encerrado (use a finalização)</option>
             </select>
             <select
               value={formData.priority}
@@ -321,7 +320,7 @@ export default function CaseSidebar({ conversationId, userRole }) {
                       <option value="contrato_assinado">Contrato Assinado</option>
                       <option value="acao_protocolada">Ação Protocolada</option>
                       <option value="aguardando_decisao">Aguardando Decisão</option>
-                      <option value="encerrado">Encerrado</option>
+                      <option value="encerrado" disabled>Encerrado (use a finalização)</option>
                     </select>
                   </div>
                 </div>

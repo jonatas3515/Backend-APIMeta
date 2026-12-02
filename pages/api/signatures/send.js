@@ -1,23 +1,17 @@
 import { supabaseAdmin, withAuth } from '../../../lib/auth';
 import { decrypt } from '../../../lib/encryption';
+import { verifyCaseAccess } from '../../../lib/caseAuth';
 import FormData from 'form-data';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function canAccessCase(caseData, user) {
-  if (user.role === 'admin') return true;
-  if (caseData.assigned_user_id === user.id) return true;
-
-  if (caseData.conversation_id) {
-    const { data: conv } = await supabaseAdmin
-      .from('conversations')
-      .select('assigned_user_id')
-      .eq('id', caseData.conversation_id)
-      .maybeSingle();
-    if (conv?.assigned_user_id === user.id) return true;
-  }
-
-  return false;
+  const { allowed } = await verifyCaseAccess({
+    supabase: supabaseAdmin,
+    caseId: caseData.id,
+    user
+  });
+  return allowed;
 }
 
 async function handler(req, res) {

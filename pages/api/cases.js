@@ -3,7 +3,8 @@ import { withAuth, getTenantOfficeId } from '@/lib/auth';
 import { getDefaultOfficeId } from '@/lib/officeContext';
 import logger from '@/lib/logger';
 import { incrementMetric } from '@/lib/metrics';
-import { getCache, setCache, deleteCache, clearCacheByPrefix } from '@/lib/cache';
+import { getCache, setCache, clearCacheByPrefix } from '@/lib/cache';
+import { applyCaseVisibilityScope, getCaseVisibilityScope, isCaseVisibleToUser } from '@/lib/caseVisibility';
 
 const ACTIVE_CLIENT_STATUSES = [
   'ativo',
@@ -169,9 +170,10 @@ function buildFiltersHash(filters) {
 async function handleGet(req, res) {
   const { id, conversation_id, status, priority, legal_area, municipality, process_number, court, procedural_step } = req.query;
   const user = req.user;
-  const officeId = (req.user?.is_master && req.query?.office_id) || (typeof getTenantOfficeId === 'function' ? getTenantOfficeId(req) : null) || req.user?.office_id || req.query?.office_id || getDefaultOfficeId();
+  const officeId = (req.user?.is_master && req.query?.office_id) || (typeof getTenantOfficeId === 'function' ? getTenantOfficeId(req) : null) || req.user?.office_id || getDefaultOfficeId();
 
   try {
+    const visibilityScope = await getCaseVisibilityScope(supabase, user, officeId);
     if (id) {
       const detailKey = `cases:detail:${officeId}:${user.role}:${user.id}:${id}`;
       const cached = getCache(detailKey);
@@ -179,15 +181,13 @@ async function handleGet(req, res) {
         if (!req.user?.is_master && cached.office_id !== officeId) {
           return res.status(403).json({ error: 'Acesso não autorizado' });
         }
-        if (user.role !== 'admin' && !req.user?.is_master && cached.conversations?.assigned_user_id !== user.id) {
+        if (!isCaseVisibleToUser(cached, user)) {
           return res.status(403).json({ error: 'Acesso não autorizado' });
         }
         return res.status(200).json(cached);
       }
 
-      const selectClause = user.role === 'admin'
-        ? '*, conversations(assigned_user_id)'
-        : '*, conversations!inner(assigned_user_id)';
+      const selectClause = '*, conversations(assigned_user_id)';
 
       const { data, error } = await supabase
         .from('cases')
@@ -200,8 +200,7 @@ async function handleGet(req, res) {
         return res.status(403).json({ error: 'Acesso não autorizado' });
       }
 
-      const assigned = data.conversations?.assigned_user_id;
-      if (user.role !== 'admin' && assigned !== user.id) {
+      if (!isCaseVisibleToUser(data, user)) {
         return res.status(403).json({ error: 'Acesso não autorizado' });
       }
 
@@ -212,7 +211,7 @@ async function handleGet(req, res) {
     if (conversation_id) {
       const { data: conv, error: convError } = await supabase
         .from('conversations')
-        .select('id, assigned_user_id')
+        .select('id, assigned_user_id, office_id')
         .eq('id', conversation_id)
         .maybeSingle();
 
@@ -220,7 +219,7 @@ async function handleGet(req, res) {
         return res.status(404).json({ error: 'Conversa não encontrada' });
       }
 
-      if (user.role !== 'admin' && conv.assigned_user_id !== user.id) {
+      if (!req.user?.is_master && conv.office_id !== officeId) {
         return res.status(403).json({ error: 'Acesso não autorizado' });
       }
     }
@@ -232,18 +231,14 @@ async function handleGet(req, res) {
       return res.status(200).json(cachedList);
     }
 
-    const selectClause = user.role === 'admin'
-      ? '*, conversations(assigned_user_id)'
-      : '*, conversations!inner(assigned_user_id)';
+    const selectClause = '*, conversations(assigned_user_id)';
 
     let query = supabase
       .from('cases')
       .select(selectClause)
       .eq('office_id', officeId);
 
-    if (user.role !== 'admin') {
-      query = query.eq('conversations.assigned_user_id', user.id);
-    }
+    query = applyCaseVisibilityScope(query, visibilityScope);
 
     if (conversation_id) query = query.eq('conversation_id', conversation_id);
     if (status) query = query.eq('status', status);
@@ -284,7 +279,8 @@ async function handlePost(req, res) {
     deadline_date,
     deadline_type,
     notes,
-    office_id
+    office_id,
+    idempotency_key
   } = req.body;
   const userId = req.user?.id;
 
@@ -357,6 +353,7 @@ async function handlePost(req, res) {
       deadline_type: deadline_type || null,
       notes: notes || null,
       office_id: targetOfficeId,
+      idempotency_key: idempotency_key || null,
       ...processData
     };
 
@@ -367,14 +364,26 @@ async function handlePost(req, res) {
       .single();
 
     if (error) {
+      const isIdempotencyConflict = error.code === '23505' && idempotency_key;
+      if (isIdempotencyConflict) {
+        const { data: existingCase, error: existingError } = await supabase
+          .from('cases')
+          .select('*')
+          .eq('office_id', targetOfficeId)
+          .eq('idempotency_key', idempotency_key)
+          .maybeSingle();
+        if (!existingError && existingCase) {
+          return res.status(200).json(existingCase);
+        }
+      }
       logger('error', 'CASE_CREATE_ERROR', { userId, httpStatus: 400, errorCode: 'DB_ERROR', durationMs: Date.now() - start });
       return res.status(400).json({
         error: 'Não foi possível criar o caso. Verifique os dados e tente novamente.'
       });
     }
 
-    clearCacheByPrefix(`cases:list:${userId}:`);
-    deleteCache(`cases:detail:${data.id}`);
+    clearCacheByPrefix('cases:list:');
+    clearCacheByPrefix('cases:detail:');
 
     incrementMetric('cases', 'create');
     if (conversation_id) incrementMetric('cases', 'link');
@@ -522,8 +531,8 @@ async function handlePatch(req, res) {
       });
     }
 
-    clearCacheByPrefix(`cases:list:${userId}:`);
-    clearCacheByPrefix(`cases:detail:`);
+    clearCacheByPrefix('cases:list:');
+    clearCacheByPrefix('cases:detail:');
 
     if (conversationId) {
       incrementMetric('cases', 'link');

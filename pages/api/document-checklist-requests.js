@@ -5,6 +5,7 @@ import { buildDocumentRequestMessage } from '@/lib/documentChecklists';
 import logger from '@/lib/logger';
 import { incrementMetric } from '@/lib/metrics';
 import { getCache, setCache, clearCacheByPrefix } from '@/lib/cache';
+import { verifyCaseAccess } from '@/lib/caseAuth';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
@@ -40,9 +41,8 @@ async function handler(req, res) {
 export default withAuth(handler, { allowedRoles: ['admin', 'advogado'] });
 
 async function canAccessCase(caseId, user) {
-  if (user.role === 'admin' || user.role === 'advogado') return true;
-  const { data } = await supabase.from('cases').select('assigned_user_id').eq('id', caseId).single();
-  return data?.assigned_user_id === user.id;
+  const { allowed } = await verifyCaseAccess({ supabase, caseId, user });
+  return allowed;
 }
 
 async function handleGet(req, res, user) {

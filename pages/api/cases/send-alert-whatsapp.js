@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { withAuth } from '@/lib/auth';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
 import { safeError } from '@/lib/safeLogger';
+import { verifyCaseAccess } from '@/lib/caseAuth';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -36,6 +37,11 @@ async function handler(req, res) {
 
     if (caseErr || !caseItem) {
       return res.status(404).json({ error: 'Caso não localizado.' });
+    }
+
+    const { allowed } = await verifyCaseAccess({ supabase, caseId, user: req.user });
+    if (!allowed) {
+      return res.status(403).json({ error: 'Acesso não autorizado a este caso.' });
     }
 
     const prazoFormatado = caseItem.deadline_date

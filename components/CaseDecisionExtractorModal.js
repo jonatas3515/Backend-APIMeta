@@ -635,30 +635,13 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
             idempotency_key: batchToken
           };
 
-          const { data: createdCase, error: createError } = await supabase
-            .from('cases')
-            .insert([newCasePayload])
-            .select()
-            .single();
+          const createdCase = await apiJson('/api/cases', {
+            method: 'POST',
+            body: JSON.stringify(newCasePayload)
+          });
 
-          if (createError) {
-            const isDupCase = createError.code === '23505' || String(createError.message || '').includes('uq_cases_office_idempotency');
-            if (isDupCase) {
-              const { data: existingCase } = await supabase
-                .from('cases')
-                .select('id, title')
-                .eq('idempotency_key', batchToken)
-                .maybeSingle();
-              if (!existingCase) throw createError;
-              activeCaseId = existingCase.id;
-              activeCaseTitle = existingCase.title;
-            } else {
-              throw createError;
-            }
-          } else {
-            activeCaseId = createdCase.id;
-            activeCaseTitle = createdCase.title;
-          }
+          activeCaseId = createdCase.id;
+          activeCaseTitle = createdCase.title;
 
           setCreatedCaseId(activeCaseId);
           persistDraftProgress({ createdCaseId: activeCaseId });
@@ -787,8 +770,10 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         }
 
         if (Object.keys(updates).length > 0) {
-          const { error: updErr } = await supabase.from('cases').update(updates).eq('id', activeCaseId);
-          if (updErr) throw updErr;
+          await apiJson(`/api/cases?id=${activeCaseId}`, {
+            method: 'PATCH',
+            body: JSON.stringify(updates)
+          });
         }
       }
 

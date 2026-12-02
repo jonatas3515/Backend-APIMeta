@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../lib/useAuth';
 import { useToast } from '../lib/useToast';
 import { getErrorMessage } from '../lib/errorMessage';
+import { apiJson } from '../lib/apiClient';
 import useAreaFilter from '../hooks/useAreaFilter';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { LEGAL_AREAS } from '../lib/legalAreas';
@@ -434,24 +435,18 @@ export default function CasesPanel({ notice }) {
           return;
         }
 
-        const { data, error } = await supabase
-          .from('cases')
-          .update(payload)
-          .eq('id', editingCase.id)
-          .select()
-          .maybeSingle();
-
-        if (error || !data) throw new Error(error?.message || 'O caso não pôde ser atualizado.');
+        const data = await apiJson(`/api/cases?id=${editingCase.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload)
+        });
+        if (!data?.id) throw new Error('O caso não pôde ser atualizado.');
         setSelectedCase((prev) => (prev && prev.id === editingCase.id ? data : prev));
       } else {
-        const { data, error } = await supabase
-          .from('cases')
-          .insert([payload])
-          .select()
-          .single();
-
-        if (error) throw error;
-        if (data) savedCaseId = data.id;
+        const data = await apiJson('/api/cases', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        if (data?.id) savedCaseId = data.id;
       }
 
       // Agenda notificação de vencimento na tabela tasks se selecionado
@@ -705,14 +700,10 @@ export default function CasesPanel({ notice }) {
     setLinking(true);
     setActionMessage(null);
     try {
-      const { data, error } = await supabase
-        .from('cases')
-        .update({ conversation_id: conversation.id })
-        .eq('id', selectedCase.id)
-        .select()
-        .single();
-
-      if (error) throw error;
+      const data = await apiJson(`/api/cases?id=${selectedCase.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ conversation_id: conversation.id })
+      });
 
       setSelectedCase(data);
       setCases((prev) => prev.map((c) => (c.id === data.id ? data : c)));
@@ -734,14 +725,10 @@ export default function CasesPanel({ notice }) {
     setUnlinking(true);
     setActionMessage(null);
     try {
-      const { data, error } = await supabase
-        .from('cases')
-        .update({ conversation_id: null })
-        .eq('id', selectedCase.id)
-        .select()
-        .single();
-
-      if (error) throw error;
+      const data = await apiJson(`/api/cases?id=${selectedCase.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ conversation_id: null })
+      });
 
       setSelectedCase(data);
       setCases((prev) => prev.map((c) => (c.id === data.id ? data : c)));

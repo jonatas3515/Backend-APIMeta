@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import { withAuth } from '@/lib/auth';
+import { withAuth, getTenantOfficeId } from '@/lib/auth';
+import { applyCaseVisibilityScope, getCaseVisibilityScope } from '@/lib/caseVisibility';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -43,11 +44,12 @@ async function handler(req, res) {
 
   const term = q.trim();
   const pattern = `%${escapeLike(term)}%`;
+  const officeId = getTenantOfficeId(req);
 
   try {
     const results = await Promise.allSettled([
-      searchWithTimeout(searchConversations(pattern)),
-      searchWithTimeout(searchCases(pattern)),
+      searchWithTimeout(searchConversations(pattern, officeId, req.user)),
+      searchWithTimeout(searchCases(pattern, officeId, req.user)),
       searchWithTimeout(searchDocuments(pattern)),
       searchWithTimeout(searchInsights(pattern))
     ]);
@@ -84,12 +86,19 @@ async function handler(req, res) {
   }
 }
 
-async function searchConversations(pattern) {
-  const { data, error } = await supabase
+async function searchConversations(pattern, officeId, user) {
+  let query = supabase
     .from('conversations')
-    .select('id, client_name, client_phone, legal_area, case_type, status')
+    .select('id, client_name, client_phone, legal_area, case_type, status, assigned_user_id')
+    .eq('office_id', officeId)
     .or(`client_name.ilike.${pattern}, client_phone.ilike.${pattern}`)
     .limit(MAX_PER_CATEGORY);
+
+  if (!user?.is_master && user?.role === 'estagiario') {
+    query = query.eq('assigned_user_id', user.id);
+  }
+
+  const { data, error } = await query;
 
   if (error) throw error;
 
@@ -105,11 +114,18 @@ async function searchConversations(pattern) {
   const conversationIdsFromMessages = messagesData?.map(m => m.conversation_id).filter(Boolean) || [];
 
   if (conversationIdsFromMessages.length > 0) {
-    const { data: convFromMessages } = await supabase
+    let convQuery = supabase
       .from('conversations')
-      .select('id, client_name, client_phone, legal_area, case_type, status')
+      .select('id, client_name, client_phone, legal_area, case_type, status, assigned_user_id')
+      .eq('office_id', officeId)
       .in('id', conversationIdsFromMessages)
       .limit(MAX_PER_CATEGORY);
+
+    if (!user?.is_master && user?.role === 'estagiario') {
+      convQuery = convQuery.eq('assigned_user_id', user.id);
+    }
+
+    const { data: convFromMessages } = await convQuery;
 
     if (convFromMessages?.length > 0) {
       const byId = new Map(data?.map(c => [c.id, c]));
@@ -131,12 +147,17 @@ async function searchConversations(pattern) {
   }));
 }
 
-async function searchCases(pattern) {
-  const { data, error } = await supabase
+async function searchCases(pattern, officeId, user) {
+  const visibilityScope = await getCaseVisibilityScope(supabase, user, officeId);
+  let query = supabase
     .from('cases')
-    .select('id, title, client_name, legal_area, municipality, agency, status')
+    .select('id, title, client_name, legal_area, municipality, agency, status, assigned_user_id, conversations(assigned_user_id)')
+    .eq('office_id', officeId)
     .or(`title.ilike.${pattern}, client_name.ilike.${pattern}, legal_area.ilike.${pattern}, municipality.ilike.${pattern}, agency.ilike.${pattern}`)
     .limit(MAX_PER_CATEGORY);
+  query = applyCaseVisibilityScope(query, visibilityScope);
+
+  const { data, error } = await query;
 
   if (error) throw error;
 

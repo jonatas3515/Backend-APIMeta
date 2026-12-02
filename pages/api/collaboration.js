@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth } from '@/lib/auth';
+import { verifyCaseAccess, verifyConversationAccess } from '@/lib/caseAuth';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -32,6 +33,50 @@ async function handler(req, res) {
 }
 
 export default withAuth(handler, { minRole: 'estagiario' });
+
+async function ensureEntityAccess(req, res, { conversationId = null, caseId = null }) {
+  if (caseId) {
+    const { allowed } = await verifyCaseAccess({ supabase, caseId, user: req.user });
+    if (!allowed) {
+      res.status(403).json({ error: 'Acesso negado ao caso' });
+      return false;
+    }
+  }
+
+  if (conversationId) {
+    const { allowed } = await verifyConversationAccess({ supabase, conversationId, user: req.user });
+    if (!allowed) {
+      res.status(403).json({ error: 'Acesso negado à conversa' });
+      return false;
+    }
+  }
+
+  if (caseId && conversationId) {
+    const { data: caseRow, error } = await supabase
+      .from('cases')
+      .select('conversation_id')
+      .eq('id', caseId)
+      .maybeSingle();
+    if (error || !caseRow || caseRow.conversation_id !== conversationId) {
+      res.status(400).json({ error: 'Caso e conversa não correspondem' });
+      return false;
+    }
+  }
+
+  return true;
+}
+
+async function getAssignableEntity(entityType, entityId) {
+  const table = entityType === 'conversation' ? 'conversations' : 'cases';
+  const { data, error } = await supabase
+    .from(table)
+    .select('id, office_id, assigned_user_id')
+    .eq('id', entityId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return data;
+}
+
 
 async function handleGet(req, res) {
   const { action, conversation_id, case_id } = req.query;
@@ -66,6 +111,10 @@ async function handleGet(req, res) {
         return res.status(200).json([]);
       }
 
+      if (!(await ensureEntityAccess(req, res, { conversationId: convId, caseId: cId }))) {
+        return;
+      }
+
       let query = supabase.from('internal_notes').select(`
         id, text, is_visible_to_client, created_at, updated_at,
         user_id, users(name, email)
@@ -84,6 +133,15 @@ async function handleGet(req, res) {
 
       if (!entity_type || !entity_id) {
         return res.status(400).json({ error: 'entity_type e entity_id são obrigatórios' });
+      }
+      if (!['case', 'conversation'].includes(entity_type)) {
+        return res.status(400).json({ error: 'entity_type inválido' });
+      }
+      if (!(await ensureEntityAccess(req, res, entity_type === 'case'
+        ? { caseId: entity_id }
+        : { conversationId: entity_id }
+      ))) {
+        return;
       }
 
       const { data, error } = await supabase
@@ -121,12 +179,16 @@ async function handlePost(req, res) {
         return res.status(400).json({ error: 'conversation_id ou case_id é obrigatório' });
       }
 
+      if (!(await ensureEntityAccess(req, res, { conversationId: conversation_id, caseId: case_id }))) {
+        return;
+      }
+
       const { data, error } = await supabase
         .from('internal_notes')
         .insert({
           conversation_id: conversation_id || null,
           case_id: case_id || null,
-          user_id: user_id || null,
+          user_id: req.user.id,
           text,
           is_visible_to_client: is_visible_to_client || false
         })
@@ -138,50 +200,57 @@ async function handlePost(req, res) {
       console.log(`[COLLABORATION] Nota adicionada: ${data.id}`);
       return res.status(201).json(data);
     } else if (action === 'assign_user') {
-      const { entity_type, entity_id, user_id, current_user_id } = req.body;
+      const { entity_type, entity_id, user_id } = req.body;
 
-      if (!entity_type || !entity_id || !user_id) {
+      if (!['case', 'conversation'].includes(entity_type) || !entity_id || !user_id) {
         return res.status(400).json({ error: 'entity_type, entity_id e user_id são obrigatórios' });
       }
 
-      // Busca valor anterior
-      let oldValue = null;
-      if (entity_type === 'conversation') {
-        const { data } = await supabase
-          .from('conversations')
-          .select('assigned_user_id')
-          .eq('id', entity_id)
-          .single();
-        oldValue = data?.assigned_user_id;
-      } else if (entity_type === 'case') {
-        const { data } = await supabase
-          .from('cases')
-          .select('assigned_user_id')
-          .eq('id', entity_id)
-          .single();
-        oldValue = data?.assigned_user_id;
+      if (!req.user?.is_master && !['admin', 'advogado'].includes(req.user?.role)) {
+        return res.status(403).json({ error: 'Somente admin ou advogado podem atribuir responsáveis' });
       }
 
-      // Atualiza
+      const entity = await getAssignableEntity(entity_type, entity_id);
+      if (!entity) {
+        return res.status(404).json({ error: 'Registro não encontrado' });
+      }
+
+      if (!(await ensureEntityAccess(req, res, entity_type === 'case'
+        ? { caseId: entity_id }
+        : { conversationId: entity_id }
+      ))) {
+        return;
+      }
+
+      const { data: targetUser, error: targetError } = await supabase
+        .from('users')
+        .select('id, office_id, is_active')
+        .eq('id', user_id)
+        .maybeSingle();
+
+      if (targetError || !targetUser || targetUser.is_active !== true || targetUser.office_id !== entity.office_id) {
+        return res.status(400).json({ error: 'Usuário de destino inválido para este escritório' });
+      }
+
       const table = entity_type === 'conversation' ? 'conversations' : 'cases';
       const { error: updateError } = await supabase
         .from(table)
         .update({ assigned_user_id: user_id })
-        .eq('id', entity_id);
+        .eq('id', entity_id)
+        .eq('office_id', entity.office_id);
 
       if (updateError) throw updateError;
 
-      // Registra auditoria
       await supabase.rpc('log_audit', {
-        p_user_id: current_user_id || null,
+        p_user_id: req.user.id,
         p_entity_type: entity_type,
         p_entity_id: entity_id,
         p_action: 'change_assigned_user',
-        p_old_value: oldValue?.toString(),
+        p_old_value: entity.assigned_user_id?.toString() || null,
         p_new_value: user_id
       });
 
-      console.log(`[COLLABORATION] ${entity_type} ${entity_id} atribuído a ${user_id}`);
+      console.log('[COLLABORATION] Responsável alterado');
       return res.status(200).json({ success: true, message: 'Usuário atribuído com sucesso' });
     }
   } catch (error) {
@@ -199,6 +268,20 @@ async function handlePatch(req, res) {
 
       if (!note_id) {
         return res.status(400).json({ error: 'note_id é obrigatório' });
+      }
+
+      const { data: note, error: noteError } = await supabase
+        .from('internal_notes')
+        .select('id, case_id, conversation_id')
+        .eq('id', note_id)
+        .maybeSingle();
+
+      if (noteError || !note) {
+        return res.status(404).json({ error: 'Nota não encontrada' });
+      }
+
+      if (!(await ensureEntityAccess(req, res, { conversationId: note.conversation_id, caseId: note.case_id }))) {
+        return;
       }
 
       const { data, error } = await supabase

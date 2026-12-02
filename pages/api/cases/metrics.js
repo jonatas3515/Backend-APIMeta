@@ -1,5 +1,6 @@
 import { withAuth, supabaseAdmin, getTenantOfficeId } from '@/lib/auth';
 import logger from '@/lib/logger';
+import { applyCaseVisibilityScope, getCaseVisibilityScope } from '@/lib/caseVisibility';
 
 const COURTS = ['TRT', 'TRF', 'TJ', 'STJ', 'STF', 'Outro'];
 const STEPS = ['conciliacao', 'instrucao', 'sentenca', 'recurso', 'execucao', 'acordo', 'outro'];
@@ -17,11 +18,13 @@ async function handler(req, res) {
   }
 
   try {
+    const visibilityScope = await getCaseVisibilityScope(supabaseAdmin, req.user, officeId);
     let query = supabaseAdmin
       .from('cases')
       .select('court, procedural_step, case_value, status')
       .eq('office_id', officeId)
       .neq('status', 'encerrado');
+    query = applyCaseVisibilityScope(query, visibilityScope);
 
     const { data, error } = await query;
     if (error) throw error;

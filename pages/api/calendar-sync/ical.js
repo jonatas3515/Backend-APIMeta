@@ -24,7 +24,7 @@ export default async function handler(req, res) {
 
   const { data: user, error: userError } = await supabaseAdmin
     .from('users')
-    .select('id, email, name, is_active, office_id, ical_token_disabled')
+    .select('id, email, name, role, is_master, is_active, office_id, ical_token_disabled')
     .eq('ical_token', token)
     .single();
 
@@ -37,7 +37,7 @@ export default async function handler(req, res) {
   const endDate = new Date(today.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
   try {
-    const events = await getIcalEvents(startDate, endDate, user.office_id);
+    const events = await getIcalEvents(startDate, endDate, user.office_id, user);
     const ics = generateIcal(events);
 
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');

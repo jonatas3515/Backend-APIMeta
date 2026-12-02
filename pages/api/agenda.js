@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { askGemini } from '@/lib/ai';
 import { withAuth, getTenantOfficeId } from '@/lib/auth';
 import { safeLog, safeError } from '@/lib/safeLogger';
+import { getVisibleCaseIds } from '@/lib/caseVisibility';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -35,6 +36,13 @@ export default withAuth(handler, { minRole: 'estagiario' });
 
 function generateRequestId(req) {
   return req.headers['x-request-id'] || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+async function filterItemsByCaseVisibility(items, user, officeId) {
+  const visibleCaseIds = await getVisibleCaseIds(supabase, user, officeId);
+  if (!Array.isArray(visibleCaseIds)) return items || [];
+  const visible = new Set(visibleCaseIds);
+  return (items || []).filter((item) => !item.case_id || visible.has(item.case_id));
 }
 
 async function enrichAgendaItems(items, startDate, endDate) {
@@ -201,6 +209,7 @@ async function handleGet(req, res) {
       }
     }
 
+    items = await filterItemsByCaseVisibility(items, req.user, officeId);
     await enrichAgendaItems(items, startDate, endDate);
 
     const byDay = {};
@@ -297,14 +306,16 @@ async function handlePost(req, res) {
 
       if (error) throw error;
 
-      if (!items || items.length === 0) {
+      const visibleItems = await filterItemsByCaseVisibility(items, req.user, officeId);
+
+      if (!visibleItems || visibleItems.length === 0) {
         return res.status(200).json({
           range,
           summary: 'Nenhum prazo ou lembrete agendado para este período.'
         });
       }
 
-      const agendaData = items.map(i => ({
+      const agendaData = visibleItems.map(i => ({
         date: i.event_date,
         title: i.title,
         type: i.item_type || 'evento',

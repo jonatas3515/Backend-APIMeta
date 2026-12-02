@@ -82,9 +82,9 @@ test('status de assinaturas restringe a consulta ao escritório do usuário', as
 
 
 test('feed iCal ativo usa o escritório do dono do token', async () => {
-  mockUsersResult = { data: { id: 'user-1', name: 'Advogado', is_active: true, office_id: 'office-1' }, error: null };
+  mockUsersResult = { data: { id: 'user-1', name: 'Advogado', role: 'advogado', is_active: true, office_id: 'office-1' }, error: null };
   const { req, res } = createMocks({ method: 'GET', query: { token: 'ical-token' } });
   await icalHandler(req, res);
   expect(res._getStatusCode()).toBe(200);
-  expect(mockGetIcalEvents).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'office-1');
+  expect(mockGetIcalEvents).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'office-1', expect.objectContaining({ id: 'user-1', office_id: 'office-1', role: 'advogado' }));
 });

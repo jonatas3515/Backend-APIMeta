@@ -219,18 +219,16 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
 
   const handleMarcarCumprido = async (caseItem) => {
     try {
-      let query = supabase
-        .from('cases')
-        .update({ deadline_date: null, deadline_type: null, updated_at: new Date().toISOString() })
-        .eq('id', caseItem.id);
+      const data = await apiJson(`/api/cases?id=${caseItem.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          deadline_date: null,
+          deadline_type: null,
+          expected_deadline_date: caseItem.deadline_date || null
+        })
+      }).catch((error) => null);
 
-      if (caseItem.deadline_date) {
-        query = query.eq('deadline_date', caseItem.deadline_date);
-      }
-
-      const { data, error } = await query.select('id, deadline_date').maybeSingle();
-
-      if (error || !data || data.deadline_date !== null) {
+      if (!data || data.deadline_date !== null) {
         setFeedbackMsg('⚠️ Não foi possível confirmar a baixa (o prazo pode ter sido alterado por outro usuário).');
         setTimeout(() => setFeedbackMsg(null), 5000);
         return;
