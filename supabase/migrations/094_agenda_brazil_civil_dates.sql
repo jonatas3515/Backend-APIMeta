@@ -158,3 +158,17 @@ REVOKE EXECUTE ON FUNCTION public.get_agenda(
 GRANT EXECUTE ON FUNCTION public.get_agenda(
   DATE, DATE, TEXT, TEXT, TEXT, TEXT, UUID
 ) TO service_role;
+
+-- Also close the legacy six-argument overload left behind by earlier migrations.
+REVOKE EXECUTE ON FUNCTION public.get_agenda(
+  DATE, DATE, VARCHAR, VARCHAR, VARCHAR, VARCHAR
+) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.get_agenda(
+  DATE, DATE, VARCHAR, VARCHAR, VARCHAR, VARCHAR
+) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.get_agenda(
+  DATE, DATE, VARCHAR, VARCHAR, VARCHAR, VARCHAR
+) FROM authenticated;
+GRANT EXECUTE ON FUNCTION public.get_agenda(
+  DATE, DATE, VARCHAR, VARCHAR, VARCHAR, VARCHAR
+) TO service_role;
