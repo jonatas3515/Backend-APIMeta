@@ -9,14 +9,16 @@ function Probe({ onRefresh }) {
   return <div>probe</div>;
 }
 
-test('edição de prazo envia expectativa de concorrência apenas quando o prazo muda', () => {
+test('edição de caso protege o prazo contra alteração concorrente', () => {
   const editing = { id: 'case-1', deadline_date: '2026-12-10', deadline_type: 'Audiência' };
   expect(withDeadlineConcurrency({ deadline_date: '2026-12-11', deadline_type: 'Audiência' }, editing))
-    .toMatchObject({ expected_deadline_date: '2026-12-10' });
+    .toMatchObject({ expected_deadline_date: '2026-12-10', expected_deadline_type: 'Audiência' });
   expect(withDeadlineConcurrency({ deadline_date: '2026-12-10', deadline_type: 'Audiência', title: 'Novo título' }, editing))
+    .toMatchObject({ expected_deadline_date: '2026-12-10', expected_deadline_type: 'Audiência' });
+  expect(withDeadlineConcurrency({ title: 'Somente outro campo' }, editing))
     .not.toHaveProperty('expected_deadline_date');
   expect(withDeadlineConcurrency({ deadline_date: null, deadline_type: null }, editing))
-    .toMatchObject({ expected_deadline_date: '2026-12-10' });
+    .toMatchObject({ expected_deadline_date: '2026-12-10', expected_deadline_type: 'Audiência' });
 });
 
 test('painel recarrega quando a aba volta ao foco', () => {

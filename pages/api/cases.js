@@ -605,6 +605,11 @@ async function handlePatch(req, res) {
         ? updateQuery.is('deadline_date', null)
         : updateQuery.eq('deadline_date', updates.expected_deadline_date);
     }
+    if (Object.prototype.hasOwnProperty.call(updates, 'expected_deadline_type') && updates.expected_deadline_type !== undefined) {
+      updateQuery = updates.expected_deadline_type === null
+        ? updateQuery.is('deadline_type', null)
+        : updateQuery.eq('deadline_type', updates.expected_deadline_type);
+    }
 
     const { data, error } = await updateQuery
       .select()
@@ -613,7 +618,8 @@ async function handlePatch(req, res) {
     if (error) throw error;
 
     if (!data) {
-      const deadlineGuarded = Object.prototype.hasOwnProperty.call(updates, 'expected_deadline_date') && updates.expected_deadline_date !== undefined;
+      const deadlineGuarded = (Object.prototype.hasOwnProperty.call(updates, 'expected_deadline_date') && updates.expected_deadline_date !== undefined) ||
+        (Object.prototype.hasOwnProperty.call(updates, 'expected_deadline_type') && updates.expected_deadline_type !== undefined);
       logger('warn', 'CASE_UPDATE_PRECONDITION_FAILED', { userId, caseId: id, httpStatus: 409, deadlineGuarded });
       return res.status(409).json({
         error: deadlineGuarded
