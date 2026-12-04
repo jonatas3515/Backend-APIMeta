@@ -46,7 +46,8 @@ export default function PrioridadesPanel() {
               processo: c.process_number,
               tribunal: c.court,
               valor: Number(c.case_value) || null,
-              data: c.deadline_date
+              data: c.deadline_date,
+              deadline_type: c.deadline_type || null
             };
           }),
         ...taskItems
@@ -88,6 +89,7 @@ export default function PrioridadesPanel() {
           deadline_date: null,
           deadline_type: null,
           expected_deadline_date: item.data,
+          expected_deadline_type: item.deadline_type || null,
           updated_at: new Date().toISOString()
         };
         const updatedCase = await apiJson(`/api/cases?id=${item.rawId}`, {

@@ -220,7 +220,8 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
         body: JSON.stringify({
           deadline_date: null,
           deadline_type: null,
-          expected_deadline_date: caseItem.deadline_date || null
+          expected_deadline_date: caseItem.deadline_date || null,
+          expected_deadline_type: caseItem.deadline_type || null
         })
       }).catch((error) => null);
 

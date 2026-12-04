@@ -4,9 +4,9 @@ import { safeError } from '../lib/safeLogger';
 import { parseCaseFee } from '../lib/caseFeeHelper';
 import CaseFeeReceiptModal from './CaseFeeReceiptModal';
 import useRefreshOnFocus from '../lib/useRefreshOnFocus';
+import { daysUntilDateOnly, formatDateOnlyBR } from '../lib/dateOnly';
 
 const brl = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 
 export default function HonorariosCentralPanel() {
   const [eventos, setEventos] = useState([]);
@@ -58,15 +58,13 @@ export default function HonorariosCentralPanel() {
   }, [refreshKey]);
 
   const grupos = useMemo(() => {
-    const today = startOfToday();
-    const tomorrow = new Date(today.getTime() + 86400000);
-    const week = new Date(today.getTime() + 7 * 86400000);
     const g = { hoje: [], prox7: [], vencidos: [] };
     eventos.forEach((e) => {
-      const dt = new Date(`${e.data}T00:00:00`);
-      if (dt < today) g.vencidos.push(e);
-      else if (dt < tomorrow) g.hoje.push(e);
-      else if (dt <= week) g.prox7.push(e);
+      const diff = daysUntilDateOnly(e.data);
+      if (diff == null) return;
+      if (diff < 0) g.vencidos.push(e);
+      else if (diff === 0) g.hoje.push(e);
+      else if (diff <= 7) g.prox7.push(e);
     });
     return g;
   }, [eventos]);
@@ -178,7 +176,7 @@ export default function HonorariosCentralPanel() {
                         <div>
                           <p className="text-[10px] text-gray-500">Vencimento</p>
                           <p className="text-xs font-medium text-gray-300">
-                            {new Date(`${item.data}T00:00:00`).toLocaleDateString('pt-BR')}
+                            {formatDateOnlyBR(item.data)}
                           </p>
                         </div>
                         <div className="text-right">
