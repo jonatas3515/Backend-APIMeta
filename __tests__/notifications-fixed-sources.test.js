@@ -131,7 +131,7 @@ describe('fonte reminders', () => {
       error: null
     };
 
-    const result = await aggregateNotifications({ userId: USER_ID, userRole: 'advogado' });
+    const result = await aggregateNotifications({ userId: USER_ID, userRole: 'estagiario' });
 
     const ids = result.notifications.filter(n => n.id.startsWith('reminder-')).map(n => n.id);
     expect(ids).toContain('reminder-rem-mine');
@@ -182,7 +182,7 @@ describe('fonte process_movements', () => {
       error: null
     };
 
-    const result = await aggregateNotifications({ userId: USER_ID, userRole: 'advogado' });
+    const result = await aggregateNotifications({ userId: USER_ID, userRole: 'estagiario' });
 
     const mov = result.notifications.find(n => n.id === 'movement-mov-1');
     expect(mov).toBeTruthy();
@@ -210,7 +210,7 @@ describe('fonte process_movements', () => {
     expect(mov).toBeTruthy();
   });
 
-  it('nao-admin so ve movimentos de casos atribuidos a ele', async () => {
+  it('estagiario so ve movimentos de casos atribuidos a ele', async () => {
     const base = {
       movement_date: new Date().toISOString(),
       reviewed_at: null,
@@ -230,7 +230,7 @@ describe('fonte process_movements', () => {
       error: null
     };
 
-    const result = await aggregateNotifications({ userId: USER_ID, userRole: 'advogado' });
+    const result = await aggregateNotifications({ userId: USER_ID, userRole: 'estagiario' });
 
     const ids = result.notifications.filter(n => n.id.startsWith('movement-')).map(n => n.id);
     expect(ids).toContain('movement-mov-mine');
@@ -255,7 +255,7 @@ describe('fonte signatures', () => {
       error: null
     };
 
-    const result = await aggregateNotifications({ userId: USER_ID, userRole: 'advogado' });
+    const result = await aggregateNotifications({ userId: USER_ID, userRole: 'estagiario' });
 
     const sig = result.notifications.find(n => n.id === 'signature-sig-1');
     expect(sig).toBeTruthy();

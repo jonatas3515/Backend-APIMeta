@@ -40,6 +40,7 @@ describe('POST /api/whatsapp/send-message', () => {
     jest.clearAllMocks();
     mockUpdates.length = 0;
     mockRpc.mockResolvedValue({ data: 'log-id', error: null });
+    mockFrom.mockImplementation(() => mockFromChain({ id: 'default' }));
   });
 
   test('envia mensagem de texto com sucesso', async () => {
@@ -103,7 +104,7 @@ describe('POST /api/whatsapp/send-message', () => {
     await handler(req, res);
 
     expect(res._getStatusCode()).toBe(200);
-    expect(mockUpdates).toContainEqual({ archived: false, archived_at: null });
+    expect(mockUpdates).toContainEqual(expect.objectContaining({ archived: false, archived_at: null, mode: 'human' }));
   });
 
   test('não desarquiva conversa ativa', async () => {
@@ -125,7 +126,7 @@ describe('POST /api/whatsapp/send-message', () => {
     await handler(req, res);
 
     expect(res._getStatusCode()).toBe(200);
-    expect(mockUpdates).not.toContainEqual({ archived: false, archived_at: null });
+    expect(mockUpdates.some((u) => Object.prototype.hasOwnProperty.call(u, 'archived'))).toBe(false);
   });
 
   test('estagiario sem vínculo recebe 403', async () => {

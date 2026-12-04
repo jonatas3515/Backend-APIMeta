@@ -7,7 +7,7 @@ const templatesHandler = require('../pages/api/templates').default;
 
 jest.mock('../lib/auth', () => ({
   withAuth: (fn) => (req, res) => {
-    req.user = req.__testUser || { role: 'advogado', id: 'user-1' };
+    req.user = { office_id: 'office-1', ...(req.__testUser || { role: 'advogado', id: 'user-1' }) };
     return fn(req, res);
   }
 }));
@@ -56,9 +56,9 @@ describe('API /api/templates - geracao de documentos', () => {
     expect(res._getJSONData().error).toMatch(/advogados e administradores/i);
   });
 
-  test('advogado nao atribuido ao caso recebe 403 e nao gera documento', async () => {
+  test('advogado nao gera documento de caso de outro escritorio', async () => {
     global.__supabaseQueue = [
-      { data: { id: 'case-1', assigned_user_id: 'user-2' }, error: null },
+      { data: { id: 'case-1', assigned_user_id: 'user-2', office_id: 'office-2', conversations: null }, error: null },
       { data: { id: 'tpl-1', name: 'Template Teste', template_text: 'Texto {{client_name}}' }, error: null },
       { data: { id: 'conv-1', client_name: 'Cliente', client_phone: '5511999999999' }, error: null }
     ];
@@ -81,7 +81,7 @@ describe('API /api/templates - geracao de documentos', () => {
 
   test('advogado pode gerar documento via action=generate', async () => {
     global.__supabaseQueue = [
-      { data: { id: 'case-1', assigned_user_id: 'user-1' }, error: null },
+      { data: { id: 'case-1', assigned_user_id: 'user-1', office_id: 'office-1', conversations: null }, error: null },
       { data: { id: 'tpl-1', name: 'Template Teste', template_text: 'Texto {{client_name}}' }, error: null },
       { data: { id: 'conv-1', client_name: 'Cliente', client_phone: '5511999999999' }, error: null },
       { data: { id: 'doc-1', status: 'draft' }, error: null }

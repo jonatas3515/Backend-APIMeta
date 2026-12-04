@@ -42,7 +42,7 @@ describe('/api/ai/ask - segurança de logs e respostas', () => {
         return {
           select: jest.fn(() => ({
             eq: jest.fn(() => ({
-              single: jest.fn(() => Promise.resolve({ data: { role }, error: null }))
+              single: jest.fn(() => Promise.resolve({ data: { role, is_active: true }, error: null }))
             }))
           }))
         };

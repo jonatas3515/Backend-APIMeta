@@ -82,9 +82,10 @@ describe('GET /api/dashboard', () => {
       }));
       jest.doMock('../lib/auth', () => ({
         withAuth: (fn) => async (req, res) => {
-          req.user = { id: 'u1', role: 'advogado' };
+          req.user = { id: 'u1', role: 'advogado', office_id: 'office-1' };
           return fn(req, res);
-        }
+        },
+        getTenantOfficeId: () => 'office-1'
       }));
       handler = require('../pages/api/dashboard').default;
     });

@@ -30,6 +30,7 @@ jest.mock('@supabase/supabase-js', () => ({
         data: { client_phone: '5511000000000', assigned_user_id: 'u1' },
         error: null
       }),
+      update: jest.fn().mockReturnThis(),
       insert: (...args) => mockInsert(...args)
     }))
   }))

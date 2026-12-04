@@ -30,6 +30,11 @@ jest.mock('../lib/supabaseClient', () => ({
   supabase: { from: jest.fn(() => supabaseChain({ data: [], error: null })) }
 }));
 
+
+jest.mock('../lib/useAuth', () => ({
+  useAuth: () => ({ profile: { id: 'user-1', role: 'advogado', office_id: 'office-1' } })
+}));
+
 jest.mock('../lib/apiClient', () => ({
   apiJson: jest.fn((url) => {
     if (url === '/api/cases') {

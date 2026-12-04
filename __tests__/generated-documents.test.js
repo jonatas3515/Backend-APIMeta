@@ -7,7 +7,7 @@ const docsHandler = require('../pages/api/generated-documents').default;
 
 jest.mock('../lib/auth', () => ({
   withAuth: (fn) => (req, res) => {
-    req.user = req.__testUser || { role: 'advogado', id: 'user-1' };
+    req.user = { office_id: 'office-1', ...(req.__testUser || { role: 'advogado', id: 'user-1' }) };
     return fn(req, res);
   }
 }));
@@ -108,7 +108,7 @@ describe('API /api/generated-documents - isolamento por caso', () => {
   test('advogado atribuido ao caso pode atualizar status', async () => {
     global.__supabaseQueue = [
       { data: { case_id: 'case-1' }, error: null },
-      { data: { id: 'case-1', assigned_user_id: 'user-1' }, error: null },
+      { data: { id: 'case-1', assigned_user_id: 'user-1', office_id: 'office-1', conversations: null }, error: null },
       { data: { id: 'doc-1', status: 'review' }, error: null }
     ];
     const { req, res } = createMocks({
@@ -122,10 +122,27 @@ describe('API /api/generated-documents - isolamento por caso', () => {
     expect(res._getJSONData().status).toBe('review');
   });
 
-  test('advogado nao atribuido ao caso recebe 403 e nao atualiza', async () => {
+  test('advogado nao atribuido ao caso do mesmo escritorio pode atualizar status', async () => {
     global.__supabaseQueue = [
       { data: { case_id: 'case-1' }, error: null },
-      { data: { id: 'case-1', assigned_user_id: 'user-2' }, error: null }
+      { data: { id: 'case-1', assigned_user_id: 'user-2', office_id: 'office-1', conversations: null }, error: null },
+      { data: { id: 'doc-1', status: 'review' }, error: null }
+    ];
+    const { req, res } = createMocks({
+      method: 'PATCH',
+      query: { id: 'doc-1' },
+      body: { status: 'review' },
+      __testUser: { role: 'advogado', id: 'user-1' }
+    });
+    await docsHandler(req, res);
+    expect(res._getStatusCode()).toBe(200);
+    expect(res._getJSONData().status).toBe('review');
+  });
+
+  test('advogado nao acessa documento de caso de outro escritorio', async () => {
+    global.__supabaseQueue = [
+      { data: { case_id: 'case-1' }, error: null },
+      { data: { id: 'case-1', assigned_user_id: 'user-2', office_id: 'office-2', conversations: null }, error: null }
     ];
     const { req, res } = createMocks({
       method: 'PATCH',
@@ -135,14 +152,13 @@ describe('API /api/generated-documents - isolamento por caso', () => {
     });
     await docsHandler(req, res);
     expect(res._getStatusCode()).toBe(403);
-    expect(res._getJSONData().error).toMatch(/nao autorizado/i);
-    // nenhuma chamada de update deve ter sido feita (fila consumida ate access check)
     expect(global.__supabaseQueue).toHaveLength(0);
   });
 
   test('admin pode atualizar status mesmo sem atribuicao', async () => {
     global.__supabaseQueue = [
       { data: { case_id: 'case-1' }, error: null },
+      { data: { id: 'case-1', assigned_user_id: 'user-2', office_id: 'office-1', conversations: null }, error: null },
       { data: { id: 'doc-1', status: 'review' }, error: null }
     ];
     const { req, res } = createMocks({
@@ -156,10 +172,11 @@ describe('API /api/generated-documents - isolamento por caso', () => {
     expect(res._getJSONData().status).toBe('review');
   });
 
-  test('advogado nao atribuido recebe 403 no DELETE e nao exclui', async () => {
+  test('advogado do mesmo escritorio pode excluir mesmo sem atribuicao', async () => {
     global.__supabaseQueue = [
       { data: { case_id: 'case-1' }, error: null },
-      { data: { id: 'case-1', assigned_user_id: 'user-2' }, error: null }
+      { data: { id: 'case-1', assigned_user_id: 'user-2', office_id: 'office-1', conversations: null }, error: null },
+      { data: { success: true }, error: null }
     ];
     const { req, res } = createMocks({
       method: 'DELETE',
@@ -167,14 +184,13 @@ describe('API /api/generated-documents - isolamento por caso', () => {
       __testUser: { role: 'advogado', id: 'user-1' }
     });
     await docsHandler(req, res);
-    expect(res._getStatusCode()).toBe(403);
-    expect(res._getJSONData().error).toMatch(/nao autorizado/i);
-    expect(global.__supabaseQueue).toHaveLength(0);
+    expect(res._getStatusCode()).toBe(204);
   });
 
   test('admin pode excluir sem atribuicao', async () => {
     global.__supabaseQueue = [
       { data: { case_id: 'case-1' }, error: null },
+      { data: { id: 'case-1', assigned_user_id: 'user-2', office_id: 'office-1', conversations: null }, error: null },
       { data: { success: true }, error: null }
     ];
     const { req, res } = createMocks({

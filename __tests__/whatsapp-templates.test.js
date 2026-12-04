@@ -7,6 +7,7 @@ const mockFromChain = (data, error = null) => {
     order: () => chain,
     limit: () => chain,
     insert: () => chain,
+    update: () => chain,
     delete: () => chain,
     single: jest.fn().mockResolvedValue({ data, error }),
     then: (resolve) => resolve({ data, error })
@@ -134,6 +135,7 @@ describe('POST /api/whatsapp/send-message com template', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockRpc.mockResolvedValue({ data: 'log-id', error: null });
+    mockFrom.mockImplementation(() => mockFromChain({}));
   });
 
   test('envia mensagem com template aprovado', async () => {

@@ -7,6 +7,10 @@ jest.mock('../lib/apiClient', () => ({
   apiCall: jest.fn()
 }));
 
+jest.mock('../lib/useAuth', () => ({
+  useAuth: () => ({ profile: { id: 'user-1', role: 'admin', office_id: 'office-1' } })
+}));
+
 jest.mock('../lib/api', () => ({
   getAuthHeaders: jest.fn(() => Promise.resolve({ Authorization: 'Bearer test' }))
 }));

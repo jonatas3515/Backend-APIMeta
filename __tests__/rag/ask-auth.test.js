@@ -68,7 +68,7 @@ describe('/api/ai/ask authorization and safety', () => {
     supabaseServer.from.mockImplementation((table) => {
       const base = createMockSupabaseClient().from(table);
       if (table === 'users') {
-        base.single.mockResolvedValue({ data: { role: currentRole }, error: null });
+        base.single.mockResolvedValue({ data: { role: currentRole, is_active: true }, error: null });
       }
       return base;
     });
