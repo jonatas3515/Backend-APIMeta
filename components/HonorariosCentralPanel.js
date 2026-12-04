@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { safeError } from '../lib/safeLogger';
 import { parseCaseFee } from '../lib/caseFeeHelper';
-import CaseFinalizeModal from './CaseFinalizeModal';
+import CaseFeeReceiptModal from './CaseFeeReceiptModal';
 
 const brl = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
@@ -11,7 +11,7 @@ export default function HonorariosCentralPanel() {
   const [eventos, setEventos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState(null);
-  const [finalizeEvent, setFinalizeEvent] = useState(null);
+  const [receiptEvent, setReceiptEvent] = useState(null);
 
   useEffect(() => {
     let mounted = true;
@@ -20,7 +20,6 @@ export default function HonorariosCentralPanel() {
         if (!mounted) return;
         setEventos(
           (cases || [])
-            .filter((c) => c.deadline_date && c.status !== 'encerrado' && c.status !== 'arquivado')
             .map((c) => {
               const fee = parseCaseFee(c);
               const valorCausa = Number(c.case_value) || 0;
@@ -34,16 +33,19 @@ export default function HonorariosCentralPanel() {
                 cliente: c.client_name || c.title,
                 titulo: c.title,
                 processo: c.process_number,
-                data: c.deadline_date,
+                status: c.status,
+                data: fee.fee_due_date,
                 valorCausa,
                 awardedValue: fee.awarded_value,
                 feeType: fee.fee_type,
                 feePercentage: fee.fee_percentage,
                 feeBasis: fee.fee_basis,
+                feePaid: fee.fee_paid,
                 honorarioEstimado,
                 valor: honorarioEstimado
               };
             })
+            .filter((item) => item.data && !item.feePaid)
             .filter((item) => item.valor > 0)
         );
       })
@@ -58,7 +60,7 @@ export default function HonorariosCentralPanel() {
     const week = new Date(today.getTime() + 7 * 86400000);
     const g = { hoje: [], prox7: [], vencidos: [] };
     eventos.forEach((e) => {
-      const dt = new Date(e.data);
+      const dt = new Date(`${e.data}T00:00:00`);
       if (dt < today) g.vencidos.push(e);
       else if (dt < tomorrow) g.hoje.push(e);
       else if (dt <= week) g.prox7.push(e);
@@ -70,7 +72,7 @@ export default function HonorariosCentralPanel() {
   const totalCausa = (arr) => arr.reduce((s, e) => s + (e.valorCausa || 0), 0);
 
   const marcarRecebido = async (evento) => {
-    setFinalizeEvent(evento);
+    setReceiptEvent(evento);
   };
 
   const colunas = [
@@ -107,14 +109,14 @@ export default function HonorariosCentralPanel() {
 
   return (
     <div className="min-h-full bg-nc-surface text-white p-4 md:p-6" data-testid="honorarios-central">
-      {finalizeEvent && (
-        <CaseFinalizeModal
-          caseItem={finalizeEvent.caseItem}
-          markAsReceived
-          onClose={() => setFinalizeEvent(null)}
-          onRefresh={() => {
-            setEventos((prev) => prev.filter((e) => e.id !== finalizeEvent.id));
-            setMsg({ type: 'success', text: 'Recebimento e encerramento confirmados.' });
+      {receiptEvent && (
+        <CaseFeeReceiptModal
+          caseItem={receiptEvent.caseItem}
+          onClose={() => setReceiptEvent(null)}
+          onReceipt={() => {
+            setEventos((prev) => prev.filter((e) => e.id !== receiptEvent.id));
+            setReceiptEvent(null);
+            setMsg({ type: 'success', text: 'Recebimento confirmado. O caso não foi encerrado por esta ação.' });
           }}
         />
       )}
@@ -173,7 +175,7 @@ export default function HonorariosCentralPanel() {
                         <div>
                           <p className="text-[10px] text-gray-500">Vencimento</p>
                           <p className="text-xs font-medium text-gray-300">
-                            {new Date(item.data).toLocaleDateString('pt-BR')}
+                            {new Date(`${item.data}T00:00:00`).toLocaleDateString('pt-BR')}
                           </p>
                         </div>
                         <div className="text-right">
@@ -186,7 +188,7 @@ export default function HonorariosCentralPanel() {
                           </p>
                           <button
                             onClick={() => marcarRecebido(item)}
-                            className="mt-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition shadow-sm"
+                            className="mt-1 min-h-11 px-3 py-2 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition shadow-sm"
                           >
                             ✓ Recebido
                           </button>

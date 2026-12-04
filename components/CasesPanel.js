@@ -449,23 +449,8 @@ export default function CasesPanel({ notice }) {
         if (data?.id) savedCaseId = data.id;
       }
 
-      // Agenda notificação de vencimento na tabela tasks se selecionado
-      if (formData.fee_notify_due && formData.fee_due_date && !formData.fee_paid && savedCaseId) {
-        try {
-          await supabase.from('tasks').insert([{
-            title: `Cobrança de Honorários — ${payload.title}`,
-            description: `Vencimento de honorários agendado para ${formData.fee_due_date}. Valor: R$ ${formData.fee_fixed_value || 'a apurar'}.`,
-            case_id: savedCaseId,
-            ...(profile?.office_id ? { office_id: profile.office_id } : {}),
-            due_date: formData.fee_due_date,
-            priority: 'alta',
-            status: 'pendente',
-            done: false
-          }]);
-        } catch (e) {
-          console.warn('[CASES] Erro ao registrar tarefa de honorários:', e);
-        }
-      }
+      // O lembrete financeiro é sincronizado pela API com chave de idempotência,
+      // evitando cobranças duplicadas quando o caso é editado ou a página é reenviada.
 
       setShowForm(false);
       setEditingCase(null);

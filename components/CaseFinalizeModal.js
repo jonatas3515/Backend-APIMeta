@@ -3,7 +3,7 @@ import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { parseCaseFee, calculateFeeAmount, serializeFeeIntoNotes } from '../lib/caseFeeHelper';
 
-export default function CaseFinalizeModal({ caseItem, onClose, onRefresh, markAsReceived = false }) {
+export default function CaseFinalizeModal({ caseItem, onClose, onRefresh }) {
   const initialFee = parseCaseFee(caseItem);
 
   const [saving, setSaving] = useState(false);
@@ -106,8 +106,7 @@ export default function CaseFinalizeModal({ caseItem, onClose, onRefresh, markAs
         fee_basis: feeBasis,
         awarded_value: awardedValue !== '' ? Number(awardedValue) : initialFee.awarded_value,
         fee_fixed_value: feeFixedValue !== '' ? Number(feeFixedValue) : initialFee.fee_fixed_value,
-        fee_final_value: finalHonorarios,
-        ...(markAsReceived ? { fee_paid: true } : {})
+        fee_final_value: finalHonorarios
       };
 
       const closingNote = `[ENCERRAMENTO DO PROCESSO em ${new Date(dataEncerramento + 'T12:00:00').toLocaleDateString('pt-BR')}]

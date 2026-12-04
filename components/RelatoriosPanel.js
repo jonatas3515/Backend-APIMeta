@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
-import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
 import ProcessAnalyticsPanel from './ProcessAnalyticsPanel';
-import CaseFinalizeModal from './CaseFinalizeModal';
-import { parseCaseFee, serializeFeeIntoNotes } from '../lib/caseFeeHelper';
+import CaseFeeReceiptModal from './CaseFeeReceiptModal';
+import { parseCaseFee } from '../lib/caseFeeHelper';
 
 const brl = (v) => {
   const num = Number(v) || 0;
@@ -24,9 +23,8 @@ export default function RelatoriosPanel() {
   const [loading, setLoading] = useState(true);
   const [financeiroSearch, setFinanceiroSearch] = useState('');
   const [financeiroStatusFilter, setFinanceiroStatusFilter] = useState('todos'); // 'todos' | 'ativos' | 'vencidos' | 'prox7' | 'encerrados'
-  const [finalizeCase, setFinalizeCase] = useState(null);
+  const [receiptCase, setReceiptCase] = useState(null);
   const [actionMsg, setActionMsg] = useState(null);
-  const [markingId, setMarkingId] = useState(null);
 
   useEffect(() => {
     let mounted = true;
@@ -115,26 +113,23 @@ export default function RelatoriosPanel() {
   }, [totalConversations, activeConversations]);
 
   const totalHonorariosAtivos = useMemo(() => {
-    return cases
-      .filter((c) => c.status !== 'encerrado' && c.status !== 'arquivado')
-      .reduce((acc, c) => {
-        const fee = parseCaseFee(c);
-        if (fee.fee_paid) return acc;
-        let val = fee.fee_final_value != null ? fee.fee_final_value : (Number(c.case_value) || 0) * (fee.fee_percentage / 100);
-        if (fee.fee_has_entry && fee.fee_entry_paid && fee.fee_entry_value) {
-          val = Math.max(0, val - Number(fee.fee_entry_value));
-        }
-        return acc + (Number(val) || 0);
-      }, 0);
+    return cases.reduce((acc, c) => {
+      const fee = parseCaseFee(c);
+      if (fee.fee_paid) return acc;
+      let val = fee.fee_final_value != null ? fee.fee_final_value : (Number(c.case_value) || 0) * (fee.fee_percentage / 100);
+      if (fee.fee_has_entry && fee.fee_entry_paid && fee.fee_entry_value) {
+        val = Math.max(0, val - Number(fee.fee_entry_value));
+      }
+      return acc + (Number(val) || 0);
+    }, 0);
   }, [cases]);
 
   const totalHonorariosEncerrados = useMemo(() => {
     return cases.reduce((acc, c) => {
       const fee = parseCaseFee(c);
-      const isClosed = c.status === 'encerrado' || c.status === 'arquivado';
       const val = fee.fee_final_value != null ? fee.fee_final_value : (Number(c.case_value) || 0) * (fee.fee_percentage / 100);
 
-      if (isClosed || fee.fee_paid) {
+      if (fee.fee_paid) {
         return acc + (Number(val) || 0);
       }
       if (fee.fee_has_entry && fee.fee_entry_paid && fee.fee_entry_value) {
@@ -159,8 +154,6 @@ export default function RelatoriosPanel() {
     let prox7Total = 0;
 
     cases.forEach((c) => {
-      const isClosed = c.status === 'encerrado' || c.status === 'arquivado';
-      if (isClosed) return;
       const fee = parseCaseFee(c);
       if (fee.fee_paid) return;
       const valorCausa = Number(c.case_value) || 0;
@@ -168,8 +161,8 @@ export default function RelatoriosPanel() {
         ? fee.fee_final_value
         : (fee.awarded_value != null ? fee.awarded_value * (fee.fee_percentage / 100) : valorCausa * (fee.fee_percentage / 100));
 
-      if (honorario <= 0 || !c.deadline_date) return;
-      const dt = new Date(c.deadline_date);
+      if (honorario <= 0 || !fee.fee_due_date) return;
+      const dt = new Date(`${fee.fee_due_date}T00:00:00`);
 
       if (dt < today) {
         vencidos++;
@@ -186,58 +179,9 @@ export default function RelatoriosPanel() {
     return { vencidos, vencidosTotal, hoje, hojeTotal, prox7, prox7Total };
   }, [cases]);
 
-  // Ação rápida: marcar honorários como recebidos e liquidar o processo
-  const handleMarcarRecebido = async (caseItem) => {
-    if (markingId) return;
-    setMarkingId(caseItem.id);
-    try {
-      if (caseItem.status !== 'encerrado' && caseItem.status !== 'arquivado') {
-        setFinalizeCase(caseItem);
-        return;
-      }
-
-      // An already-closed case only needs the receipt flag, not a second closure.
-      const currentFee = parseCaseFee(caseItem);
-      const updatedNotes = serializeFeeIntoNotes(caseItem.notes || '', { ...currentFee, fee_paid: true });
-
-      let receiptQuery = supabase
-        .from('cases')
-        .update({
-          notes: updatedNotes,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', caseItem.id)
-        .eq('status', caseItem.status);
-      receiptQuery = caseItem.notes == null
-        ? receiptQuery.is('notes', null)
-        : receiptQuery.eq('notes', caseItem.notes);
-      const { data, error } = await receiptQuery
-        .select('id, status, notes, updated_at')
-        .maybeSingle();
-
-      if (error || !data || !parseCaseFee(data).fee_paid) {
-        throw new Error(error?.message || 'A liquidação não foi confirmada pelo servidor.');
-      }
-
-      setCases((prev) =>
-        prev.map((c) => (c.id === caseItem.id ? { ...c, ...data } : c))
-      );
-
-      setActionMsg({
-        type: 'success',
-        text: `✓ Honorários do caso "${caseItem.title}" marcados como recebidos! Processo liquidado e movido para concluídos.`
-      });
-      setTimeout(() => setActionMsg(null), 4000);
-    } catch (err) {
-      safeError('marcar_recebido_error', err, { component: 'RelatoriosPanel' });
-      setActionMsg({
-        type: 'error',
-        text: 'Erro ao registrar recebimento de honorários. Tente novamente.'
-      });
-      setTimeout(() => setActionMsg(null), 4000);
-    } finally {
-      setMarkingId(null);
-    }
+  // Ação rápida: registrar recebimento financeiro sem encerrar o processo.
+  const handleMarcarRecebido = (caseItem) => {
+    setReceiptCase(caseItem);
   };
 
   return (
@@ -400,14 +344,14 @@ export default function RelatoriosPanel() {
                 <p className="text-[10px] text-gray-400 mt-1">{cases.length} processos no acervo</p>
               </div>
               <div className="bg-[#1E2022] border border-gray-800 rounded-xl p-4 text-center shadow-sm">
-                <p className="text-xs text-gray-500 mb-1">Honorários Estimados Ativos</p>
+                <p className="text-xs text-gray-500 mb-1">Honorários em Aberto</p>
                 <p className="text-xl md:text-2xl font-bold text-yellow-400 font-bold">{brl(totalHonorariosAtivos)}</p>
                 <p className="text-[10px] text-gray-400 mt-1">Conforme % e base configurada</p>
               </div>
               <div className="bg-[#1E2022] border border-gray-800 rounded-xl p-4 text-center shadow-sm">
-                <p className="text-xs text-gray-500 mb-1">Honorários Recebidos / Liquidados</p>
+                <p className="text-xs text-gray-500 mb-1">Honorários Recebidos</p>
                 <p className="text-xl md:text-2xl font-bold text-green-400 font-black">{brl(totalHonorariosEncerrados)}</p>
-                <p className="text-[10px] text-gray-400 mt-1">Processos concluídos e liquidados</p>
+                <p className="text-[10px] text-gray-400 mt-1">Recebimentos integrais e entradas confirmadas</p>
               </div>
             </div>
 
@@ -423,7 +367,7 @@ export default function RelatoriosPanel() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-red-400 flex items-center gap-1.5">
-                    <span>❗</span> Honorários c/ Prazos Vencidos
+                    <span>❗</span> Honorários c/ Honorários Vencidos
                   </span>
                   <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-red-950/60 text-red-300 border border-red-800/60">
                     {urgencias.vencidos} pendência(s)
@@ -431,7 +375,7 @@ export default function RelatoriosPanel() {
                 </div>
                 <p className="text-xl font-bold text-red-400 mt-1">{brl(urgencias.vencidosTotal)}</p>
                 <p className="text-[10px] text-gray-500 mt-0.5">
-                  {financeiroStatusFilter === 'vencidos' ? '✓ Filtro ativo (clique para limpar)' : 'Clique para filtrar apenas processos com prazos vencidos'}
+                  {financeiroStatusFilter === 'vencidos' ? '✓ Filtro ativo (clique para limpar)' : 'Clique para filtrar apenas processos com honorários vencidos'}
                 </p>
               </div>
 
@@ -485,9 +429,9 @@ export default function RelatoriosPanel() {
                   >
                     <option value="todos">Todos os Processos</option>
                     <option value="ativos">⚡ Apenas Ativos (Em andamento)</option>
-                    <option value="vencidos">❗ Prazos Vencidos ({urgencias.vencidos})</option>
+                    <option value="vencidos">❗ Honorários Vencidos ({urgencias.vencidos})</option>
                     <option value="prox7">📅 Próximos 7 Dias ({urgencias.hoje + urgencias.prox7})</option>
-                    <option value="encerrados">📁 Apenas Encerrados / Liquidados</option>
+                    <option value="encerrados">📁 Apenas Encerrados</option>
                   </select>
                 </div>
               </div>
@@ -505,12 +449,14 @@ export default function RelatoriosPanel() {
                     if (financeiroStatusFilter === 'ativos' && isClosed) return false;
                     if (financeiroStatusFilter === 'encerrados' && !isClosed) return false;
                     if (financeiroStatusFilter === 'vencidos') {
-                      if (isClosed || !c.deadline_date) return false;
-                      if (new Date(c.deadline_date) >= today) return false;
+                      const fee = parseCaseFee(c);
+                      if (fee.fee_paid || !fee.fee_due_date) return false;
+                      if (new Date(`${fee.fee_due_date}T00:00:00`) >= today) return false;
                     }
                     if (financeiroStatusFilter === 'prox7') {
-                      if (isClosed || !c.deadline_date) return false;
-                      const dt = new Date(c.deadline_date);
+                      const fee = parseCaseFee(c);
+                      if (fee.fee_paid || !fee.fee_due_date) return false;
+                      const dt = new Date(`${fee.fee_due_date}T00:00:00`);
                       if (dt < today || dt > next7) return false;
                     }
 
@@ -550,7 +496,7 @@ export default function RelatoriosPanel() {
                       const fee = parseCaseFee(c);
                       const honorario = fee.fee_final_value != null ? fee.fee_final_value : (valorCausa * (fee.fee_percentage / 100));
                       const isClosed = c.status === 'encerrado' || c.status === 'arquivado';
-                      const isOverdue = c.deadline_date && !isClosed && new Date(c.deadline_date) < today;
+                      const isOverdue = fee.fee_due_date && !fee.fee_paid && !isClosed && new Date(`${fee.fee_due_date}T00:00:00`) < today;
 
                       return (
                         <div
@@ -571,7 +517,7 @@ export default function RelatoriosPanel() {
                                   📁 Encerrado
                                 </span>
                               )}
-                              {c.deadline_date && !isClosed && (
+                              {fee.fee_due_date && !fee.fee_paid && (
                                 <span
                                   className={`text-[10px] px-2 py-0.5 rounded font-medium border ${
                                     isOverdue
@@ -580,7 +526,7 @@ export default function RelatoriosPanel() {
                                   }`}
                                 >
                                   {isOverdue ? '❗ Vencido em: ' : '📅 Vencimento: '}
-                                  {new Date(c.deadline_date).toLocaleDateString('pt-BR')}
+                                  {new Date(`${fee.fee_due_date}T00:00:00`).toLocaleDateString('pt-BR')}
                                 </span>
                               )}
                             </div>
@@ -603,35 +549,30 @@ export default function RelatoriosPanel() {
                           </div>
                           <div className="text-left sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-gray-800/60 flex flex-col sm:items-end justify-between">
                             <div>
-                              <p className="text-[11px] text-gray-500">Honorários {isClosed ? 'Apurados / Liquidados' : 'Estimados'}</p>
+                              <p className="text-[11px] text-gray-500">Honorários {fee.fee_paid ? 'Recebidos' : 'Em aberto'}</p>
                               <p className={`text-base font-bold ${isClosed ? 'text-gray-200' : 'text-green-400 font-black'}`}>
                                 {brl(honorario)}
                               </p>
                               <span className={`inline-block text-[10px] px-2.5 py-0.5 rounded font-medium mt-1 ${
-                                isClosed
-                                  ? 'bg-[#2A2D2F] text-gray-400 border border-gray-700'
-                                  : 'bg-yellow-950/60 text-yellow-300 font-bold border border-yellow-800/60'
+                                fee.fee_paid
+                                  ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60'
+                                  : isClosed
+                                    ? 'bg-[#2A2D2F] text-gray-400 border border-gray-700'
+                                    : 'bg-yellow-950/60 text-yellow-300 font-bold border border-yellow-800/60'
                               }`}>
-                                {isClosed ? '✓ Encerrado / Liquidado' : '⚡ Ativo / Em andamento'}
+                                {fee.fee_paid ? '✓ Honorários recebidos' : isClosed ? '📁 Encerrado / não recebido' : '⚡ Ativo / em aberto'}
                               </span>
                             </div>
 
                             {/* Botão de Ação Rápida trazido da Central de Honorários */}
-                            {!isClosed && (
+                            {!fee.fee_paid && (
                               <button
                                 type="button"
                                 onClick={() => handleMarcarRecebido(c)}
-                                disabled={markingId === c.id}
-                                className="mt-2 px-3 py-1 text-xs font-bold rounded-md bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white transition shadow-xs flex items-center justify-center gap-1.5"
-                                title="Marcar honorários como recebidos e liquidar o processo"
+                                className="mt-2 min-h-11 px-4 py-2 text-xs font-bold rounded-md bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white transition shadow-xs flex items-center justify-center gap-1.5"
+                                title="Marcar honorários como recebidos sem encerrar o processo"
                               >
-                                {markingId === c.id ? (
-                                  <span>Salvando...</span>
-                                ) : (
-                                  <>
-                                    <span>✓</span> Marcar Recebido
-                                  </>
-                                )}
+                                <><span>✓</span> Marcar Recebido</>
                               </button>
                             )}
                           </div>
@@ -709,17 +650,20 @@ export default function RelatoriosPanel() {
         )}
       </div>
 
-      {finalizeCase && (
-        <CaseFinalizeModal
-          caseItem={finalizeCase}
-          markAsReceived={true}
-          onClose={() => setFinalizeCase(null)}
-          onRefresh={async () => {
-            setFinalizeCase(null);
-            try {
-              const res = await apiJson('/api/cases');
-              setCases(Array.isArray(res) ? res : (res?.data || []));
-            } catch (_) {}
+      {receiptCase && (
+        <CaseFeeReceiptModal
+          caseItem={receiptCase}
+          onClose={() => setReceiptCase(null)}
+          onReceipt={(updated) => {
+            setCases((prev) => prev.map((item) => (
+              item.id === receiptCase.id ? { ...item, ...updated } : item
+            )));
+            setReceiptCase(null);
+            setActionMsg({
+              type: 'success',
+              text: 'Recebimento de honorários confirmado. O status processual do caso não foi alterado.'
+            });
+            setTimeout(() => setActionMsg(null), 4000);
           }}
         />
       )}

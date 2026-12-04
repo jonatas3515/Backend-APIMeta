@@ -5,6 +5,7 @@ import logger from '@/lib/logger';
 import { incrementMetric } from '@/lib/metrics';
 import { getCache, setCache, clearCacheByPrefix } from '@/lib/cache';
 import { applyCaseVisibilityScope, getCaseVisibilityScope, isCaseVisibleToUser } from '@/lib/caseVisibility';
+import { parseCaseFee } from '@/lib/caseFeeHelper';
 
 const ACTIVE_CLIENT_STATUSES = [
   'ativo',
@@ -139,6 +140,91 @@ async function validateConversation(conversationId, expectedOfficeId = null) {
   }
 
   return { valid: true };
+}
+
+function feeReminderKey(caseId) {
+  return `case-fee-due:${caseId}`;
+}
+
+function shouldHaveFeeReminder(caseItem) {
+  const fee = parseCaseFee(caseItem);
+  return Boolean(
+    fee.fee_notify_due &&
+    fee.fee_due_date &&
+    !fee.fee_paid
+  );
+}
+
+async function syncCaseFeeReminder(caseItem, user) {
+  if (!caseItem?.id || !caseItem?.office_id) return { synced: false, warning: 'fee_reminder_missing_scope' };
+
+  const fee = parseCaseFee(caseItem);
+  const key = feeReminderKey(caseItem.id);
+  const active = shouldHaveFeeReminder(caseItem);
+
+  try {
+    const { data: existing, error: existingError } = await supabase
+      .from('tasks')
+      .select('id, status')
+      .eq('office_id', caseItem.office_id)
+      .eq('idempotency_key', key)
+      .maybeSingle();
+
+    if (existingError) throw existingError;
+
+    if (active) {
+      const payload = {
+        title: `Cobrança de Honorários — ${caseItem.title}`,
+        description: `Vencimento de honorários agendado para ${fee.fee_due_date}. Valor: R$ ${fee.fee_fixed_value || fee.fee_final_value || 'a apurar'}.`,
+        case_id: caseItem.id,
+        office_id: caseItem.office_id,
+        user_id: user?.id || null,
+        due_date: fee.fee_due_date,
+        priority: 'alta',
+        status: 'pendente',
+        done: false,
+        idempotency_key: key
+      };
+
+      if (existing?.id) {
+        if (existing.status !== 'cancelada') {
+          const { error } = await supabase
+            .from('tasks')
+            .update({
+              title: payload.title,
+              description: payload.description,
+              due_date: payload.due_date,
+              priority: 'alta',
+              status: 'pendente',
+              done: false,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', existing.id);
+          if (error) throw error;
+        }
+      } else {
+        const { error } = await supabase.from('tasks').insert(payload);
+        if (error && error.code !== '23505') throw error;
+      }
+    } else if (existing?.id && ['pendente', 'em_andamento'].includes(existing.status)) {
+      const { error } = await supabase
+        .from('tasks')
+        .update({
+          status: 'cancelada',
+          done: false,
+          cancellation_reason: fee.fee_paid ? 'Honorários recebidos' : 'Alerta de honorários desativado',
+          resolved_by: user?.id || null,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', existing.id);
+      if (error) throw error;
+    }
+
+    return { synced: true };
+  } catch (error) {
+    logger('warn', 'CASE_FEE_REMINDER_SYNC_FAILED', { caseId: caseItem.id, errorCode: error.code || 'sync_failed' });
+    return { synced: false, warning: 'fee_reminder_sync_failed' };
+  }
 }
 
 async function hasPendingOperations(caseId) {
@@ -373,7 +459,8 @@ async function handlePost(req, res) {
           .eq('idempotency_key', idempotency_key)
           .maybeSingle();
         if (!existingError && existingCase) {
-          return res.status(200).json(existingCase);
+          const reminderSync = await syncCaseFeeReminder(existingCase, req.user);
+          return res.status(200).json(reminderSync.warning ? { ...existingCase, warning: reminderSync.warning } : existingCase);
         }
       }
       logger('error', 'CASE_CREATE_ERROR', { userId, httpStatus: 400, errorCode: 'DB_ERROR', durationMs: Date.now() - start });
@@ -385,10 +472,11 @@ async function handlePost(req, res) {
     clearCacheByPrefix('cases:list:');
     clearCacheByPrefix('cases:detail:');
 
+    const reminderSync = await syncCaseFeeReminder(data, req.user);
     incrementMetric('cases', 'create');
     if (conversation_id) incrementMetric('cases', 'link');
     logger('info', 'CASE_CREATE_SUCCESS', { userId, caseId: data.id, httpStatus: 201, durationMs: Date.now() - start });
-    return res.status(201).json(data);
+    return res.status(201).json(reminderSync.warning ? { ...data, warning: reminderSync.warning } : data);
   } catch (error) {
     logger('error', 'CASE_CREATE_ERROR', { userId, httpStatus: 500, durationMs: Date.now() - start });
     return res.status(500).json({
@@ -545,7 +633,8 @@ async function handlePatch(req, res) {
       logger('info', 'CASE_UPDATE_SUCCESS', { userId, caseId: id, httpStatus: 200, durationMs: Date.now() - start });
     }
 
-    return res.status(200).json(data);
+    const reminderSync = await syncCaseFeeReminder(data, req.user);
+    return res.status(200).json(reminderSync.warning ? { ...data, warning: reminderSync.warning } : data);
   } catch (error) {
     logger('error', 'CASE_UPDATE_ERROR', { userId, caseId: id, httpStatus: 500, durationMs: Date.now() - start });
     return res.status(500).json({ error: 'Erro ao atualizar caso' });

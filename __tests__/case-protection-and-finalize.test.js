@@ -180,7 +180,7 @@ describe('CaseFinalizeModal — Proteção de Encerramento e Revisão de Tarefas
     expect(body.notes).toMatch(/"fee_paid":true/);
   });
 
-  it('[Issue 2] markAsReceived=true força fee_paid=true mesmo quando era false', async () => {
+  it('[Etapa 3] encerramento não marca honorários como recebidos automaticamente', async () => {
     mockTasksSelect.mockResolvedValueOnce({ data: [], error: null });
     mockApiJson.mockResolvedValueOnce({ id: 'case-1', status: 'encerrado' });
 
@@ -201,7 +201,7 @@ describe('CaseFinalizeModal — Proteção de Encerramento e Revisão de Tarefas
     });
 
     const body = JSON.parse(mockApiJson.mock.calls[0][1].body);
-    expect(body.notes).toMatch(/"fee_paid":true/);
+    expect(body.notes).toMatch(/"fee_paid":false/);
   });
 
   // ─── Issue 3: the server rolls back all writes on failure ───────────────────
