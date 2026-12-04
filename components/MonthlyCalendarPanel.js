@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
+import useRefreshOnFocus from '../lib/useRefreshOnFocus';
 import AgendaPanel from './AgendaPanel';
+import { parseDateOnlyLocal } from '../lib/dateOnly';
 
 const FERIADOS = {
   '01-01': 'Confraternização Universal',
@@ -94,6 +96,8 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
   const [selectedDay, setSelectedDay] = useState(() => new Date());
   const [feedbackMsg, setFeedbackMsg] = useState(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  useRefreshOnFocus(() => setRefreshKey((key) => key + 1));
 
   useEffect(() => {
     if (typeof navigator !== 'undefined') {
@@ -136,20 +140,12 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
         .forEach((r) => safeError('calendar_load_error', r.reason, { component: 'MonthlyCalendarPanel' }));
     });
     return () => { mounted = false; };
-  }, []);
+  }, [refreshKey]);
 
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
 
-  // Função para interpretar datas sem perder o dia por causa do fuso horário UTC-3
-  const parseLocalDate = (dateStr) => {
-    if (!dateStr) return null;
-    if (typeof dateStr === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dateStr)) {
-      const [y, m, d] = dateStr.split('T')[0].split('-').map(Number);
-      return new Date(y, m - 1, d, 12, 0, 0);
-    }
-    return new Date(dateStr);
-  };
+  const parseLocalDate = (dateStr) => parseDateOnlyLocal(dateStr);
 
   const cells = useMemo(() => {
     const first = new Date(year, month, 1);

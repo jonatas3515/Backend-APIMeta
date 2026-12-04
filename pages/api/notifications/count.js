@@ -8,6 +8,7 @@ import notificationCache from '../../../lib/notificationCache';
 import { aggregateNotifications } from '../../../lib/notificationAggregator';
 import { withAuth, getTenantOfficeId } from '../../../lib/auth';
 import { applyCaseVisibilityScope, getCaseVisibilityScope } from '../../../lib/caseVisibility';
+import { addDaysDateOnly, todayDateOnly } from '../../../lib/dateOnly';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
@@ -58,7 +59,7 @@ async function countNotifications(userId, userRole, officeId) {
         const caseScope = await getCaseVisibilityScope(supabase, { id: userId, role: userRole, office_id: officeId }, officeId);
         let q = supabase.from('cases').select('id', { count: 'exact', head: true })
           .not('deadline_date', 'is', null)
-          .lte('deadline_date', next7Days.toISOString().split('T')[0])
+          .lte('deadline_date', addDaysDateOnly(todayDateOnly(), 7))
           .neq('status', 'encerrado');
         if (officeId) q = q.eq('office_id', officeId);
         q = applyCaseVisibilityScope(q, caseScope);

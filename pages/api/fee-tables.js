@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth, requireRole, getTenantOfficeId } from '@/lib/auth';
+import { todayDateOnly } from '@/lib/dateOnly';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
@@ -47,7 +48,7 @@ async function handler(req, res) {
         source_file_name: source_file_name || null,
         table_data: Array.isArray(table_data) ? table_data : [],
         is_active: is_active !== undefined ? is_active : true,
-        effective_from: effective_from || new Date().toISOString().split('T')[0],
+        effective_from: effective_from || todayDateOnly(),
         created_by: req.user.id,
         office_id: officeId
       };

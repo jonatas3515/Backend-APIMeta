@@ -3,6 +3,7 @@ import { apiJson } from '../lib/apiClient';
 import { safeError } from '../lib/safeLogger';
 import { parseCaseFee } from '../lib/caseFeeHelper';
 import CaseFeeReceiptModal from './CaseFeeReceiptModal';
+import useRefreshOnFocus from '../lib/useRefreshOnFocus';
 
 const brl = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
@@ -12,6 +13,8 @@ export default function HonorariosCentralPanel() {
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState(null);
   const [receiptEvent, setReceiptEvent] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  useRefreshOnFocus(() => setRefreshKey((key) => key + 1));
 
   useEffect(() => {
     let mounted = true;
@@ -52,7 +55,7 @@ export default function HonorariosCentralPanel() {
       .catch((err) => safeError('honorarios_load_error', err, { component: 'HonorariosCentralPanel' }))
       .finally(() => mounted && setLoading(false));
     return () => { mounted = false; };
-  }, []);
+  }, [refreshKey]);
 
   const grupos = useMemo(() => {
     const today = startOfToday();

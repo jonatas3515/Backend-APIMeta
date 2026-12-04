@@ -5,6 +5,9 @@ import { useAuth } from '../lib/useAuth';
 import { useToast } from '../lib/useToast';
 import { getErrorMessage } from '../lib/errorMessage';
 import { apiJson } from '../lib/apiClient';
+import useRefreshOnFocus from '../lib/useRefreshOnFocus';
+import { withDeadlineConcurrency } from '../lib/caseDeadlineUpdate';
+import { compareDateOnly, daysUntilDateOnly, formatDateOnlyBR } from '../lib/dateOnly';
 import useAreaFilter from '../hooks/useAreaFilter';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { LEGAL_AREAS } from '../lib/legalAreas';
@@ -90,6 +93,8 @@ export default function CasesPanel({ notice }) {
     setFilters((prev) => ({ ...prev, legal_area: selectedArea }));
   }, [selectedArea]);
   const [checklistMap, setChecklistMap] = useState({});
+  const [refreshKey, setRefreshKey] = useState(0);
+  useRefreshOnFocus(() => setRefreshKey((key) => key + 1));
   const [showForm, setShowForm] = useState(false);
   const [editingCase, setEditingCase] = useState(null);
   const [selectedCase, setSelectedCase] = useState(null);
@@ -177,7 +182,7 @@ export default function CasesPanel({ notice }) {
     fetchCases();
     fetchChecklists();
     fetchConversations();
-  }, [filters]);
+  }, [filters, refreshKey]);
 
   // Atalho N: abre formulário de novo caso via query string
   useEffect(() => {
@@ -265,24 +270,12 @@ export default function CasesPanel({ notice }) {
       }
 
       // Ordenar: Ativos primeiro (prazos mais próximos primeiro, depois sem prazo), Encerrados ao final da fila
-      const parseSafeDate = (d) => {
-        if (!d) return null;
-        if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d)) {
-          const [y, m, day] = d.split('T')[0].split('-').map(Number);
-          return new Date(y, m - 1, day, 12, 0, 0);
-        }
-        return new Date(d);
-      };
-
       const activeCases = filteredList.filter(c => c.status !== 'encerrado' && c.status !== 'arquivado');
       const closedCases = filteredList.filter(c => c.status === 'encerrado' || c.status === 'arquivado');
 
       activeCases.sort((a, b) => {
-        const da = parseSafeDate(a.deadline_date);
-        const db = parseSafeDate(b.deadline_date);
-        if (da && db) return da - db;
-        if (da && !db) return -1;
-        if (!da && db) return 1;
+        const dateOrder = compareDateOnly(a.deadline_date, b.deadline_date);
+        if (dateOrder !== 0) return dateOrder;
         return new Date(b.created_at || 0) - new Date(a.created_at || 0);
       });
 
@@ -435,9 +428,10 @@ export default function CasesPanel({ notice }) {
           return;
         }
 
+        const requestPayload = withDeadlineConcurrency(payload, editingCase);
         const data = await apiJson(`/api/cases?id=${editingCase.id}`, {
           method: 'PATCH',
-          body: JSON.stringify(payload)
+          body: JSON.stringify(requestPayload)
         });
         if (!data?.id) throw new Error('O caso não pôde ser atualizado.');
         setSelectedCase((prev) => (prev && prev.id === editingCase.id ? data : prev));
@@ -654,30 +648,9 @@ export default function CasesPanel({ notice }) {
     return colors[priority] || 'text-gray-300';
   };
 
-  const parseLocalDate = (date) => {
-    if (!date) return null;
-    if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(date)) {
-      const [y, m, d] = date.split('T')[0].split('-').map(Number);
-      return new Date(y, m - 1, d, 12, 0, 0);
-    }
-    return new Date(date);
-  };
+  const formatDate = (date) => formatDateOnlyBR(date);
 
-  const formatDate = (date) => {
-    if (!date) return '-';
-    const parsed = parseLocalDate(date);
-    return parsed ? parsed.toLocaleDateString('pt-BR') : '-';
-  };
-
-  const daysUntilDeadline = (date) => {
-    if (!date) return null;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const deadline = parseLocalDate(date);
-    if (!deadline) return null;
-    deadline.setHours(0, 0, 0, 0);
-    return Math.round((deadline - today) / (1000 * 60 * 60 * 24));
-  };
+  const daysUntilDeadline = (date) => daysUntilDateOnly(date);
 
   const handleLinkConversation = async (conversation) => {
     if (!canEdit || !selectedCase || !conversation || linking) return;

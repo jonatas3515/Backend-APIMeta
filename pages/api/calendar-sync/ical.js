@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { getIcalEvents, generateIcal } from '@/lib/calendar';
+import { addDaysDateOnly, todayDateOnly } from '@/lib/dateOnly';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -32,9 +33,8 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'Token inválido ou revogado' });
   }
 
-  const today = new Date();
-  const startDate = today.toISOString().split('T')[0];
-  const endDate = new Date(today.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const startDate = todayDateOnly();
+  const endDate = addDaysDateOnly(startDate, 90);
 
   try {
     const events = await getIcalEvents(startDate, endDate, user.office_id, user);

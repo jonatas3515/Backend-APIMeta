@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
+import { compareDateOnly, formatDateOnlyBR, todayDateOnly } from '../lib/dateOnly';
 import { useAuth } from '../lib/useAuth';
 
 const PRIORITIES = {
@@ -213,7 +214,7 @@ export default function TasksQuickPanel() {
         <ul className="space-y-2">
           {tasks.map((task) => {
             const p = PRIORITIES[task.priority] || PRIORITIES.media;
-            const overdue = task.due_date && !task.done && new Date(task.due_date) < new Date(new Date().toDateString());
+            const overdue = task.due_date && !task.done && compareDateOnly(task.due_date, todayDateOnly()) < 0;
             return (
               <li
                 key={task.id}
@@ -238,7 +239,7 @@ export default function TasksQuickPanel() {
                 <span className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${p.badge}`}>{p.label}</span>
                 {task.due_date && (
                   <span className={`text-[10px] ${overdue ? 'text-red-400 font-bold' : 'text-gray-400'}`}>
-                    {new Date(task.due_date + 'T00:00:00').toLocaleDateString('pt-BR')}
+                    {formatDateOnlyBR(task.due_date)}
                   </span>
                 )}
               </li>

@@ -3,12 +3,8 @@ import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
 import { useAuth } from '../lib/useAuth';
-
-const startOfToday = () => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
+import useRefreshOnFocus from '../lib/useRefreshOnFocus';
+import { compareDateOnly, daysUntilDateOnly, formatDateOnlyBR, todayDateOnly } from '../lib/dateOnly';
 
 export default function PrioridadesPanel() {
   const { profile } = useAuth();
@@ -17,6 +13,8 @@ export default function PrioridadesPanel() {
   const [updatingId, setUpdatingId] = useState(null);
   const [feedbackMsg, setFeedbackMsg] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  useRefreshOnFocus(() => setRefreshKey((key) => key + 1));
 
   useEffect(() => {
     let mounted = true;
@@ -68,7 +66,7 @@ export default function PrioridadesPanel() {
       setLoading(false);
     });
     return () => { mounted = false; };
-  }, []);
+  }, [refreshKey]);
 
   const handleMarcarComoCumprido = async (item) => {
     if (updatingId) return;
@@ -113,18 +111,15 @@ export default function PrioridadesPanel() {
   };
 
   const groups = useMemo(() => {
-    const today = startOfToday();
-    const tomorrow = new Date(today.getTime() + 86400000);
-    const week = new Date(today.getTime() + 7 * 86400000);
     const g = { overdue: [], today: [], week: [] };
     items.forEach((i) => {
       if (!i.data) return;
-      const dt = new Date(i.data);
-      if (dt < today) g.overdue.push(i);
-      else if (dt < tomorrow) g.today.push(i);
-      else if (dt <= week) g.week.push(i);
+      const diff = daysUntilDateOnly(i.data);
+      if (diff < 0) g.overdue.push(i);
+      else if (diff === 0) g.today.push(i);
+      else if (diff <= 7) g.week.push(i);
     });
-    Object.values(g).forEach((arr) => arr.sort((a, b) => new Date(a.data) - new Date(b.data)));
+    Object.values(g).forEach((arr) => arr.sort((a, b) => compareDateOnly(a.data, b.data)));
     return g;
   }, [items]);
 
@@ -163,7 +158,7 @@ export default function PrioridadesPanel() {
         <svg className="w-3.5 h-3.5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
         </svg>
-        {new Date(i.data).toLocaleDateString('pt-BR')}
+        {formatDateOnlyBR(i.data)}
       </div>
       <div className="flex items-center gap-2 text-xs text-gray-400 mb-1">
         <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

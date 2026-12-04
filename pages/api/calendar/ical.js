@@ -1,6 +1,7 @@
 import { supabaseAdmin as supabase } from '../../../lib/auth';
 import { getIcalEvents, generateIcal } from '../../../lib/calendar';
 import crypto from 'crypto';
+import { addDaysDateOnly, todayDateOnly } from '../../../lib/dateOnly';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -33,9 +34,8 @@ export default async function handler(req, res) {
     // Registra acesso no log de auditoria
     await logICalAccess(user.id, token, req);
 
-    const today = new Date();
-    const startDate = today.toISOString().split('T')[0];
-    const endDate = new Date(today.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const startDate = todayDateOnly();
+    const endDate = addDaysDateOnly(startDate, 90);
     const events = await getIcalEvents(startDate, endDate, user.office_id, user);
     const ical = generateIcal(events);
 

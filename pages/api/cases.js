@@ -613,9 +613,12 @@ async function handlePatch(req, res) {
     if (error) throw error;
 
     if (!data) {
-      logger('warn', 'CASE_UPDATE_PRECONDITION_FAILED', { userId, caseId: id, httpStatus: 409 });
+      const deadlineGuarded = Object.prototype.hasOwnProperty.call(updates, 'expected_deadline_date') && updates.expected_deadline_date !== undefined;
+      logger('warn', 'CASE_UPDATE_PRECONDITION_FAILED', { userId, caseId: id, httpStatus: 409, deadlineGuarded });
       return res.status(409).json({
-        error: 'O registro não foi alterado porque já foi modificado por outro usuário ou não pertence ao seu escritório.'
+        error: deadlineGuarded
+          ? 'Este prazo foi alterado por outro usuário enquanto você editava. Suas alterações não foram salvas; atualize os dados antes de tentar novamente.'
+          : 'O registro não foi alterado porque já foi modificado por outro usuário ou não pertence ao seu escritório.'
       });
     }
 

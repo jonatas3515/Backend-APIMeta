@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { apiJson } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
+import useRefreshOnFocus from '../lib/useRefreshOnFocus';
 import { safeError } from '../lib/safeLogger';
+import { addDaysDateOnly, compareDateOnly, formatDateOnlyBR, todayDateOnly } from '../lib/dateOnly';
 import ProcessAnalyticsPanel from './ProcessAnalyticsPanel';
 import MetricsDashboard from './MetricsDashboard';
 import TasksQuickPanel from './TasksQuickPanel';
@@ -18,7 +20,7 @@ function brl(value) {
 }
 
 function shortDate(value) {
-  return value ? new Date(value).toLocaleDateString('pt-BR') : '-';
+  return value ? formatDateOnlyBR(value) : '-';
 }
 
 export default function ExecutiveDashboard({ onNavigateTab }) {
@@ -33,6 +35,8 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState('executive');
+  const [refreshKey, setRefreshKey] = useState(0);
+  useRefreshOnFocus(() => setRefreshKey((key) => key + 1));
 
   useEffect(() => {
     let mounted = true;
@@ -66,7 +70,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
         window.removeEventListener('nc:office-updated', handleOfficeUpdate);
       }
     };
-  }, []);
+  }, [refreshKey]);
 
   const newThisMonth = useMemo(
     () => cases.filter((c) => { const now = new Date(); return c.created_at && new Date(c.created_at) >= new Date(now.getFullYear(), now.getMonth(), 1); }).length,
@@ -75,8 +79,8 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
 
   const urgentDeadlines = useMemo(
     () => cases
-      .filter((c) => c.deadline_date && new Date(c.deadline_date) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) && c.status !== 'encerrado')
-      .sort((a, b) => new Date(a.deadline_date) - new Date(b.deadline_date)),
+      .filter((c) => c.deadline_date && compareDateOnly(c.deadline_date, addDaysDateOnly(todayDateOnly(), 7)) <= 0 && c.status !== 'encerrado')
+      .sort((a, b) => compareDateOnly(a.deadline_date, b.deadline_date)),
     [cases]
   );
 
@@ -88,18 +92,12 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
 
   const greeting = profile?.name ? `Olá, ${String(profile.name).split(' ')[0]}!` : 'Bem-vindo!';
 
-  const today = useMemo(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d;
-  }, []);
+  const today = useMemo(() => todayDateOnly(), []);
 
   const todayCases = useMemo(() => {
-    const tomorrow = new Date(today.getTime() + 86400000);
     return cases.filter((c) => {
       if (!c.deadline_date || c.status === 'encerrado') return false;
-      const dt = new Date(c.deadline_date);
-      return dt >= today && dt < tomorrow;
+      return compareDateOnly(c.deadline_date, today) === 0;
     });
   }, [cases, today]);
 
@@ -327,7 +325,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
               <tbody className="divide-y divide-gray-800/80">
                 {upcoming.map((c) => (
                   <tr key={c.id} className="hover:bg-gray-800/40 transition">
-                    <td className={`py-3 font-semibold ${new Date(c.deadline_date) < new Date() ? 'text-red-400' : 'text-yellow-400'}`}>
+                    <td className={`py-3 font-semibold ${compareDateOnly(c.deadline_date, todayDateOnly()) < 0 ? 'text-red-400' : 'text-yellow-400'}`}>
                       {shortDate(c.deadline_date)}
                     </td>
                     <td className="py-3 text-white font-medium">{c.title}</td>

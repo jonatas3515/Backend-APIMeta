@@ -2,6 +2,7 @@ import { withAuth } from '@/lib/auth';
 import { createClient } from '@supabase/supabase-js';
 import { getValidAccessToken, createGoogleEvent, updateGoogleEvent } from '@/lib/googleCalendar';
 import { buildEventTitle, buildEventDescription } from './sync-event';
+import { addDaysDateOnly, todayDateOnly, utcEndForBrazilDateOnly } from '@/lib/dateOnly';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -168,9 +169,8 @@ export async function syncUserCalendarBatch({ userId, daysAhead = 30 } = {}) {
     return { skipped: true, reason: error.message, syncedCount: 0, failedCount: 0, total: 0, errors: [] };
   }
 
-  const today = new Date().toISOString().split('T')[0];
-  const endDate = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000);
-  const endDateStr = endDate.toISOString().split('T')[0];
+  const today = todayDateOnly();
+  const endDateStr = addDaysDateOnly(today, daysAhead);
   const nowIso = new Date().toISOString();
 
     const [
@@ -198,7 +198,7 @@ export async function syncUserCalendarBatch({ userId, daysAhead = 30 } = {}) {
         .select('id, title, message, scheduled_for, status, priority')
         .eq('status', 'pending')
         .gte('scheduled_for', nowIso)
-        .lte('scheduled_for', endDate.toISOString())
+        .lte('scheduled_for', utcEndForBrazilDateOnly(endDateStr))
         .limit(BATCH_LIMIT),
       supabaseAdmin
         .from('calendar_synced_events')

@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth, getTenantOfficeId } from '@/lib/auth';
 import { applyCaseVisibilityScope, getCaseVisibilityScope, getVisibleCaseIds } from '@/lib/caseVisibility';
+import { addDaysDateOnly, compareDateOnly, todayDateOnly, utcEndForBrazilDateOnly, utcStartForBrazilDateOnly } from '@/lib/dateOnly';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
@@ -30,13 +31,13 @@ async function handler(req, res) {
       return res.status(401).json({ error: 'Usuário não autenticado' });
     }
 
-    const today = new Date().toISOString().split('T')[0];
-    const todayDate = new Date();
-    const threeDaysLater = new Date(todayDate.getTime() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-    const yesterdayStart = new Date(todayDate.getTime() - 1 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] + 'T00:00:00.000Z';
-    const yesterdayEnd = yesterdayStart.split('T')[0] + 'T23:59:59.999Z';
-    const todayStart = today + 'T00:00:00.000Z';
-    const todayEnd = today + 'T23:59:59.999Z';
+    const today = todayDateOnly();
+    const yesterday = addDaysDateOnly(today, -1);
+    const threeDaysLater = addDaysDateOnly(today, 3);
+    const yesterdayStart = utcStartForBrazilDateOnly(yesterday);
+    const yesterdayEnd = utcEndForBrazilDateOnly(yesterday);
+    const todayStart = utcStartForBrazilDateOnly(today);
+    const todayEnd = utcEndForBrazilDateOnly(today);
     const legalArea = req.query.legal_area || null;
 
     // 1. Próximos prazos (hoje + 3 dias) - de cases e case_events
@@ -89,7 +90,7 @@ async function handler(req, res) {
           case_id: e.case_id,
           conversation_id: e.cases?.conversation_id
         }))
-      ].sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
+      ].sort((a, b) => compareDateOnly(a.due_date, b.due_date));
     } catch (e) {
       console.error('[DASHBOARD] Erro ao buscar prazos:', e);
     }
@@ -155,7 +156,7 @@ async function handler(req, res) {
     // 3. Casos em etapa crítica (proposta há mais de 5 dias)
     let criticalCases = [];
     try {
-      const fiveDaysAgo = new Date(todayDate.getTime() - 5 * 24 * 60 * 60 * 1000).toISOString();
+      const fiveDaysAgo = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
       let propostaCasesQuery = supabase
         .from('cases')
         .select('id, title, legal_area, status, created_at, updated_at, conversation_id, conversations(client_name)')

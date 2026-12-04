@@ -3,6 +3,7 @@ import { askGemini } from '@/lib/ai';
 import { withAuth, getTenantOfficeId } from '@/lib/auth';
 import { safeLog, safeError } from '@/lib/safeLogger';
 import { getVisibleCaseIds } from '@/lib/caseVisibility';
+import { addDaysDateOnly, todayDateOnly } from '@/lib/dateOnly';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -130,30 +131,20 @@ async function handleGet(req, res) {
     let startDate, endDate;
 
     if (range === 'today') {
-      const today = new Date();
-      startDate = today.toISOString().split('T')[0];
-      endDate = today.toISOString().split('T')[0];
+      startDate = todayDateOnly();
+      endDate = startDate;
     } else if (range === 'week') {
-      const today = new Date();
-      startDate = today.toISOString().split('T')[0];
-      const nextWeek = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
-      endDate = nextWeek.toISOString().split('T')[0];
+      startDate = todayDateOnly();
+      endDate = addDaysDateOnly(startDate, 7);
     } else if (range === 'month') {
-      const today = new Date();
-      startDate = today.toISOString().split('T')[0];
-      const nextMonth = new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000);
-      endDate = nextMonth.toISOString().split('T')[0];
+      startDate = todayDateOnly();
+      endDate = addDaysDateOnly(startDate, 30);
     } else if (range === 'quarter' || range === '90days') {
-      const today = new Date();
-      startDate = today.toISOString().split('T')[0];
-      const nextQuarter = new Date(today.getTime() + 90 * 24 * 60 * 60 * 1000);
-      endDate = nextQuarter.toISOString().split('T')[0];
+      startDate = todayDateOnly();
+      endDate = addDaysDateOnly(startDate, 90);
     } else if (range === 'past' || range === 'passed' || range === 'overdue') {
-      const today = new Date();
-      const pastLimit = new Date(today.getTime() - 180 * 24 * 60 * 60 * 1000);
-      startDate = pastLimit.toISOString().split('T')[0];
-      const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-      endDate = yesterday.toISOString().split('T')[0];
+      startDate = addDaysDateOnly(todayDateOnly(), -180);
+      endDate = addDaysDateOnly(todayDateOnly(), -1);
     } else if (start_date && end_date) {
       startDate = start_date;
       endDate = end_date;
@@ -262,30 +253,20 @@ async function handlePost(req, res) {
       let startDate, endDate;
 
       if (range === 'today') {
-        const today = new Date();
-        startDate = today.toISOString().split('T')[0];
-        endDate = today.toISOString().split('T')[0];
+        startDate = todayDateOnly();
+        endDate = startDate;
       } else if (range === 'week') {
-        const today = new Date();
-        startDate = today.toISOString().split('T')[0];
-        const nextWeek = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
-        endDate = nextWeek.toISOString().split('T')[0];
+        startDate = todayDateOnly();
+        endDate = addDaysDateOnly(startDate, 7);
       } else if (range === 'month') {
-        const today = new Date();
-        startDate = today.toISOString().split('T')[0];
-        const nextMonth = new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000);
-        endDate = nextMonth.toISOString().split('T')[0];
+        startDate = todayDateOnly();
+        endDate = addDaysDateOnly(startDate, 30);
       } else if (range === 'quarter' || range === '90days') {
-        const today = new Date();
-        startDate = today.toISOString().split('T')[0];
-        const nextQuarter = new Date(today.getTime() + 90 * 24 * 60 * 60 * 1000);
-        endDate = nextQuarter.toISOString().split('T')[0];
+        startDate = todayDateOnly();
+        endDate = addDaysDateOnly(startDate, 90);
       } else if (range === 'past' || range === 'passed' || range === 'overdue') {
-        const today = new Date();
-        const pastLimit = new Date(today.getTime() - 180 * 24 * 60 * 60 * 1000);
-        startDate = pastLimit.toISOString().split('T')[0];
-        const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-        endDate = yesterday.toISOString().split('T')[0];
+        startDate = addDaysDateOnly(todayDateOnly(), -180);
+        endDate = addDaysDateOnly(todayDateOnly(), -1);
       } else if (start_date && end_date) {
         startDate = start_date;
         endDate = end_date;

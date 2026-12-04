@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { parseCaseFee } from '../lib/caseFeeHelper';
+import { formatDateOnlyBR } from '../lib/dateOnly';
 
 const brl = (value) => (Number(value) || 0).toLocaleString('pt-BR', {
   style: 'currency',
@@ -83,7 +84,7 @@ export default function CaseFeeReceiptModal({ caseItem, onClose, onReceipt }) {
             </div>
             <div className="flex items-center justify-between gap-3 text-xs">
               <span className="text-gray-500">Vencimento financeiro</span>
-              <span className="text-gray-200">{fee.fee_due_date ? new Date(`${fee.fee_due_date}T00:00:00`).toLocaleDateString('pt-BR') : 'Não informado'}</span>
+              <span className="text-gray-200">{fee.fee_due_date ? formatDateOnlyBR(fee.fee_due_date) : 'Não informado'}</span>
             </div>
             <div className="flex items-center justify-between gap-3 text-xs">
               <span className="text-gray-500">Status processual</span>

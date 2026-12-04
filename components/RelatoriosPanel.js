@@ -4,6 +4,8 @@ import { safeError } from '../lib/safeLogger';
 import ProcessAnalyticsPanel from './ProcessAnalyticsPanel';
 import CaseFeeReceiptModal from './CaseFeeReceiptModal';
 import { parseCaseFee } from '../lib/caseFeeHelper';
+import { addDaysDateOnly, compareDateOnly, formatDateOnlyBR, todayDateOnly } from '../lib/dateOnly';
+import useRefreshOnFocus from '../lib/useRefreshOnFocus';
 
 const brl = (v) => {
   const num = Number(v) || 0;
@@ -25,6 +27,8 @@ export default function RelatoriosPanel() {
   const [financeiroStatusFilter, setFinanceiroStatusFilter] = useState('todos'); // 'todos' | 'ativos' | 'vencidos' | 'prox7' | 'encerrados'
   const [receiptCase, setReceiptCase] = useState(null);
   const [actionMsg, setActionMsg] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  useRefreshOnFocus(() => setRefreshKey((key) => key + 1));
 
   useEffect(() => {
     let mounted = true;
@@ -51,7 +55,7 @@ export default function RelatoriosPanel() {
     }
     loadData();
     return () => { mounted = false; };
-  }, []);
+  }, [refreshKey]);
 
   const abas = [
     { id: 'dashboard', nome: 'Dashboard', icon: '📊', desc: 'Visão geral em gráficos' },
@@ -96,7 +100,7 @@ export default function RelatoriosPanel() {
 
   const totalDeadlines = useMemo(() => cases.filter((c) => c.deadline_date).length, [cases]);
   const overdueDeadlines = useMemo(() => cases.filter(
-    (c) => c.deadline_date && new Date(c.deadline_date) < new Date() && c.status !== 'encerrado'
+    (c) => c.deadline_date && compareDateOnly(c.deadline_date, todayDateOnly()) < 0 && c.status !== 'encerrado'
   ).length, [cases]);
   const deadlineEfficiency = useMemo(() => {
     if (totalDeadlines === 0) return 0;
@@ -141,10 +145,8 @@ export default function RelatoriosPanel() {
 
   // Contadores de prazos e vencimentos trazidos da Central de Honorários
   const urgencias = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today.getTime() + 86400000);
-    const next7 = new Date(today.getTime() + 7 * 86400000);
+    const today = todayDateOnly();
+    const next7 = addDaysDateOnly(today, 7);
 
     let vencidos = 0;
     let vencidosTotal = 0;
@@ -162,15 +164,15 @@ export default function RelatoriosPanel() {
         : (fee.awarded_value != null ? fee.awarded_value * (fee.fee_percentage / 100) : valorCausa * (fee.fee_percentage / 100));
 
       if (honorario <= 0 || !fee.fee_due_date) return;
-      const dt = new Date(`${fee.fee_due_date}T00:00:00`);
+      const diffToday = compareDateOnly(fee.fee_due_date, today);
 
-      if (dt < today) {
+      if (diffToday < 0) {
         vencidos++;
         vencidosTotal += honorario;
-      } else if (dt < tomorrow) {
+      } else if (diffToday === 0) {
         hoje++;
         hojeTotal += honorario;
-      } else if (dt <= next7) {
+      } else if (compareDateOnly(fee.fee_due_date, next7) <= 0) {
         prox7++;
         prox7Total += honorario;
       }
@@ -311,7 +313,7 @@ export default function RelatoriosPanel() {
                       <td className="py-2.5 px-3 text-gray-400">{c.legal_area || '-'}</td>
                       <td className="py-2.5 px-3 text-gray-500">{c.procedural_step || '-'}</td>
                       <td className="py-2.5 px-3 text-green-400 font-black font-bold">{c.case_value ? brl(Number(c.case_value)) : '-'}</td>
-                      <td className="py-2.5 px-3 text-gray-500">{c.deadline_date ? new Date(c.deadline_date).toLocaleDateString('pt-BR') : '-'}</td>
+                      <td className="py-2.5 px-3 text-gray-500">{c.deadline_date ? formatDateOnlyBR(c.deadline_date) : '-'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -438,9 +440,8 @@ export default function RelatoriosPanel() {
 
               {/* Lista Ordenada de Processos */}
               {(() => {
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-                const next7 = new Date(today.getTime() + 7 * 86400000);
+                const today = todayDateOnly();
+                const next7 = addDaysDateOnly(today, 7);
 
                 const financeiroCases = cases
                   .filter((c) => Number(c.case_value) > 0 || parseCaseFee(c).fee_final_value > 0 || parseCaseFee(c).awarded_value > 0)
@@ -451,13 +452,12 @@ export default function RelatoriosPanel() {
                     if (financeiroStatusFilter === 'vencidos') {
                       const fee = parseCaseFee(c);
                       if (fee.fee_paid || !fee.fee_due_date) return false;
-                      if (new Date(`${fee.fee_due_date}T00:00:00`) >= today) return false;
+                      if (compareDateOnly(fee.fee_due_date, today) >= 0) return false;
                     }
                     if (financeiroStatusFilter === 'prox7') {
                       const fee = parseCaseFee(c);
                       if (fee.fee_paid || !fee.fee_due_date) return false;
-                      const dt = new Date(`${fee.fee_due_date}T00:00:00`);
-                      if (dt < today || dt > next7) return false;
+                      if (compareDateOnly(fee.fee_due_date, today) < 0 || compareDateOnly(fee.fee_due_date, next7) > 0) return false;
                     }
 
                     if (financeiroSearch.trim()) {
@@ -496,7 +496,7 @@ export default function RelatoriosPanel() {
                       const fee = parseCaseFee(c);
                       const honorario = fee.fee_final_value != null ? fee.fee_final_value : (valorCausa * (fee.fee_percentage / 100));
                       const isClosed = c.status === 'encerrado' || c.status === 'arquivado';
-                      const isOverdue = fee.fee_due_date && !fee.fee_paid && !isClosed && new Date(`${fee.fee_due_date}T00:00:00`) < today;
+                      const isOverdue = fee.fee_due_date && !fee.fee_paid && !isClosed && compareDateOnly(fee.fee_due_date, today) < 0;
 
                       return (
                         <div
@@ -526,7 +526,7 @@ export default function RelatoriosPanel() {
                                   }`}
                                 >
                                   {isOverdue ? '❗ Vencido em: ' : '📅 Vencimento: '}
-                                  {new Date(`${fee.fee_due_date}T00:00:00`).toLocaleDateString('pt-BR')}
+                                  {formatDateOnlyBR(fee.fee_due_date)}
                                 </span>
                               )}
                             </div>
@@ -608,7 +608,7 @@ export default function RelatoriosPanel() {
               </div>
               <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl p-4 shadow-sm">
                 <div className="text-3xl font-bold text-purple-700">
-                  {cases.filter((c) => c.deadline_date && new Date(c.deadline_date) <= new Date(Date.now() + 7 * 86400000)).length}
+                  {cases.filter((c) => c.deadline_date && compareDateOnly(c.deadline_date, addDaysDateOnly(todayDateOnly(), 7)) <= 0).length}
                 </div>
                 <div className="text-xs text-gray-500 mt-1">Prazos Próximos 7d</div>
               </div>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { serializeFeeIntoNotes } from '../lib/caseFeeHelper';
+import { addDaysDateOnly, todayDateOnly } from '../lib/dateOnly';
 import { useAuth } from '../lib/useAuth';
 import { canAccessFeature, isTrialActive, calculateTrialDaysRemaining } from '../lib/plans';
 import { TrialBanner } from './FeatureGate';
@@ -440,9 +441,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           deadlineDate = analysis.prazo.sugestao_data_limite || null;
         } else if (analysis.fase_sugerida === 'execucao') {
           deadlineType = 'Cumprimento de Sentença';
-          const defaultDate = new Date();
-          defaultDate.setDate(defaultDate.getDate() + 15);
-          deadlineDate = defaultDate.toISOString().split('T')[0];
+          deadlineDate = addDaysDateOnly(todayDateOnly(), 15);
         } else if (analysis.fase_sugerida === 'instrucao') {
           deadlineType = 'Audiência de Instrução e Julgamento';
         }

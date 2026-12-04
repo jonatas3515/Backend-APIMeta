@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
 import FeeTablesManager from './FeeTablesManager';
+import { todayDateOnly } from '../lib/dateOnly';
 
 const BILLING_MODELS = ['fixo', 'percentual', 'entrada_parcelas', 'por_etapa', 'sob_consulta'];
 const RULE_TYPES = ['complexidade', 'urgencia', 'etapa', 'volume_documental', 'deslocamento', 'desconto'];
@@ -74,7 +75,7 @@ export default function FeeServiceAdmin({ viewMode = null }) {
         max_amount: parseFloat(form.max_amount),
         success_fee_percent: parseFloat(form.success_fee_percent || 0),
         default_installments: parseInt(form.default_installments || 1),
-        effective_from: form.effective_from || new Date().toISOString().split('T')[0]
+        effective_from: form.effective_from || todayDateOnly()
       };
 
       const jsonOptions = (method) => ({

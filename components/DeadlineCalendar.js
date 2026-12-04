@@ -1,25 +1,29 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import useRefreshOnFocus from '../lib/useRefreshOnFocus';
+import { addDaysDateOnly, daysUntilDateOnly, parseDateOnlyLocal, todayDateOnly } from '../lib/dateOnly';
 
 export default function DeadlineCalendar() {
   const [deadlines, setDeadlines] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterDays, setFilterDays] = useState(30);
+  const [refreshKey, setRefreshKey] = useState(0);
+  useRefreshOnFocus(() => setRefreshKey((key) => key + 1));
 
   useEffect(() => {
     fetchDeadlines();
-  }, [filterDays]);
+  }, [filterDays, refreshKey]);
 
   const fetchDeadlines = async () => {
     try {
-      const today = new Date();
-      const futureDate = new Date(today.getTime() + filterDays * 24 * 60 * 60 * 1000);
+      const today = todayDateOnly();
+      const futureDate = addDaysDateOnly(today, filterDays);
 
       const { data, error } = await supabase
         .from('cases')
         .select('id, title, deadline_date, deadline_type, priority, status, conversation_id')
-        .gte('deadline_date', today.toISOString().split('T')[0])
-        .lte('deadline_date', futureDate.toISOString().split('T')[0])
+        .gte('deadline_date', today)
+        .lte('deadline_date', futureDate)
         .order('deadline_date', { ascending: true });
 
       if (error) throw error;
@@ -43,15 +47,12 @@ export default function DeadlineCalendar() {
   };
 
   const formatDate = (dateStr) => {
-    const date = new Date(dateStr + 'T00:00:00');
+    const date = parseDateOnlyLocal(dateStr);
     return date.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
   };
 
   const daysUntil = (dateStr) => {
-    const today = new Date();
-    const deadline = new Date(dateStr + 'T00:00:00');
-    const diff = Math.ceil((deadline - today) / (1000 * 60 * 60 * 24));
-    return diff;
+    return daysUntilDateOnly(dateStr);
   };
 
   const getPriorityColor = (priority) => {

@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
 import { apiJson } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
+import useRefreshOnFocus from '../lib/useRefreshOnFocus';
+import { daysUntilDateOnly, formatDateOnlyBR } from '../lib/dateOnly';
 
 const PRIORITY_BADGE = {
   alta: 'bg-red-950/40 text-red-300 border-red-800/50',
@@ -44,6 +46,8 @@ export default function TarefasPanel() {
   const [modal, setModal] = useState(null); // { mode: 'new' | 'edit', form, id }
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  useRefreshOnFocus(() => setRefreshKey((key) => key + 1));
 
   const load = async () => {
     try {
@@ -67,7 +71,7 @@ export default function TarefasPanel() {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [refreshKey]);
 
   const setStatus = async (task, status, cancellationReason = null) => {
     if (status === 'cancelada' && (!cancellationReason || !cancellationReason.trim())) {
@@ -165,10 +169,8 @@ export default function TarefasPanel() {
   // Classificação temporal
   const classificar = (task) => {
     if (!task.due_date) return 'outras';
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-    const limite = new Date(task.due_date + 'T00:00:00');
-    const diff = Math.ceil((limite.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
+    const diff = daysUntilDateOnly(task.due_date);
+    if (diff == null) return 'outras';
     if (diff < 0) return 'atrasada';
     if (diff === 0) return 'hoje';
     if (diff <= 7) return 'proximos';
@@ -224,7 +226,7 @@ export default function TarefasPanel() {
               )}
               {t.due_date && (
                 <span className={`flex items-center gap-1 ${isAtrasada ? 'text-red-400 font-bold' : 'text-gray-300'}`}>
-                  ⏰ Limite: {new Date(t.due_date + 'T00:00:00').toLocaleDateString('pt-BR')}
+                  ⏰ Limite: {formatDateOnlyBR(t.due_date)}
                 </span>
               )}
             </div>
