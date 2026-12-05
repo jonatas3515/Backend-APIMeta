@@ -231,7 +231,10 @@ describe('Agradecimentos vs fluxo institucional de identidade', () => {
     const data = typeof res._getData() === 'string' ? JSON.parse(res._getData()) : res._getData();
     expect(data).toMatchObject({ success: true, neves_costa: true });
 
-    const imageMsg = lastPayloadOfType(fetchSpy.mock.calls, '/messages');
-    expect(imageMsg.type).toBe('image');
+    const imageMsg = fetchSpy.mock.calls
+      .filter(([url]) => String(url).includes('/messages'))
+      .map(([, init]) => JSON.parse(init.body))
+      .find((body) => body.type === 'image');
+    expect(imageMsg).toBeTruthy();
   });
 });

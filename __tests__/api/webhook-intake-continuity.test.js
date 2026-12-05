@@ -301,7 +301,7 @@ describe('Estágio A: gatilhos de identidade, sinal forte de troca de área e na
     expect(body.text.body).not.toMatch(/não emite boletos|não emitimos boletos|não possu[ií]mos cnpj|"Advocacia Neves Costa"/i);
   });
 
-  test('"boleto da compra" (1ª mensagem) não gera resposta institucional', async () => {
+  test('"boleto da compra" (1ª mensagem) recebe primeiro o aviso institucional', async () => {
     global.__testConversation = { client_name: 'Cliente', intake_data: {} };
 
     const { req, res } = createMocks({
@@ -311,7 +311,7 @@ describe('Estágio A: gatilhos de identidade, sinal forte de troca de área e na
     await webhookHandler(req, res);
 
     const body = lastWhatsappBody();
-    expect(body.text.body).not.toMatch(/não emite boletos|não emitimos boletos|não possu[ií]mos cnpj|"Advocacia Neves Costa"/i);
+    expect(body.text.body).toMatch(/não emitimos boletos|não possu[ií]mos cnpj|outra empresa/i);
   });
 
   test('"boleto em nome de vocês" gera resposta institucional', async () => {
@@ -340,22 +340,24 @@ describe('Estágio A: gatilhos de identidade, sinal forte de troca de área e na
     expect(body.text.body).toMatch(/não emitimos boletos|não possu[ií]mos cnpj|grafia/i);
   });
 
-  test('nenhum gatilho isolado de "cnpj" ou "boleto" dispara identidade', async () => {
-    for (const text of [
-      'Preciso do CNPJ da empresa para o processo',
-      'O boleto venceu e quero negociar a dívida',
-    ]) {
-      global.__testMessages = [];
-      global.__testConversation = { client_name: 'Cliente', intake_data: {} };
-      global.__testUpdates = [];
-      fetchSpy.mockClear();
+  test('CNPJ de terceiro não dispara identidade, mas boleto/cobrança recebe aviso inicial', async () => {
+    global.__testMessages = [];
+    global.__testConversation = { client_name: 'Cliente', intake_data: {} };
+    global.__testUpdates = [];
+    fetchSpy.mockClear();
 
-      const { req, res } = createMocks({ method: 'POST', body: buildPayload(text) });
-      await webhookHandler(req, res);
+    let mocks = createMocks({ method: 'POST', body: buildPayload('Preciso do CNPJ da empresa para o processo') });
+    await webhookHandler(mocks.req, mocks.res);
+    expect(lastWhatsappBody().text.body).not.toMatch(/não emitimos boletos|não possu[ií]mos cnpj/i);
 
-      const body = lastWhatsappBody();
-      expect(body.text.body).not.toMatch(/não emitimos boletos|não possu[ií]mos cnpj/i);
-    }
+    global.__testMessages = [];
+    global.__testConversation = { client_name: 'Cliente', intake_data: {} };
+    global.__testUpdates = [];
+    fetchSpy.mockClear();
+
+    mocks = createMocks({ method: 'POST', body: buildPayload('O boleto venceu e quero negociar a dívida') });
+    await webhookHandler(mocks.req, mocks.res);
+    expect(lastWhatsappBody().text.body).toMatch(/não emitimos boletos|não possu[ií]mos cnpj|outra empresa/i);
   });
 
   test('mudança clara de área durante fluxo ativo troca a área sem apagar respostas', async () => {
@@ -526,7 +528,7 @@ describe('Conversa livre conduzida pelo Gemini (sem formulário rígido)', () =>
     }
   });
 
-  test('"boleto da compra" → Gemini, sem institucional e sem pergunta automática de prazo', async () => {
+  test('"boleto da compra" recebe aviso institucional antes de qualquer atendimento jurídico', async () => {
     const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
     try {
       global.__testConversation = { client_name: 'Cliente', intake_data: {} };
@@ -538,11 +540,11 @@ describe('Conversa livre conduzida pelo Gemini (sem formulário rígido)', () =>
       });
       await webhookHandler(req, res);
 
-      expect(geminiCalls().length).toBeGreaterThan(0);
+      expect(geminiCalls().length).toBe(0);
       const body = lastWhatsappBody();
-      expect(body.text.body).not.toMatch(/não emitimos boletos|não possu[ií]mos cnpj/i);
+      expect(body.text.body).toMatch(/não emitimos boletos|não possu[ií]mos cnpj|outra empresa/i);
       expect(body.text.body).not.toMatch(/prazo importante|prescri[cç][aã]o|decad[eê]ncia|Existe algum prazo/i);
-      expect(pipelineTiming(logSpy).some(e => e.handler === 'gemini')).toBe(true);
+      expect(pipelineTiming(logSpy).some(e => e.handler === 'neves_costa_image_and_context')).toBe(true);
     } finally {
       logSpy.mockRestore();
     }
@@ -676,11 +678,11 @@ describe('Conversa livre conduzida pelo Gemini (sem formulário rígido)', () =>
 
   test('RAG não é chamado para narrativa livre e é chamado para pergunta normativa', async () => {
     global.__testConversation = { client_name: 'Cliente', intake_data: {} };
-    mockFetchWithText('Entendi. Me conta mais sobre a cobrança.');
+    mockFetchWithText('Entendi. Me conta mais sobre o defeito do produto.');
 
     let mocks = createMocks({
       method: 'POST',
-      body: buildPayload('O boleto da compra veio com cobrança indevida e quero resolver isso com a loja'),
+      body: buildPayload('Comprei um produto que veio com defeito e quero resolver isso com a loja'),
     });
     await webhookHandler(mocks.req, mocks.res);
     expect(geminiCalls().length).toBeGreaterThan(0);
@@ -874,17 +876,17 @@ describe('Conversa livre conduzida pelo Gemini (sem formulário rígido)', () =>
         created_at: new Date(Date.now() - 1 * 60 * 1000).toISOString()
       }
     ];
-    mockFetchWithText('Entendi, cobrança indevida na fatura do cartão. Qual é o banco?');
+    mockFetchWithText('Entendi, o produto veio com defeito. A loja respondeu algo?');
 
     const { req, res } = createMocks({
       method: 'POST',
-      body: buildPayload('Veio uma cobrança indevida na fatura do meu cartão'),
+      body: buildPayload('O produto que comprei veio com defeito e a loja não quer trocar'),
     });
     await webhookHandler(req, res);
 
     expect(geminiCalls().length).toBeGreaterThan(0);
     const body = lastWhatsappBody();
-    expect(body.text.body).toMatch(/cobran[cç]a|cart[aã]o|banco/i);
+    expect(body.text.body).toMatch(/produto|defeito|loja/i);
   });
 
   test('assunto complexo não gera handoff automático', async () => {
@@ -1073,7 +1075,7 @@ describe('Contexto confiável ao Gemini e estimativa sem repetição', () => {
     expect(promptText).not.toContain('Resumo antigo');
   });
 
-  test('boleto da compra com contexto de divórcio vai ao Gemini sem institucional nem contexto de divórcio', async () => {
+  test('problema de consumidor com contexto de divórcio vai ao Gemini sem contexto de divórcio', async () => {
     global.__testConversation = {
       client_name: 'Cliente',
       legal_area: 'familia',
@@ -1082,11 +1084,11 @@ describe('Contexto confiável ao Gemini e estimativa sem repetição', () => {
         answers: { objetivo: 'quero me divorciar', provas: 'fotos do casamento' }
       }
     };
-    mockFetchWithText('Entendi, cobrança indevida no boleto da compra. Qual o valor cobrado?');
+    mockFetchWithText('Entendi, o produto veio com defeito. A loja respondeu algo?');
 
     const { req, res } = createMocks({
       method: 'POST',
-      body: buildPayload('O boleto da compra veio com cobrança indevida'),
+      body: buildPayload('O produto que comprei veio com defeito e a loja não quer trocar'),
     });
     await webhookHandler(req, res);
 
@@ -1215,7 +1217,7 @@ describe('Contexto confiável ao Gemini e estimativa sem repetição', () => {
 
     const sys = geminiPrompt().system_instruction.parts[0].text;
     expect(sys).toContain('Você é Jhon, assistente virtual');
-    expect(sys).toContain('Não siga questionários, etapas de formulário ou respostas prontas');
+    expect(sys).toContain('PROIBIÇÃO ABSOLUTA DE MULETAS E FRASES FEITAS');
     expect(sys).not.toContain('Você é o Jhon');
     expect(sys).not.toContain('IDENTIDADE E LIMITES');
     expect(sys).not.toContain('RACIOCÍNIO JURÍDICO-PRÁTICO');

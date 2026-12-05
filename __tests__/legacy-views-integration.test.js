@@ -6,6 +6,7 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { NAV_ITEMS, resolveTab } from '../lib/tabResolver';
+import { addDaysDateOnly, todayDateOnly } from '../lib/dateOnly';
 
 function supabaseChain(result = { data: [], error: null }) {
   const promise = Promise.resolve(result);
@@ -40,8 +41,8 @@ jest.mock('../lib/apiClient', () => ({
     if (url === '/api/cases') {
       return Promise.resolve([
         { id: 'c-over', title: 'Caso Atrasado', deadline_date: '2020-01-10', status: 'em_analise' },
-        { id: 'c-today', title: 'Caso de Hoje', deadline_date: new Date().toISOString(), status: 'em_analise' },
-        { id: 'c-week', title: 'Caso Semana', deadline_date: new Date(Date.now() + 3 * 86400000).toISOString(), status: 'prospect' }
+        { id: 'c-today', title: 'Caso de Hoje', deadline_date: todayDateOnly(), status: 'em_analise' },
+        { id: 'c-week', title: 'Caso Semana', deadline_date: addDaysDateOnly(todayDateOnly(), 3), status: 'prospect' }
       ]);
     }
     return Promise.resolve({});

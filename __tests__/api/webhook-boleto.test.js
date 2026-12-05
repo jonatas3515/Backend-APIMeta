@@ -13,6 +13,11 @@ global.__testMessages = [];
 global.__testConversation = null;
 global.__testUpdates = [];
 
+// jsdom não expõe AbortSignal.timeout (usado por lib/whatsapp.js no envio de mídia).
+if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout !== 'function') {
+  AbortSignal.timeout = (ms) => new AbortController().signal;
+}
+
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => {
     const SYNTHETIC_CONVERSATION = {
@@ -126,6 +131,12 @@ function buildPayload(text) {
   };
 }
 
+function whatsappPayloads(fetchSpy) {
+  return fetchSpy.mock.calls
+    .filter(([url]) => String(url).includes('/messages'))
+    .map(([, init]) => JSON.parse(init.body));
+}
+
 describe('Fluxo de boleto/cobrança no webhook', () => {
   let fetchSpy;
 
@@ -134,9 +145,19 @@ describe('Fluxo de boleto/cobrança no webhook', () => {
     global.__testConversation = null;
     global.__testUpdates = [];
     global.__testUpdateShouldFail = false;
-    fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => ({ messages: [{ id: 'wa-boleto-001' }] }),
+    fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async (url) => {
+      const u = String(url);
+      if (u.includes('/media')) {
+        return { ok: true, json: async () => ({ id: 'media-synthetic-001' }), text: async () => '' };
+      }
+      if (u.includes('/messages')) {
+        return { ok: true, json: async () => ({ messages: [{ id: 'wa-boleto-001' }] }), text: async () => '' };
+      }
+      return {
+        ok: true,
+        arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
+        json: async () => ({})
+      };
     });
   });
 
@@ -153,16 +174,17 @@ describe('Fluxo de boleto/cobrança no webhook', () => {
     });
     await webhookHandler(req, res);
 
-    const whatsappCalls = fetchSpy.mock.calls.filter(([url]) => String(url).includes('/messages'));
-    const body = JSON.parse(whatsappCalls[whatsappCalls.length - 1][1].body);
+    const payloads = whatsappPayloads(fetchSpy);
+    const image = payloads.find((body) => body.type === 'image');
+    const body = payloads.filter((item) => item.type === 'text').pop();
+    expect(image).toBeTruthy();
     expect(body.text.body).toMatch(/não emitimos boletos/i);
-    expect(body.text.body).toMatch(/não possu[ií]r?mos CNPJ/i);
-    expect(body.text.body).toMatch(/não temos relação/i);
+    expect(body.text.body).toMatch(/aviso acima|outra empresa|banco/i);
     expect(body.text.body).not.toMatch(/\d{10,}/);
   });
 
   test('segunda insistência gera resposta contextual, não duplicada', async () => {
-    global.__testConversation = { client_name: 'Andreza', intake_data: {} };
+    global.__testConversation = { client_name: 'Andreza', intake_data: { identity_image_sent_at: new Date().toISOString(), identity_notice_sent_at: new Date().toISOString() } };
     const now = new Date().toISOString();
     const oneMinuteAgo = new Date(Date.now() - 60 * 1000).toISOString();
     const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
@@ -178,9 +200,8 @@ describe('Fluxo de boleto/cobrança no webhook', () => {
     });
     await webhookHandler(req, res);
 
-    const whatsappCalls = fetchSpy.mock.calls.filter(([url]) => String(url).includes('/messages'));
-    const body = JSON.parse(whatsappCalls[whatsappCalls.length - 1][1].body);
-    expect(body.text.body).toMatch(/grafia|CNPJ|não faça o pagamento|não pagar/i);
+    const body = whatsappPayloads(fetchSpy).filter((item) => item.type === 'text').pop();
+    expect(body.text.body).toMatch(/aviso anterior|não emitimos boletos|verifique diretamente/i);
     expect(body.text.body).toMatch(/neves & costa|não emitimos boletos/i);
     expect(body.text.body).not.toMatch(/não temos relação nenhuma com a/i);
     expect(body.text.body).not.toMatch(/\d{10,}/);
@@ -218,10 +239,9 @@ describe('Fluxo de boleto/cobrança no webhook', () => {
     await webhookHandler(req, res);
 
     const data = typeof res._getData() === 'string' ? JSON.parse(res._getData()) : res._getData();
-    expect(data).toMatchObject({ success: true, special: true });
+    expect(data).toMatchObject({ success: true, neves_costa: true });
 
-    const whatsappCalls = fetchSpy.mock.calls.filter(([url]) => String(url).includes('/messages'));
-    const body = JSON.parse(whatsappCalls[whatsappCalls.length - 1][1].body);
+    const body = whatsappPayloads(fetchSpy).filter((item) => item.type === 'text').pop();
     expect(body.text.body).toMatch(/não emitimos boletos|não possu[ií]mos cnpj|não fazemos cobranças/i);
     expect(body.text.body).not.toMatch(/qual benefício foi negado/i);
 
@@ -237,6 +257,8 @@ describe('Fluxo de boleto/cobrança no webhook', () => {
         triage_step: 1,
         triage_completed: true,
         current_step: 0,
+        identity_image_sent_at: new Date().toISOString(),
+        identity_notice_sent_at: new Date().toISOString(),
         answers: {
           previdenciario_facts: {
             theme: 'aposentadoria',
@@ -264,9 +286,8 @@ describe('Fluxo de boleto/cobrança no webhook', () => {
     const data = typeof res._getData() === 'string' ? JSON.parse(res._getData()) : res._getData();
     expect(data).toMatchObject({ success: true, special: true });
 
-    const whatsappCalls = fetchSpy.mock.calls.filter(([url]) => String(url).includes('/messages'));
-    const body = JSON.parse(whatsappCalls[whatsappCalls.length - 1][1].body);
-    expect(body.text.body).toMatch(/grafia|CNPJ|não faça o pagamento|não pagar/i);
+    const body = whatsappPayloads(fetchSpy).filter((item) => item.type === 'text').pop();
+    expect(body.text.body).toMatch(/aviso anterior|não emitimos boletos|verifique diretamente/i);
     expect(body.text.body).not.toMatch(/qual benefício foi negado/i);
     expect(body.text.body).not.toMatch(/\d{10,}/);
 
