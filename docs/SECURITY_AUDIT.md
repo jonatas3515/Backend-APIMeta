@@ -10,6 +10,17 @@
 
 Auditoria de segurança completa identificou **6 vulnerabilidades HIGH** em dependências npm. Todas foram avaliadas quanto ao impacto real no caso de uso. **Nenhuma requer ação imediata**, mas todas serão monitoradas e planejadas para upgrade futuro.
 
+### Atualização — 4 de dezembro de 2026
+
+Foi aplicada uma primeira rodada compatível de correções de dependências:
+
+- `axios` atualizado para `1.22.0`;
+- `@vercel/functions` atualizado para `3.12.1`;
+- `xlsx` atualizado para `0.20.3` usando o tarball oficial e pinado da SheetJS CDN, porque o pacote publicado no npm permanece parado em `0.18.5`;
+- dependências transitivas corrigidas, incluindo `dompurify`, `follow-redirects`, `ws`, `cross-spawn`, `zod` e `source-map-js`.
+
+Resultado do `npm audit --omit=dev` após a rodada: vulnerabilidades de produção reduzidas de **13 para 2**. As duas restantes são `next` e o `postcss` embutido pelo Next 14, que exigem migração major de framework. Essa migração deve ser planejada e validada separadamente.
+
 ---
 
 ## 🔍 Vulnerabilidades Identificadas
