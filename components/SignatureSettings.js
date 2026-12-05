@@ -10,7 +10,7 @@ export default function SignatureSettings() {
   const [copied, setCopied] = useState(false);
 
   const webhookUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}/api/signatures/webhook${profile?.office_id ? `?office_id=${profile.office_id}` : ''}`
+    ? `${window.location.origin}/api/signatures/webhook`
     : '';
 
   const copyWebhookUrl = async () => {
