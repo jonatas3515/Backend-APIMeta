@@ -1,14 +1,20 @@
 # 🔒 Auditoria de Segurança - Sistema Neves & Costa Chat
 
 **Data**: 15 de agosto de 2026  
-**Status**: ⚠️ Vulnerabilidades Identificadas - Mitigadas  
+**Status**: ✅ Vulnerabilidades de produção corrigidas  
 **Próxima Revisão**: Q1 2027
 
 ---
 
 ## 📋 Resumo Executivo
 
-Auditoria de segurança completa identificou **6 vulnerabilidades HIGH** em dependências npm. Todas foram avaliadas quanto ao impacto real no caso de uso. **Nenhuma requer ação imediata**, mas todas serão monitoradas e planejadas para upgrade futuro.
+Auditoria de segurança completa identificou vulnerabilidades em dependências npm. As vulnerabilidades de produção foram corrigidas em dezembro de 2026; o histórico abaixo preserva o impacto e o raciocínio das decisões.
+
+### Atualização — 8 de dezembro de 2026
+
+Foi aplicada a migração compatível para `next@15.5.29`, mantendo React 18/Pages Router, e o `postcss` usado pelo Next foi explicitamente resolvido para `8.5.26` via `overrides` do npm.
+
+Resultado do `npm audit --omit=dev` após build e testes: **0 vulnerabilidades de produção**. Ainda podem existir alertas em dependências exclusivas de desenvolvimento/teste, sem impacto no pacote executado em produção.
 
 ### Atualização — 4 de dezembro de 2026
 
@@ -29,7 +35,7 @@ Resultado do `npm audit --omit=dev` após a rodada: vulnerabilidades de produç�
 
 **Severidade**: 🔴 HIGH  
 **CVE**: GHSA-4r6h-8v6p-xvw6, GHSA-5pgg-2g8v-p4x9  
-**Status**: ⚠️ SEM FIX DISPONÍVEL  
+**Status**: ✅ CORRIGIDO EM 0.20.3  
 **Versão Afetada**: 0.18.5
 
 #### Descrição
@@ -59,8 +65,8 @@ Resultado do `npm audit --omit=dev` após a rodada: vulnerabilidades de produç�
 
 **Severidade**: 🔴 HIGH (múltiplas)  
 **Versão Afetada**: 14.0.0  
-**Versão Segura**: 16.3.1+  
-**Tipo**: Breaking Change
+**Status**: ✅ CORRIGIDO EM 15.5.29  
+**Tipo**: Breaking Change parcialmente absorvido na migração controlada
 
 #### Vulnerabilidades Específicas
 1. DoS via Image Optimizer remotePatterns (GHSA-9g9p-9gw9-jx7f)
@@ -100,7 +106,7 @@ Resultado do `npm audit --omit=dev` após a rodada: vulnerabilidades de produç�
 
 **Severidade**: 🔴 HIGH  
 **Versão Afetada**: 8.4.31  
-**Versão Segura**: 8.5.23+  
+**Status**: ✅ CORRIGIDO EM 8.5.26 VIA OVERRIDE DO NPM  
 **Tipo**: Patch Update (não breaking)
 
 #### Vulnerabilidades Específicas
@@ -141,15 +147,14 @@ Resultado do `npm audit --omit=dev` após a rodada: vulnerabilidades de produç�
 - ✅ Documentado `.gitignore` correto
 
 ### Curto Prazo (Próximas 2 Semanas)
-- ⏳ Criar branch `security/next-16-upgrade` para testes
 - ⏳ Documentar restrições de uso (xlsx, CSS)
 - ⏳ Configurar alertas de segurança no GitHub
+- ⏳ Avaliar vulnerabilidades exclusivas de desenvolvimento/teste sem impacto em produção
 
 ### Médio Prazo (Q1 2027)
-- ⏳ Testar upgrade Next.js 14 → 16 em staging
-- ⏳ Avaliar alternativas para xlsx
-- ⏳ Atualizar PostCSS
-- ⏳ Testes de regressão completos
+- ⏳ Avaliar separadamente Next.js 16/React 19 como evolução de plataforma, não como correção urgente de produção
+- ⏳ Revisar necessidade de manter override de PostCSS quando o Next atualizar seu pin oficial
+- ⏳ Testes de regressão completos nas próximas mudanças estruturais
 
 ### Longo Prazo (2027+)
 - ⏳ Manter dependências atualizadas
@@ -182,12 +187,12 @@ Resultado do `npm audit --omit=dev` após a rodada: vulnerabilidades de produç�
 
 | Vulnerabilidade | Severidade | Impacto Real | Risco | Ação |
 |---|---|---|---|---|
-| xlsx | HIGH | BAIXO | ⚠️ Monitorado | Q1 2027 |
-| next | HIGH | BAIXO | ⚠️ Monitorado | Q1 2027 |
-| postcss | HIGH | BAIXO | ⚠️ Monitorado | Q1 2027 |
+| xlsx | HIGH | BAIXO | ✅ Corrigido | 0.20.3 |
+| next | HIGH | BAIXO | ✅ Corrigido | 15.5.29 |
+| postcss | HIGH | BAIXO | ✅ Corrigido | 8.5.26 |
 
-**Risco Geral**: 🟡 **BAIXO** (mitigado pelo caso de uso)  
-**Ação Imediata**: ✅ **NENHUMA** (documentado e monitorado)  
+**Risco Geral de produção**: 🟢 **BAIXO** (`npm audit --omit=dev`: 0 vulnerabilidades)  
+**Ação Imediata**: ✅ **NENHUMA** (manter monitoramento)  
 **Próxima Revisão**: 📅 **Q1 2027**
 
 ---

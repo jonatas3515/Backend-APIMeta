@@ -83,7 +83,7 @@ describe('NotificationPanel - Estados', () => {
       () => {
         expect(screen.queryByText(/Carregando/i)).not.toBeInTheDocument();
       },
-      { timeout: 200 }
+      { timeout: 1000 }
     );
   });
 

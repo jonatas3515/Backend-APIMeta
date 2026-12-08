@@ -1,12 +1,13 @@
+const path = require('path');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  experimental: {
-    outputFileTracingIncludes: {
-      '/api/send-message': [
-        './node_modules/ffmpeg-static/ffmpeg*',
-      ],
-    },
+  outputFileTracingRoot: path.join(__dirname),
+  outputFileTracingIncludes: {
+    '/api/send-message': [
+      './node_modules/ffmpeg-static/ffmpeg*',
+    ],
   },
   async rewrites() {
     return [
