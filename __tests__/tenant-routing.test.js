@@ -203,6 +203,18 @@ describe('Tenant Resolver — roteamento real controlado', () => {
     expect(readMaskedOfficeWhatsAppChannelByPhoneNumberId).not.toHaveBeenCalled();
   });
 
+  test('fallback legado também vale para phone_number_id numérico da matriz quando o canal ainda não está cadastrado', async () => {
+    process.env.WHATSAPP_PHONE_NUMBER_ID = NUMERIC_CHANNEL_ID;
+    readMaskedOfficeWhatsAppChannelByPhoneNumberId.mockResolvedValue(null);
+
+    const context = await resolveTenantContextFromWebhookValue(webhookValue(NUMERIC_CHANNEL_ID));
+
+    expect(context.ok).toBe(true);
+    expect(context.officeId).toBe(MATRIX_OFFICE_ID);
+    expect(context.source).toBe('legacy_matrix_env_fallback');
+    expect(readMaskedOfficeWhatsAppChannelByPhoneNumberId).toHaveBeenCalledWith(NUMERIC_CHANNEL_ID);
+  });
+
   test('erro de lookup falha fechado mesmo quando o phone_number_id é o legado da matriz', async () => {
     process.env.WHATSAPP_PHONE_NUMBER_ID = NUMERIC_CHANNEL_ID;
     readMaskedOfficeWhatsAppChannelByPhoneNumberId.mockRejectedValue(
@@ -242,6 +254,26 @@ describe('Tenant Resolver — roteamento real controlado', () => {
 
   test('webhook falha fechado em canal desconhecido: não processa mensagem nem chama WhatsApp', async () => {
     readMaskedOfficeWhatsAppChannelByPhoneNumberId.mockResolvedValue(null);
+    global.fetch.mockClear();
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: webhookPayload()
+    });
+
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(JSON.parse(res._getData())).toEqual({ success: true, processed: false });
+    expect(global.fetch).not.toHaveBeenCalled();
+    const logs = console.log.mock.calls.flat().map(String).join('\n');
+    expect(logs).not.toContain('message_received');
+    expect(logs).not.toContain('invalid_conversation');
+  });
+
+  test('webhook falha fechado em erro de lookup: não processa mensagem nem chama WhatsApp', async () => {
+    readMaskedOfficeWhatsAppChannelByPhoneNumberId.mockRejectedValue(
+      Object.assign(new Error('temporary database failure'), { code: 'PGRST000' })
+    );
     global.fetch.mockClear();
     const { req, res } = createMocks({
       method: 'POST',
