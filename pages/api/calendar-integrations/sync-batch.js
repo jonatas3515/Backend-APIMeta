@@ -243,11 +243,14 @@ export async function syncUserCalendarBatch({ userId, daysAhead = 30 } = {}) {
     }
 
     // Marca execução do lote na integração (não falha o processo se falhar)
+    const firstSyncError = errors.length ? String(errors[0].error || '').slice(0, 240) : '';
     await supabaseAdmin
       .from('user_calendar_integrations')
       .update({
         last_sync_at: new Date().toISOString(),
-        last_sync_error: errors.length ? `${errors.length} item(ns) falharam na sincronização em lote` : null
+        last_sync_error: errors.length
+          ? `${errors.length} item(ns) falharam na sincronização em lote. Primeiro erro: ${firstSyncError}`.slice(0, 500)
+          : null
       })
       .eq('user_id', userId)
       .eq('provider', 'google')

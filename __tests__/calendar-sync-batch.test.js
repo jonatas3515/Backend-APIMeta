@@ -162,6 +162,8 @@ describe('POST /api/calendar-integrations/sync-batch', () => {
     expect(json.syncedCount).toBe(1);
     expect(json.failedCount).toBe(1);
     expect(json.errors[0].internal_event_id).toBe('case-bad');
+    const integrationUpdate = updateCalls.find((call) => call.table === 'user_calendar_integrations' && call.payload.last_sync_error);
+    expect(integrationUpdate?.payload.last_sync_error).toContain('quota exceeded');
   });
 
   test('aborta com 401 quando o Google exige reconexão', async () => {

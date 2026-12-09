@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { serializeFeeIntoNotes } from '../lib/caseFeeHelper';
-import { addDaysDateOnly, todayDateOnly } from '../lib/dateOnly';
+import { resolveDecisionDeadline } from '../lib/decisionDeadline';
 import { useAuth } from '../lib/useAuth';
 import { canAccessFeature, isTrialActive, calculateTrialDaysRemaining } from '../lib/plans';
 import { TrialBanner } from './FeatureGate';
@@ -433,18 +433,9 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
       let deadlineDate = null;
       let deadlineType = null;
       if (applyDeadline) {
-        if (analysis.audiencia?.identificada) {
-          deadlineType = analysis.audiencia.tipo ? `Audiência de ${analysis.audiencia.tipo}` : 'Audiência de Instrução e Julgamento';
-          deadlineDate = analysis.audiencia.data || null;
-        } else if (analysis.prazo?.identificado) {
-          deadlineType = analysis.prazo.tipo || 'Prazo Judicial';
-          deadlineDate = analysis.prazo.sugestao_data_limite || null;
-        } else if (analysis.fase_sugerida === 'execucao') {
-          deadlineType = 'Cumprimento de Sentença';
-          deadlineDate = addDaysDateOnly(todayDateOnly(), 15);
-        } else if (analysis.fase_sugerida === 'instrucao') {
-          deadlineType = 'Audiência de Instrução e Julgamento';
-        }
+        const resolvedDeadline = resolveDecisionDeadline(analysis);
+        deadlineType = resolvedDeadline.deadlineType;
+        deadlineDate = resolvedDeadline.deadlineDate;
       }
 
       // 1. Sincronização / Cadastro com a Aba Clientes (tabela conversations)
