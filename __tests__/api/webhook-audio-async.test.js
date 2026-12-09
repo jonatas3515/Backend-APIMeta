@@ -113,6 +113,9 @@ jest.mock('../../lib/funnel-whatsapp.js', () => ({ evaluateFunnelAutomation: jes
 jest.mock('../../lib/bot-responses.js', () => ({ detectThanks: jest.fn(() => false), getThanksReply: jest.fn(), correctCommonMistakes: jest.fn((p, r) => r) }));
 jest.mock('../../lib/knowledge-embeddings.js', () => ({ semanticSearch: jest.fn() }));
 jest.mock('../../lib/systemPrompt.js', () => ({ SYSTEM_PROMPT: '' }));
+jest.mock('../../lib/tenantResolver.js', () => ({
+  startWebhookTenantShadowObservation: jest.fn()
+}));
 jest.mock('@vercel/functions', () => ({ waitUntil: jest.fn(p => p) }));
 
 const { __test__ } = require('../../pages/api/webhook');

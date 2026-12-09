@@ -16,6 +16,7 @@ import { semanticSearch } from '../../lib/knowledge-embeddings.js';
 import { detectNeedsHuman, notifyAdminHandoff, EXPRESS_HUMAN_KEYWORDS } from '../../lib/needsHuman.js';
 import { SYSTEM_PROMPT } from '../../lib/systemPrompt.js';
 import { getDefaultOfficeId } from '../../lib/officeContext.js';
+import { startWebhookTenantShadowObservation } from '../../lib/tenantResolver.js';
 const laborIntegration = require('../../lib/laborWebhookIntegration.js');
 const { classifyLaborIntent } = require('../../lib/laborSettlementIntent.js');
 
@@ -139,6 +140,8 @@ export default async function handler(req, res) {
       const value = changes?.value;
       const messages = value?.messages;
       const statuses = value?.statuses;
+
+      startWebhookTenantShadowObservation(value, log, waitUntil);
 
       log('post_parsed', { messageCount: messages?.length || 0, statusCount: statuses?.length || 0 });
 
