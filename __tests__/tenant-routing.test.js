@@ -265,7 +265,7 @@ describe('Tenant Resolver — roteamento real controlado', () => {
     expect(res._getStatusCode()).toBe(200);
     expect(JSON.parse(res._getData())).toEqual({ success: true, processed: false });
     expect(global.fetch).not.toHaveBeenCalled();
-    const logs = console.log.mock.calls.flat().map(String).join('\n');
+    const logs = [...console.log.mock.calls, ...console.warn.mock.calls].flat().map(String).join('\n');
     expect(logs).not.toContain('message_received');
     expect(logs).not.toContain('invalid_conversation');
   });
@@ -285,7 +285,7 @@ describe('Tenant Resolver — roteamento real controlado', () => {
     expect(res._getStatusCode()).toBe(200);
     expect(JSON.parse(res._getData())).toEqual({ success: true, processed: false });
     expect(global.fetch).not.toHaveBeenCalled();
-    const logs = console.log.mock.calls.flat().map(String).join('\n');
+    const logs = [...console.log.mock.calls, ...console.warn.mock.calls].flat().map(String).join('\n');
     expect(logs).not.toContain('message_received');
     expect(logs).not.toContain('invalid_conversation');
   });
@@ -304,6 +304,55 @@ describe('Tenant Resolver — roteamento real controlado', () => {
 
     expect(res._getStatusCode()).toBe(401);
     expect(readMaskedOfficeWhatsAppChannelByPhoneNumberId).not.toHaveBeenCalled();
+  });
+
+  test('webhook falha fechado quando escritório B não possui configuração de assistente', async () => {
+    readMaskedOfficeWhatsAppChannelByPhoneNumberId.mockResolvedValue(channelRow(OFFICE_B_ID));
+    dbState.resultHandler = (query) => {
+      if (query.table === 'office_assistant_settings') return { data: null, error: null };
+      return { data: null, error: null };
+    };
+    global.fetch.mockClear();
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: webhookPayload()
+    });
+
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(JSON.parse(res._getData())).toEqual({ success: true, processed: false });
+    expect(global.fetch).not.toHaveBeenCalled();
+    const logs = [...console.log.mock.calls, ...console.warn.mock.calls].flat().map(String).join('\n');
+    expect(logs).toContain('assistant_profile_resolution_failed');
+    expect(logs).toContain('ASSISTANT_PROFILE_NOT_FOUND');
+    expect(logs).not.toContain('message_received');
+    expect(logs).not.toContain('Neves & Costa');
+    expect(logs).not.toContain(OFFICE_B_ID);
+  });
+
+  test('webhook falha fechado quando configuração de assistente do escritório B falha no banco', async () => {
+    readMaskedOfficeWhatsAppChannelByPhoneNumberId.mockResolvedValue(channelRow(OFFICE_B_ID));
+    dbState.resultHandler = (query) => {
+      if (query.table === 'office_assistant_settings') return { data: null, error: { message: 'database unavailable', code: 'PGRST000' } };
+      return { data: null, error: null };
+    };
+    global.fetch.mockClear();
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: webhookPayload()
+    });
+
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(JSON.parse(res._getData())).toEqual({ success: true, processed: false });
+    expect(global.fetch).not.toHaveBeenCalled();
+    const logs = [...console.log.mock.calls, ...console.warn.mock.calls].flat().map(String).join('\n');
+    expect(logs).toContain('assistant_profile_resolution_failed');
+    expect(logs).toContain('ASSISTANT_PROFILE_LOOKUP_ERROR');
+    expect(logs).not.toContain('database unavailable');
+    expect(logs).not.toContain('message_received');
   });
 });
 

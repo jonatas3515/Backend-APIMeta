@@ -14,9 +14,16 @@ import { evaluateFunnelAutomation, registerFunnelEvent } from '../../lib/funnel-
 import { detectThanks, getThanksReply, correctCommonMistakes } from '../../lib/bot-responses.js';
 import { semanticSearch } from '../../lib/knowledge-embeddings.js';
 import { detectNeedsHuman, notifyAdminHandoff, EXPRESS_HUMAN_KEYWORDS } from '../../lib/needsHuman.js';
-import { SYSTEM_PROMPT } from '../../lib/systemPrompt.js';
 import { getDefaultOfficeId } from '../../lib/officeContext.js';
 import { resolveTenantContextFromWebhookValue, logTenantResolution } from '../../lib/tenantResolver.js';
+import { resolveAssistantProfileForOffice } from '../../lib/assistantProfileResolver.js';
+import {
+  buildMatrixLegacyProfile,
+  buildSystemVerificationBlock,
+  legacyIdentityFirstReply,
+  legacyIdentityRepeatReply,
+  genericIdentityReply
+} from '../../lib/assistantProfiles.js';
 const laborIntegration = require('../../lib/laborWebhookIntegration.js');
 const { classifyLaborIntent } = require('../../lib/laborSettlementIntent.js');
 
@@ -144,6 +151,24 @@ export default async function handler(req, res) {
       const tenantContext = await resolveTenantContextFromWebhookValue(value);
       logTenantResolution(tenantContext, log);
       if (!tenantContext.ok) {
+        return ack();
+      }
+
+      let assistantProfile = null;
+      try {
+        assistantProfile = await resolveAssistantProfileForOffice(tenantContext.officeId);
+      } catch (profileError) {
+        log.warn('assistant_profile_resolution_failed', {
+          officeHash: hashIdentifier(tenantContext.officeId),
+          errorCode: profileError?.code || 'ASSISTANT_PROFILE_ERROR'
+        });
+        return ack();
+      }
+      if (!assistantProfile) {
+        log.warn('assistant_profile_resolution_failed', {
+          officeHash: hashIdentifier(tenantContext.officeId),
+          errorCode: 'ASSISTANT_PROFILE_EMPTY'
+        });
         return ack();
       }
 
@@ -468,11 +493,11 @@ export default async function handler(req, res) {
 
         // Verifica pedido de privacidade ou aceite de LGPD
         if (conversation && messageType === 'text') {
-          const { handled: privacyHandled } = await handlePrivacyRequest(conversation, textBody, from, req, outMeta());
+          const { handled: privacyHandled } = await handlePrivacyRequest(conversation, textBody, from, req, outMeta(), assistantProfile.privacyReplyText);
           if (privacyHandled) {
             return res.status(200).json({ success: true, privacy: true });
           }
-          const { handled } = await handleConsent(conversation, textBody, from, req, outMeta());
+          const { handled } = await handleConsent(conversation, textBody, from, req, outMeta(), assistantProfile.privacyReplyText);
           if (handled) {
             return res.status(200).json({ success: true, consent: true });
           }
@@ -506,7 +531,7 @@ export default async function handler(req, res) {
       const recentMessages = activeMessages.slice(-4);
       if (recentMessages.length > 0) {
         conversationHistory = recentMessages.map(m => {
-          const role = m.sender_type === 'client' ? 'Cliente' : 'Jhon';
+          const role = m.sender_type === 'client' ? 'Cliente' : assistantProfile.assistantName;
           const time = new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
           return `[${time}] ${role}: ${m.text}`;
         }).join('\n');
@@ -519,7 +544,7 @@ export default async function handler(req, res) {
         if (escape === 'human') {
           const clearedIntake = { ...(conversation.intake_data || {}), current_step: -1, triage_step: -1 };
           await supabase.from('conversations').update({ mode: 'human', intake_data: clearedIntake }).eq('id', conversation.id);
-          const handoffText = 'Vou encaminhar sua solicitação para nossa equipe. Aguarde o retorno.';
+          const handoffText = assistantProfile.handoffReplyText;
           const savedHandoff = await saveMessage(conversation.id, handoffText, 'ai', 'text', '', '', outMeta());
           const handoffWaId = await sendWhatsAppMessage(from, handoffText);
           if (savedHandoff && handoffWaId) {
@@ -537,7 +562,7 @@ export default async function handler(req, res) {
           if (hasLaborContext || hasIntakeContext) {
             const clearedIntake = { ...(conversation.intake_data || {}), current_step: -1, triage_step: -1 };
             await supabase.from('conversations').update({ intake_data: clearedIntake }).eq('id', conversation.id);
-            const cancelText = 'Certo, cancelei por aqui. Se precisar de ajuda com outro assunto, é só falar.';
+            const cancelText = assistantProfile.cancelReplyText;
             const savedCancel = await saveMessage(conversation.id, cancelText, 'ai', 'text', '', '', outMeta());
             const cancelWaId = await sendWhatsAppMessage(from, cancelText);
             if (savedCancel && cancelWaId) {
@@ -547,10 +572,10 @@ export default async function handler(req, res) {
             return res.status(200).json({ success: true, cancel: true });
           }
         }
-        const { handled: privacyHandled } = await handlePrivacyRequest(conversation, textBody, from, req, outMeta());
+        const { handled: privacyHandled } = await handlePrivacyRequest(conversation, textBody, from, req, outMeta(), assistantProfile.privacyReplyText);
         if (privacyHandled) return res.status(200).json({ success: true, privacy: true });
 
-        const { handled } = await handleConsent(conversation, textBody, from, req, outMeta());
+        const { handled } = await handleConsent(conversation, textBody, from, req, outMeta(), assistantProfile.privacyReplyText);
         if (handled) return res.status(200).json({ success: true, consent: true });
       }
 
@@ -598,7 +623,7 @@ export default async function handler(req, res) {
 
       // ================= CÁLCULO DE VERBAS TRABALHISTAS =================
       const __tLabor = Date.now();
-      if (conversation && messageType === 'text' && laborIntegration && typeof laborIntegration.handleLaborSettlementWebhook === 'function') {
+      if (assistantProfile.featureLaborCalculator !== false && conversation && messageType === 'text' && laborIntegration && typeof laborIntegration.handleLaborSettlementWebhook === 'function') {
         let laborResult;
         try {
           const normalizedPhone = normalizePhoneForMatch(from);
@@ -742,7 +767,8 @@ export default async function handler(req, res) {
       const previousAreaBeforeBoleto = conversation.legal_area || null;
       const currentStepBeforeBoleto = parseInt(conversation.intake_data?.current_step ?? -1, 10);
       const hasActiveOtherAreaFlow = !!previousAreaBeforeBoleto && previousAreaBeforeBoleto !== 'previdenciario' && currentStepBeforeBoleto >= 0;
-      const isIdentityConfusion = !hasActiveOtherAreaFlow && messageType === 'text' && isBoletoOrIdentityConfusion(textBody);
+      const identityModuleEnabled = assistantProfile.featureIdentityNotice === true;
+      const isIdentityConfusion = identityModuleEnabled && !hasActiveOtherAreaFlow && messageType === 'text' && isBoletoOrIdentityConfusion(textBody);
       const identityTriggered = isIdentityConfusion;
       // Agradecimento puro (sem gatilho institucional na mensagem): resposta
       // breve e calorosa — nunca entra no fluxo de identidade (que mandaria a
@@ -782,6 +808,18 @@ export default async function handler(req, res) {
         const isAskingWhatToDo = /\b(o que (eu )?(fa[cç]o|fazer)|como (eu )?(fa[cç]o|resolvo|proceder)|e agora|o que devo fazer)\b/i.test(textBody);
         const isBankOrFinancing = /\b(bradesco|santander|itau|caixa|pan|bv|banco|financiamento|veiculo|carro|moto)\b/i.test(textBody);
         const isAskingAboutFirmName = isNevesCostaConfusion(textBody) && !providedThirdPartyCnpj && !asksOurCnpj;
+        const identityClassification = { asksOurCnpj, providedThirdPartyCnpj, isAskingWhatToDo, isBankOrFinancing, isAskingAboutFirmName };
+
+        if (!assistantProfile.legacyMatrix) {
+          const genericReply = genericIdentityReply(name);
+          const savedGenericIdentity = await saveMessage(conversation.id, genericReply, 'ai', 'text', '', '', outMeta());
+          const genericIdentityWaId = await sendWhatsAppMessage(from, genericReply);
+          if (savedGenericIdentity && genericIdentityWaId) {
+            await supabase.from('messages').update({ wa_message_id: genericIdentityWaId, status: 'sent' }).eq('id', savedGenericIdentity.id);
+          }
+          log('response_sent', { handler: 'identity_generic', replyLength: genericReply.length });
+          return res.status(200).json({ success: true, special: true });
+        }
 
         // Aviso institucional: imagem enviada UMA vez por sessão ativa (últimas 4 horas)
         const sentNoticeImage = (activeMessages || []).some(m =>
@@ -798,7 +836,7 @@ export default async function handler(req, res) {
           log('neves_costa_confusion_send_image', { phoneHash: hashPhone(from) });
           const protocol = req.headers['x-forwarded-proto'] || 'https';
           const defaultHost = req.headers.host || 'app.nevesecosta.com.br';
-          const imageUrl = `${protocol}://${defaultHost}/Aviso.jpg`;
+          const imageUrl = `${protocol}://${defaultHost}${assistantProfile.identityNoticeImagePath || '/Aviso.jpg'}`;
           await sendNevesCostaImage(from, conversation.id, imageUrl, outMeta());
 
           const stampedIntake = {
@@ -820,18 +858,7 @@ export default async function handler(req, res) {
           conversation.intake_data = stampedIntake;
 
           // Mensagem textual contextualizando logo após a imagem
-          let contextualReply = '';
-          if (asksOurCnpj) {
-            contextualReply = `${name}, conforme demonstrado no aviso acima, atuamos por meio de advogados inscritos na OAB e não possuímos CNPJ, nem emitimos boletos de cobrança. Se o documento ou cobrança que você recebeu possui CNPJ, ele não pertence ao nosso escritório.`;
-          } else if (providedThirdPartyCnpj) {
-            contextualReply = `${name}, conforme demonstrado no aviso acima, esse CNPJ pertence à empresa "Advocacia Neves Costa" (sem o &), com a qual não temos qualquer relação. Nós não emitimos boletos nem fazemos cobranças.`;
-          } else if (isAskingAboutFirmName) {
-            contextualReply = `${name}, conforme demonstrado no aviso acima, nosso escritório é a Neves & Costa Advocacia (com "&", na Bahia) e não possui qualquer relação com a "Advocacia Neves Costa" (sem o &). Nós não emitimos boletos nem fazemos cobranças.`;
-          } else if (isBankOrFinancing) {
-            contextualReply = `${name}, conforme demonstrado no aviso acima, não emitimos boletos nem administramos financiamentos bancários ou renegociações de dívidas diretamente com bancos (como Bradesco, Santander, etc.). Trata-se de outra empresa com nome semelhante.\n\nPara sua segurança, recomendamos não efetuar pagamentos e tratar diretamente com a sua instituição bancária.`;
-          } else {
-            contextualReply = `${name}, conforme demonstrado no aviso acima, não emitimos boletos nem realizamos cobranças. Trata-se de outra empresa com nome semelhante.\n\nPara sua segurança, recomendamos não efetuar o pagamento e verificar a origem da cobrança diretamente no aplicativo do seu banco (DDA).`;
-          }
+          const contextualReply = legacyIdentityFirstReply(name, identityClassification);
 
           const savedContextMsg = await saveMessage(conversation.id, contextualReply, 'ai', 'text', '', '', outMeta());
           const contextWaId = await sendWhatsAppMessage(from, contextualReply);
@@ -847,20 +874,7 @@ export default async function handler(req, res) {
 
         // CENÁRIO 2: A imagem JÁ FOI ENVIADA nesta conversa
         // Resposta textual contextualizando com base na imagem já enviada ("Como enviado no aviso anterior...")
-        let repeatReply = '';
-        if (isAskingWhatToDo) {
-          repeatReply = `${name}, como esse boleto não é nosso, não temos acesso a ele. Para sua segurança: não efetue o pagamento e conteste a cobrança diretamente no aplicativo do seu banco (DDA).`;
-        } else if (asksOurCnpj) {
-          repeatReply = `${name}, como informado no aviso anterior, atuamos por meio de advogados inscritos na OAB e não possuímos CNPJ, nem emitimos boletos. O documento que você recebeu pertence a outra empresa.`;
-        } else if (providedThirdPartyCnpj) {
-          repeatReply = `${name}, como informado no aviso anterior, esse CNPJ pertence à empresa "Advocacia Neves Costa" (sem o &), com a qual não temos qualquer relação.`;
-        } else if (isAskingAboutFirmName) {
-          repeatReply = `${name}, como enviado no aviso anterior, nosso escritório é a Neves & Costa Advocacia (com "&", na Bahia). Não temos qualquer relação com a empresa "Advocacia Neves Costa" (sem o &) e não emitimos boletos nem fazemos cobranças.`;
-        } else if (isBankOrFinancing) {
-          repeatReply = `${name}, como enviado no aviso anterior, nosso escritório é a Neves & Costa Advocacia (com "&", na Bahia) e não administra contratos ou financiamentos bancários. Qualquer pendência deve ser verificada diretamente com a instituição financeira.`;
-        } else {
-          repeatReply = `${name}, como enviado no aviso anterior, nosso escritório é a Neves & Costa Advocacia (com "&", na Bahia) e não tem qualquer ligação com a empresa "Neves Costa". Não realizamos cobranças nem emitimos boletos. Por segurança, verifique diretamente no seu banco.`;
-        }
+        const repeatReply = legacyIdentityRepeatReply(name, identityClassification);
 
         const savedMsg = await saveMessage(conversation.id, repeatReply, 'ai', 'text', '', '', outMeta());
         const waMessageId = await sendWhatsAppMessage(from, repeatReply);
@@ -930,7 +944,10 @@ export default async function handler(req, res) {
           // Documento legível (PDF/imagem): o Gemini lê o conteúdo real.
           const docName = documentFilename ? ` chamado "${documentFilename}"` : '';
           const docCaption = documentCaption ? ` Legenda do cliente: "${documentCaption}".` : '';
-          promptForAI = `O cliente enviou um documento${docName}.${docCaption} Analise o conteúdo do documento anexado e responda em uma ou duas frases o que ele é e quem aparece como emissor, beneficiário ou responsável, sem inventar dados. Se o documento indicar outra empresa (por exemplo, "Neves Costa" sem "&"), esclareça com naturalidade que não temos relação com ela.`;
+          const thirdPartyDocumentRule = assistantProfile.legacyMatrix
+            ? ' Se o documento indicar outra empresa (por exemplo, "Neves Costa" sem "&"), esclareça com naturalidade que não temos relação com ela.'
+            : ' Se o documento indicar terceiros, descreva apenas o conteúdo lido e não afirme vínculo sem evidência.';
+          promptForAI = `O cliente enviou um documento${docName}.${docCaption} Analise o conteúdo do documento anexado e responda em uma ou duas frases o que ele é e quem aparece como emissor, beneficiário ou responsável, sem inventar dados.${thirdPartyDocumentRule}`;
         } else if (isMediaAudio) {
           // Se for áudio/vídeo, tenta transcrever de forma assíncrona (sem bloquear resposta)
           if (publicUrl) {
@@ -965,11 +982,11 @@ export default async function handler(req, res) {
         log('vision_failure_reason', { reason: 'vision_media_unavailable' });
       } else {
         try {
-          aiReply = await askGemini(promptForAI, conversationHistory, conversation, log, visionMedia, clientMemoryText, tenantContext.officeId);
+          aiReply = await askGemini(promptForAI, conversationHistory, conversation, log, visionMedia, clientMemoryText, tenantContext.officeId, assistantProfile);
           if (visionMedia) {
             log('vision_response_generated', { responseLength: aiReply?.length || 0 });
           }
-          aiReply = correctCommonMistakes(promptForAI, aiReply);
+          aiReply = correctCommonMistakes(promptForAI, aiReply, assistantProfile);
         } catch (visionError) {
           if (messageType === 'image') {
             log('vision_failure_reason', { reason: 'gemini_api_error' });
@@ -1022,7 +1039,7 @@ export default async function handler(req, res) {
           }
         }
       } else if (conversation && !lgpdAlreadySent && !consentDeclined && !String(aiReply || '').includes('politica-de-privacidade')) {
-        aiReply = `${LGPD_NOTICE}\n\n${aiReply}`;
+        aiReply = `${assistantProfile.lgpdNoticeText}\n\n${aiReply}`;
         const lgpdIntakeData = { ...(conversation.intake_data || {}), consent_request_sent_at: new Date().toISOString() };
         const { error: lgpdError } = await supabase
           .from('conversations')
@@ -1506,7 +1523,7 @@ function isPrivacyIntent(text) {
   return PRIVACY_INTENT.some(k => normalized.includes(k));
 }
 
-async function handlePrivacyRequest(conversation, textBody, from, req, extraData = {}) {
+async function handlePrivacyRequest(conversation, textBody, from, req, extraData = {}, privacyReply = PRIVACY_REPLY) {
   if (!conversation?.intake_data || !isPrivacyIntent(textBody)) {
     return { handled: false };
   }
@@ -1542,8 +1559,8 @@ async function handlePrivacyRequest(conversation, textBody, from, req, extraData
     console.error('[PRIVACY] Erro ao atualizar conversa:', sanitizeError(err));
   }
 
-  const saved = await saveMessage(conversation.id, PRIVACY_REPLY, 'ai', 'text', '', '', extraData);
-  const waId = await sendWhatsAppMessage(from, PRIVACY_REPLY);
+  const saved = await saveMessage(conversation.id, privacyReply, 'ai', 'text', '', '', extraData);
+  const waId = await sendWhatsAppMessage(from, privacyReply);
   if (saved && waId) {
     await supabase.from('messages').update({ wa_message_id: waId, status: 'sent' }).eq('id', saved.id);
   }
@@ -1620,7 +1637,7 @@ async function hasClientActiveLgpdConsent(conversation, phoneNumber, officeId = 
   return false;
 }
 
-async function handleConsent(conversation, textBody, from, req, extraData = {}) {
+async function handleConsent(conversation, textBody, from, req, extraData = {}, privacyReply = PRIVACY_REPLY) {
   if (!conversation?.intake_data) {
     return { handled: false };
   }
@@ -1662,8 +1679,8 @@ async function handleConsent(conversation, textBody, from, req, extraData = {}) 
       console.error('[CONSENT] Erro ao atualizar conversa:', sanitizeError(err));
     }
 
-    const saved = await saveMessage(conversation.id, PRIVACY_REPLY, 'ai', 'text', '', '', extraData);
-    const waId = await sendWhatsAppMessage(from, PRIVACY_REPLY);
+    const saved = await saveMessage(conversation.id, privacyReply, 'ai', 'text', '', '', extraData);
+    const waId = await sendWhatsAppMessage(from, privacyReply);
     if (saved && waId) {
       await supabase.from('messages').update({ wa_message_id: waId, status: 'sent' }).eq('id', saved.id);
     }
@@ -2085,9 +2102,10 @@ function getLastQuestionFromReply(text) {
   return { text: sanitized, fingerprint };
 }
 
-async function askGemini(prompt, conversationHistory = '', conversation = null, log = () => {}, mediaData = null, clientMemoryText = '', tenantOfficeId = null) {
+async function askGemini(prompt, conversationHistory = '', conversation = null, log = () => {}, mediaData = null, clientMemoryText = '', tenantOfficeId = null, assistantProfile = null) {
   // Prepara fatos e sinais de conhecimento antes de qualquer await, para que
   // o fallback também tenha acesso ao knowledgeBlock.
+  const profile = assistantProfile || buildMatrixLegacyProfile();
   const effectiveOfficeId = tenantOfficeId || conversation?.office_id || getDefaultOfficeId();
   const previousFacts = (conversation && conversation.intake_data && conversation.intake_data.confirmedFacts) || {};
   const facts = extractConfirmedFacts(prompt, previousFacts);
@@ -2132,7 +2150,7 @@ async function askGemini(prompt, conversationHistory = '', conversation = null, 
 
         if (convCases && convCases.length > 0) {
           const caseItems = convCases.map(c => `- Processo no Escritório: ${c.title || 'Ação'} | CNJ: ${c.process_number || 'Não informado'} | Fase: ${c.procedural_step || c.status || 'Em andamento'}`).join('\n');
-          systemVerificationBlock = `DADOS REAIS DO SISTEMA DO ESCRITÓRIO NEVES & COSTA:\nO cliente deste atendimento possui os seguintes processos judiciais cadastrados no escritório:\n${caseItems}\nFale somente com base nesses processos reais e estritamente para o próprio cliente. NUNCA exiba CPF, RG, endereços ou dados pessoais sensíveis no chat.`;
+          systemVerificationBlock = buildSystemVerificationBlock(profile, { caseItems, phoneLinked: false });
         } else {
           // Busca restrita ao telefone do contato: NUNCA permite que terceiros consultem casos alheios
           const contactPhone = conversation.contact_phone || conversation.phone || '';
@@ -2160,18 +2178,9 @@ async function askGemini(prompt, conversationHistory = '', conversation = null, 
 
           if (phoneCases && phoneCases.length > 0) {
             const caseItems = phoneCases.map(c => `- Processo no Escritório: ${c.title || 'Ação'} | CNJ: ${c.process_number || 'Não informado'} | Fase: ${c.procedural_step || c.status || 'Em andamento'}`).join('\n');
-            systemVerificationBlock = `DADOS REAIS DO SISTEMA DO ESCRITÓRIO NEVES & COSTA:\nO cliente deste número de telefone possui os seguintes processos cadastrados no escritório:\n${caseItems}\nFale somente com base nesses processos reais e com o próprio titular. NUNCA revele CPF, RG ou dados pessoais sensíveis.`;
+            systemVerificationBlock = buildSystemVerificationBlock(profile, { caseItems, phoneLinked: true });
           } else {
-            systemVerificationBlock = `DADOS REAIS DO SISTEMA DO ESCRITÓRIO NEVES & COSTA:
-- NENHUM processo judicial está vinculado ao cadastro ativo deste atendimento de WhatsApp.
-- DIRETRIZES DE ATENDIMENTO:
-  * Se o interlocutor estiver perguntando sobre o processo de outra pessoa (ex.: 'processo da Dalcineia', 'processo do meu marido/amigo'), responda por sigilo profissional da advocacia (LGPD / OAB) que informações só são passadas diretamente ao titular.
-  * Se o interlocutor afirmar que É O TITULAR e perguntar sobre um processo, quem é o autor, ou fornecer um número de processo que não consta no sistema: NÃO repita o aviso de sigilo! Esclareça com presteza que esse processo não consta cadastrado no escritório no momento, e oriente que, se ele recebeu uma citação/intimação e deseja que o escritório assuma a sua defesa, pode enviar a foto ou PDF do documento para análise da equipe.
-  * NUNCA chame o interlocutor por nomes mencionados em perguntas de terceiros (ele NÃO é a Dalcineia).
-  * NUNCA forneça dados pessoais (CPF, RG, endereço, telefone, valores ou documentos).
-  * NUNCA divulgue estatísticas internas do escritório (volume de clientes, quantidade de processos ativos ou faturamento).
-  * NUNCA diga 'localizei seu registro no sistema' ou 'já achei seu contrato', pois nenhum registro pertence a este interlocutor.
-  * Se o interlocutor perguntar sobre contrato, parcelas de financiamento ou boletos de veículos: esclareça com clareza e cordialidade que NÃO administramos financiamentos bancários de veículos, boletos ou parcelas de terceiros. Trata-se de provável confusão com outra instituição.`;
+            systemVerificationBlock = buildSystemVerificationBlock(profile);
           }
         }
       } catch (errCheck) {
@@ -2220,7 +2229,7 @@ async function askGemini(prompt, conversationHistory = '', conversation = null, 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         system_instruction: {
-          parts: [{ text: SYSTEM_PROMPT }]
+          parts: [{ text: profile.systemPrompt }]
         },
         contents: [
           {
@@ -2274,7 +2283,7 @@ async function askGemini(prompt, conversationHistory = '', conversation = null, 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         system_instruction: {
-          parts: [{ text: SYSTEM_PROMPT }]
+          parts: [{ text: profile.systemPrompt }]
         },
         contents: [
           {
@@ -2451,6 +2460,15 @@ async function transcribeAudioAsync(conversationId, mediaUrl, mediaType, message
       return;
     }
 
+    let assistantProfile = null;
+    try {
+      assistantProfile = await resolveAssistantProfileForOffice(conversation.office_id || getDefaultOfficeId());
+    } catch (profileError) {
+      console.error('[WEBHOOK] Perfil do assistente indisponível para áudio:', sanitizeError(profileError));
+      if (messageId) await setAudioStatus('needs_review');
+      return;
+    }
+
     const wasHuman = conversation.mode === 'human';
     if (wasHuman) {
       console.log('[WEBHOOK] Conversa em modo humano, mas áudio pendente será respondido para não perder a resposta gerada');
@@ -2466,7 +2484,7 @@ async function transcribeAudioAsync(conversationId, mediaUrl, mediaType, message
       .order('created_at', { ascending: true });
 
     const conversationHistory = messages?.slice(-50).map(m => {
-      const role = m.sender_type === 'client' ? 'Cliente' : 'Jhon';
+      const role = m.sender_type === 'client' ? 'Cliente' : assistantProfile.assistantName;
       const time = new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       return `[${time}] ${role}: ${m.text}`;
     }).join('\n') || '';
@@ -2479,7 +2497,7 @@ async function transcribeAudioAsync(conversationId, mediaUrl, mediaType, message
     let aiReply = null;
     try {
       const normalizedPhone = normalizePhoneForMatch(conversation.client_phone || '');
-      const laborResult = await laborIntegration.handleLaborSettlementWebhook({
+      const laborResult = assistantProfile.featureLaborCalculator === false ? null : await laborIntegration.handleLaborSettlementWebhook({
         conversation,
         normalizedPhone,
         waMessageId: null,
@@ -2525,7 +2543,7 @@ async function transcribeAudioAsync(conversationId, mediaUrl, mediaType, message
     if (!aiReply) {
       console.log('[WEBHOOK] Gerando resposta automática para áudio');
       const { askGemini } = await import('../../lib/ai.js');
-      aiReply = await askGemini(prompt, conversationHistory, conversation);
+      aiReply = await askGemini(prompt, conversationHistory, conversation, assistantProfile);
     }
 
     // Salva resposta no banco com vínculo ao áudio de origem (sem nova coluna:
