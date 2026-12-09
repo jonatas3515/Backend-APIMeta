@@ -16,7 +16,7 @@ import { semanticSearch } from '../../lib/knowledge-embeddings.js';
 import { detectNeedsHuman, notifyAdminHandoff, EXPRESS_HUMAN_KEYWORDS } from '../../lib/needsHuman.js';
 import { SYSTEM_PROMPT } from '../../lib/systemPrompt.js';
 import { getDefaultOfficeId } from '../../lib/officeContext.js';
-import { startWebhookTenantShadowObservation } from '../../lib/tenantResolver.js';
+import { resolveTenantContextFromWebhookValue, logTenantResolution } from '../../lib/tenantResolver.js';
 const laborIntegration = require('../../lib/laborWebhookIntegration.js');
 const { classifyLaborIntent } = require('../../lib/laborSettlementIntent.js');
 
@@ -141,7 +141,11 @@ export default async function handler(req, res) {
       const messages = value?.messages;
       const statuses = value?.statuses;
 
-      startWebhookTenantShadowObservation(value, log, waitUntil);
+      const tenantContext = await resolveTenantContextFromWebhookValue(value);
+      logTenantResolution(tenantContext, log);
+      if (!tenantContext.ok) {
+        return ack();
+      }
 
       log('post_parsed', { messageCount: messages?.length || 0, statusCount: statuses?.length || 0 });
 
@@ -237,7 +241,7 @@ export default async function handler(req, res) {
         const bump = () => ++seqCounter;
         try {
           // Buscar ou criar conversa no Supabase
-          conversation = await getOrCreateConversation(from, clientName);
+          conversation = await getOrCreateConversation(from, clientName, tenantContext.officeId);
 
           if (!conversation || !conversation.id) {
             log.error('invalid_conversation');
@@ -412,7 +416,7 @@ export default async function handler(req, res) {
         
         // Sugerir marcação de documento no checklist
         if (publicUrl && (messageType === 'image' || messageType === 'document' || messageType === 'video' || messageType === 'audio')) {
-          await suggestDocumentChecklist(conversation.id, publicUrl, messageType, textBody, message);
+          await suggestDocumentChecklist(conversation.id, publicUrl, messageType, textBody, message, tenantContext.officeId);
         }
 
         // Marca conversa como não lida para o atendente. Se estiver
@@ -950,7 +954,7 @@ export default async function handler(req, res) {
 
       // Carregar memória do cliente para contexto
       const __tGemini = Date.now();
-      const clientMemory = await loadClientMemory(conversation.id, from);
+      const clientMemory = await loadClientMemory(conversation.id, from, tenantContext.officeId);
       const clientMemoryText = formatClientMemory(clientMemory);
 
       // Chamar Gemini com await (timeout de 15s)
@@ -961,7 +965,7 @@ export default async function handler(req, res) {
         log('vision_failure_reason', { reason: 'vision_media_unavailable' });
       } else {
         try {
-          aiReply = await askGemini(promptForAI, conversationHistory, conversation, log, visionMedia, clientMemoryText);
+          aiReply = await askGemini(promptForAI, conversationHistory, conversation, log, visionMedia, clientMemoryText, tenantContext.officeId);
           if (visionMedia) {
             log('vision_response_generated', { responseLength: aiReply?.length || 0 });
           }
@@ -994,7 +998,7 @@ export default async function handler(req, res) {
       // a resposta ao assunto da mensagem. Se o próprio Gemini já incluiu o aviso,
       // não duplica. Recusa registrada impede reenvio. Se o consentimento já estiver
       // ativo no perfil/sistema, JAMAIS reenvia o aviso.
-      const hasActiveConsent = await hasClientActiveLgpdConsent(conversation, from);
+      const hasActiveConsent = await hasClientActiveLgpdConsent(conversation, from, tenantContext.officeId);
       const lgpdAlreadySent = !!conversation?.intake_data?.consent_request_sent_at ||
         (activeMessages || []).some(m => m.sender_type === 'ai' && typeof m.text === 'string' && m.text.includes('politica-de-privacidade'));
       const consentDeclined = conversation?.intake_data?.consent_request_status === 'declined';
@@ -1136,7 +1140,7 @@ async function handleIntake(conversation, clientMessage, log = () => {}, lastRep
 }
 
 // Função para buscar ou criar conversa
-async function getOrCreateConversation(phoneNumber, clientName) {
+async function getOrCreateConversation(phoneNumber, clientName, officeId = getDefaultOfficeId()) {
   if (!supabase) {
     console.warn('[SUPABASE] Cliente não configurado');
     return null;
@@ -1150,6 +1154,7 @@ async function getOrCreateConversation(phoneNumber, clientName) {
       .from('conversations')
       .select('*')
       .eq('client_phone_normalized', normalizedPhone)
+      .eq('office_id', officeId)
       .order('updated_at', { ascending: false })
       .limit(1)
       .single();
@@ -1165,7 +1170,7 @@ async function getOrCreateConversation(phoneNumber, clientName) {
       const isStale = Number.isFinite(lastActivity) && (Date.now() - lastActivity) > STALE_MS;
       if (isStale) {
         const prevIntake = (existing.intake_data && typeof existing.intake_data === 'object') ? existing.intake_data : {};
-        const hasActiveConsent = await hasClientActiveLgpdConsent(existing, phoneNumber);
+        const hasActiveConsent = await hasClientActiveLgpdConsent(existing, phoneNumber, officeId);
 
         const resetIntake = {
           reset_at: new Date().toISOString()
@@ -1212,7 +1217,7 @@ async function getOrCreateConversation(phoneNumber, clientName) {
     let initialConsentValue = undefined;
 
     try {
-      const priorConsentActive = await hasClientActiveLgpdConsent(null, phoneNumber);
+      const priorConsentActive = await hasClientActiveLgpdConsent(null, phoneNumber, officeId);
       if (priorConsentActive) {
         initialConsentStatus = 'granted';
         initialConsentValue = true;
@@ -1235,7 +1240,7 @@ async function getOrCreateConversation(phoneNumber, clientName) {
       client_name: clientName || 'Cliente',
       status: 'open',
       mode: 'bot',
-      office_id: getDefaultOfficeId(),
+      office_id: officeId,
       intake_data: initialIntake
     };
 
@@ -1246,7 +1251,7 @@ async function getOrCreateConversation(phoneNumber, clientName) {
       .single();
 
     // Fallback: migration 064 ainda nao aplicada (coluna office_id ausente)
-    if (createError && createError.message && createError.message.includes('office_id')) {
+    if (createError && createError.message && createError.message.includes('office_id') && officeId === getDefaultOfficeId()) {
       const legacyInsert = { ...conversationInsert };
       delete legacyInsert.office_id;
       const { data: fallbackConv, error: fallbackError } = await supabase
@@ -1546,7 +1551,8 @@ async function handlePrivacyRequest(conversation, textBody, from, req, extraData
   return { handled: true, declined: true };
 }
 
-async function hasClientActiveLgpdConsent(conversation, phoneNumber) {
+async function hasClientActiveLgpdConsent(conversation, phoneNumber, officeId = null) {
+  const tenantOfficeId = officeId || conversation?.office_id || getDefaultOfficeId();
   const intake = conversation?.intake_data || {};
   if (intake.consent === true || intake.consent_request_status === 'granted') {
     return true;
@@ -1581,6 +1587,7 @@ async function hasClientActiveLgpdConsent(conversation, phoneNumber) {
         .from('conversations')
         .select('id, intake_data')
         .eq('client_phone_normalized', normalized)
+        .eq('office_id', tenantOfficeId)
         .order('updated_at', { ascending: false })
         .limit(10);
 
@@ -1937,10 +1944,10 @@ function isRelevantChunk(query, chunk) {
   return keywords.some(k => haystack.includes(k));
 }
 
-async function getKnowledgeContext(prompt, log = () => {}) {
+async function getKnowledgeContext(prompt, log = () => {}, officeId = null) {
   if (!supabase || prompt.length < 15) return '';
   try {
-    const { chunks } = await semanticSearch(supabase, { query: prompt, topK: 3, minRank: 0.45 });
+    const { chunks } = await semanticSearch(supabase, { query: prompt, topK: 3, minRank: 0.45, officeId });
     const relevantChunks = (chunks || []).filter(c => isRelevantChunk(prompt, c));
     log('rag_filter_result', { retrieved: (chunks || []).length, relevant: relevantChunks.length });
     if (!relevantChunks.length) return '';
@@ -2078,9 +2085,10 @@ function getLastQuestionFromReply(text) {
   return { text: sanitized, fingerprint };
 }
 
-async function askGemini(prompt, conversationHistory = '', conversation = null, log = () => {}, mediaData = null, clientMemoryText = '') {
+async function askGemini(prompt, conversationHistory = '', conversation = null, log = () => {}, mediaData = null, clientMemoryText = '', tenantOfficeId = null) {
   // Prepara fatos e sinais de conhecimento antes de qualquer await, para que
   // o fallback também tenha acesso ao knowledgeBlock.
+  const effectiveOfficeId = tenantOfficeId || conversation?.office_id || getDefaultOfficeId();
   const previousFacts = (conversation && conversation.intake_data && conversation.intake_data.confirmedFacts) || {};
   const facts = extractConfirmedFacts(prompt, previousFacts);
   if (conversation) {
@@ -2104,7 +2112,7 @@ async function askGemini(prompt, conversationHistory = '', conversation = null, 
     console.log('[GEMINI] API Key presente?', GEMINI_API_KEY ? 'Sim' : 'NÃO');
 
     if (wantsKnowledge) {
-      knowledgeBlock = await getKnowledgeContext(prompt, log);
+      knowledgeBlock = await getKnowledgeContext(prompt, log, effectiveOfficeId);
     }
     const useKnowledge = wantsKnowledge && !!knowledgeBlock;
     log(useKnowledge ? 'rag_called' : 'rag_skipped', {
@@ -2118,6 +2126,7 @@ async function askGemini(prompt, conversationHistory = '', conversation = null, 
           .from('cases')
           .select('id, title, process_number, status, procedural_step')
           .eq('conversation_id', conversation.id)
+          .eq('office_id', effectiveOfficeId)
           .neq('status', 'encerrado')
           .limit(5);
 
@@ -2141,6 +2150,7 @@ async function askGemini(prompt, conversationHistory = '', conversation = null, 
                   .from('cases')
                   .select('id, title, process_number, status, procedural_step')
                   .eq('client_id', matchedClients[0].id)
+                  .eq('office_id', effectiveOfficeId)
                   .neq('status', 'encerrado')
                   .limit(3);
                 if (pCases && pCases.length > 0) phoneCases = pCases;
@@ -2676,16 +2686,19 @@ function getFileExtension(mimeType, messageType) {
 }
 
 // Sugerir marcação de documento no checklist do caso
-async function suggestDocumentChecklist(conversationId, publicUrl, messageType, textBody, message) {
+async function suggestDocumentChecklist(conversationId, publicUrl, messageType, textBody, message, officeId = null) {
   try {
     // Buscar caso ativo da conversa
-    const { data: cases, error: caseError } = await supabase
+    let casesQuery = supabase
       .from('cases')
       .select('id, case_type')
       .eq('conversation_id', conversationId)
       .neq('status', 'encerrado')
       .order('created_at', { ascending: false })
       .limit(1);
+    if (officeId) casesQuery = casesQuery.eq('office_id', officeId);
+
+    const { data: cases, error: caseError } = await casesQuery;
 
     if (caseError || !cases || cases.length === 0) {
       console.log('[WEBHOOK] ℹ️ Nenhum caso ativo para sugerir documento');
@@ -2822,5 +2835,5 @@ async function processDeliveryStatuses(statuses) {
 }
 
 // Hooks de teste (não afetam a rota; Next usa apenas o default export)
-export const __test__ = { transcribeAudioAsync, processDeliveryStatuses, hasClientActiveLgpdConsent };
+export const __test__ = { transcribeAudioAsync, processDeliveryStatuses, hasClientActiveLgpdConsent, getOrCreateConversation, askGemini };
 

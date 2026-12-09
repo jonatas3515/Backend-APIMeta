@@ -7,7 +7,7 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://synthetic.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'your_supabase_service_role_key';
 process.env.WEBHOOK_VERIFY_TOKEN = 'your_verify_token';
 process.env.WHATSAPP_TOKEN = 'your_whatsapp_token';
-process.env.WHATSAPP_PHONE_NUMBER_ID = 'your_phone_number_id';
+process.env.WHATSAPP_PHONE_NUMBER_ID = 'MOCK-PHONE-ID-FOR-TESTING';
 process.env.GOOGLE_AI_API_KEY = 'your_google_ai_api_key';
 process.env.NEVES_COSTA_IMAGE_URL = 'https://example.com/Aviso.jpg';
 
@@ -440,7 +440,7 @@ describe('Webhook media real path', () => {
         changes: [{
           value: {
             messaging_product: 'whatsapp',
-            metadata: { display_phone_number: '123456789', phone_number_id: 'your_phone_number_id' },
+            metadata: { display_phone_number: '123456789', phone_number_id: 'MOCK-PHONE-ID-FOR-TESTING' },
             contacts: [{ profile: { name: 'Izabelle' }, wa_id: '556992141557' }],
             messages: [{
               from: '556992141557',
@@ -484,7 +484,7 @@ describe('Webhook media real path', () => {
         changes: [{
           value: {
             messaging_product: 'whatsapp',
-            metadata: { display_phone_number: '123456789', phone_number_id: 'your_phone_number_id' },
+            metadata: { display_phone_number: '123456789', phone_number_id: 'MOCK-PHONE-ID-FOR-TESTING' },
             contacts: [{ profile: { name: 'Izabelle' }, wa_id: '556992141557' }],
             messages: [{
               from: '556992141557',

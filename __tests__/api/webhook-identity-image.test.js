@@ -9,7 +9,7 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://synthetic.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'your_supabase_service_role_key';
 process.env.WEBHOOK_VERIFY_TOKEN = 'your_verify_token';
 process.env.WHATSAPP_TOKEN = 'your_whatsapp_token';
-process.env.WHATSAPP_PHONE_NUMBER_ID = 'your_phone_number_id';
+process.env.WHATSAPP_PHONE_NUMBER_ID = 'MOCK-PHONE-ID-FOR-TESTING';
 
 global.__testMessages = [];
 global.__testConversation = null;

@@ -114,7 +114,14 @@ jest.mock('../../lib/bot-responses.js', () => ({ detectThanks: jest.fn(() => fal
 jest.mock('../../lib/knowledge-embeddings.js', () => ({ semanticSearch: jest.fn() }));
 jest.mock('../../lib/systemPrompt.js', () => ({ SYSTEM_PROMPT: '' }));
 jest.mock('../../lib/tenantResolver.js', () => ({
-  startWebhookTenantShadowObservation: jest.fn()
+  resolveTenantContextFromWebhookValue: jest.fn(async () => ({
+    ok: true,
+    officeId: '00000000-0000-0000-0000-000000000001',
+    source: 'test',
+    result: 'match',
+    isDefaultOffice: true
+  })),
+  logTenantResolution: jest.fn()
 }));
 jest.mock('@vercel/functions', () => ({ waitUntil: jest.fn(p => p) }));
 
