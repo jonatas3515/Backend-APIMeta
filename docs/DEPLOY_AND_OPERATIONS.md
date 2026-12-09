@@ -62,6 +62,18 @@ Este documento define o procedimento padrão e repetível para alterações de c
      3. Fazer merge `staging` → `main` e `git push origin main` imediatamente em seguida para publicar na Vercel Production.
      4. Verificar o site em produção (health check + verificação dos casos/tarefas existentes intactos).
 
+   - Para a Etapa 3 do assistente multi-tenant, a publicação em produção ainda exige aprovação humana explícita. Quando aprovada, aplicar somente após backup, nesta ordem:
+     ```bash
+     node scripts/db-migrate.js --env production --confirm --file 098_office_whatsapp_channels.sql --dry-run
+     node scripts/db-migrate.js --env production --confirm --file 099_office_assistant_settings.sql --dry-run
+     node scripts/db-migrate.js --env production --confirm --file 100_seed_matrix_assistant_settings.sql --dry-run
+     node scripts/db-migrate.js --env production --confirm --file 098_office_whatsapp_channels.sql
+     node scripts/db-migrate.js --env production --confirm --file 099_office_assistant_settings.sql
+     node scripts/db-migrate.js --env production --confirm --file 100_seed_matrix_assistant_settings.sql
+     node scripts/upsert-legacy-whatsapp-channel.js --env production --confirm
+     ```
+   - `WHATSAPP_CHANNEL_ENCRYPTION_KEY` deve ser configurada como chave dedicada antes de cadastrar canais cifrados; o canal legado da matriz continua usando somente as variáveis de ambiente já existentes até o roteamento ser implementado.
+
 ---
 
 ## 3. Regra de Aprovação Humana
