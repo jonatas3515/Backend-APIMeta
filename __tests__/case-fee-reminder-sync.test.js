@@ -70,7 +70,7 @@ describe('sincronização determinística da tarefa de honorários', () => {
 
   test('salvamentos repetidos atualizam a mesma tarefa e não inserem duplicidade', async () => {
     const notes = feeNotes();
-    const caseData = { id: 'case-1', office_id: 'office-1', title: 'Caso X', notes };
+    const caseData = { id: 'case-1', office_id: 'office-1', title: 'Caso X', notes, case_value: 10000 };
     currentClient = makeClient({ caseData, existingTask: { id: 'task-1', status: 'pendente' } });
 
     const first = await patchCase(notes);
@@ -85,7 +85,7 @@ describe('sincronização determinística da tarefa de honorários', () => {
 
   test('sem tarefa existente cria uma única tarefa com idempotency_key determinística', async () => {
     const notes = feeNotes();
-    const caseData = { id: 'case-1', office_id: 'office-1', title: 'Caso X', notes };
+    const caseData = { id: 'case-1', office_id: 'office-1', title: 'Caso X', notes, case_value: 10000 };
     currentClient = makeClient({ caseData, existingTask: null });
 
     const res = await patchCase(notes);
@@ -103,7 +103,7 @@ describe('sincronização determinística da tarefa de honorários', () => {
 
   test('honorário pago ou alerta desativado cancela a cobrança pendente sem apagar histórico', async () => {
     const notes = feeNotes({ fee_paid: true });
-    const caseData = { id: 'case-1', office_id: 'office-1', title: 'Caso X', notes };
+    const caseData = { id: 'case-1', office_id: 'office-1', title: 'Caso X', notes, case_value: 10000 };
     currentClient = makeClient({ caseData, existingTask: { id: 'task-1', status: 'pendente' } });
 
     const res = await patchCase(notes);

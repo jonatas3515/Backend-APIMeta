@@ -25,7 +25,7 @@ import CaseDecisionExtractorModal from './CaseDecisionExtractorModal';
 import CaseFinalizeModal from './CaseFinalizeModal';
 import SubscriptionModal from './SubscriptionModal';
 import { canAccessFeature } from '../lib/plans';
-import { parseCaseFee, calculateFeeAmount, serializeFeeIntoNotes, stripFeeFromNotes } from '../lib/caseFeeHelper';
+import { parseCaseFee, calculateFeeAmount, serializeFeeIntoNotes, stripFeeFromNotes, getCaseFeeInstallments, getCaseFeeFinancials } from '../lib/caseFeeHelper';
 
 const PROCEDURAL_STEP_LABELS = {
   conciliacao: 'Conciliação',
@@ -130,6 +130,7 @@ export default function CasesPanel({ notice }) {
     procedural_step: '',
     case_value: '',
     distribution_date: '',
+    fee_configured: true,
     fee_type: 'percentual',
     fee_percentage: '30',
     fee_basis: 'condenacao',
@@ -394,7 +395,14 @@ export default function CasesPanel({ notice }) {
         : Number(payload.case_value);
 
       // Salva dados de honorários personalizados (em notes estruturado)
+      const previousFee = editingCase ? parseCaseFee(editingCase) : null;
       const feeData = {
+        ...(previousFee ? {
+          fee_paid_at: previousFee.fee_paid_at,
+          fee_received_by: previousFee.fee_received_by,
+          fee_receipt_idempotency_key: previousFee.fee_receipt_idempotency_key,
+          fee_receipt_note: previousFee.fee_receipt_note
+        } : {}),
         fee_type: formData.fee_type || 'percentual',
         fee_percentage: Number(formData.fee_percentage) || 30,
         fee_basis: formData.fee_basis || 'condenacao',
@@ -411,7 +419,13 @@ export default function CasesPanel({ notice }) {
         fee_due_date: formData.fee_due_date || null,
         fee_notify_due: formData.fee_notify_due !== false
       };
-      payload.notes = serializeFeeIntoNotes(payload.notes, feeData);
+      if (formData.fee_configured === false) {
+        payload.notes = stripFeeFromNotes(payload.notes);
+        payload.fee_management = { version: 1, contractual_configured: false };
+      } else {
+        payload.notes = serializeFeeIntoNotes(payload.notes, feeData);
+        payload.fee_management = { version: 1, contractual_configured: true };
+      }
 
       let savedCaseId = editingCase ? editingCase.id : null;
       if (editingCase) {
@@ -468,6 +482,7 @@ export default function CasesPanel({ notice }) {
         procedural_step: '',
         case_value: '',
         distribution_date: '',
+        fee_configured: true,
         fee_type: 'percentual',
         fee_percentage: '30',
         fee_basis: 'condenacao',
@@ -523,6 +538,7 @@ export default function CasesPanel({ notice }) {
       procedural_step: caseItem.procedural_step || '',
       case_value: caseItem.case_value ?? '',
       distribution_date: caseItem.distribution_date || '',
+      fee_configured: feeInfo.fee_contractual_configured !== false,
       fee_type: feeInfo.fee_type || 'percentual',
       fee_percentage: feeInfo.fee_percentage != null ? String(feeInfo.fee_percentage) : '30',
       fee_basis: feeInfo.fee_basis || 'condenacao',
@@ -884,7 +900,7 @@ export default function CasesPanel({ notice }) {
                     className="px-3 py-2 border rounded text-sm text-white bg-[#1B1D1E]"
                   />
                   <span className="text-[10px] text-gray-500">
-                    {formData.case_value ? `Honorários estimados (20% sucumbência/contratual): R$ ${(Number(formData.case_value) * 0.20).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Reflete o valor da ação. Honorários calculados em % ou no simulador.'}
+                    {formData.case_value ? `Referência financeira da causa: R$ ${Number(formData.case_value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Reflete o valor da ação. Honorários contratuais são configurados abaixo; sucumbência judicial é controlada separadamente.'}
                   </span>
                 </div>
                 <label className="flex flex-col text-xs text-gray-500 gap-1">
@@ -901,7 +917,7 @@ export default function CasesPanel({ notice }) {
               {/* Seção de Honorários do Escritório */}
               <div className="mt-4 pt-4 border-t border-gray-800">
                 <h4 className="text-sm font-semibold text-gray-300 mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <span>💰 Configuração de Honorários Advocatícios</span>
+                  <span>💰 Configuração de Honorários Contratuais</span>
                   <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                     {(() => {
                       const preview = calculateFeeAmount({
@@ -912,10 +928,48 @@ export default function CasesPanel({ notice }) {
                         fee_fixed_value: formData.fee_fixed_value ? Number(formData.fee_fixed_value) : null,
                         case_value: formData.case_value
                       });
-                      return `Honorários estimados: R$ ${preview.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                      return formData.fee_configured === false
+                        ? 'Honorários contratuais não configurados'
+                        : `Honorários estimados: R$ ${preview.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                     })()}
                   </span>
                 </h4>
+                <label className="mb-3 flex items-center gap-2 text-xs font-medium text-gray-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.fee_configured !== false}
+                    onChange={(e) => setFormData({ ...formData, fee_configured: e.target.checked })}
+                    className="h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500"
+                  />
+                  Configurar honorários contratuais neste caso
+                </label>
+                {formData.fee_configured === false && (
+                  <p className="mb-3 rounded-lg border border-gray-800 bg-[#181A1B] p-2 text-[11px] text-gray-400">
+                    Este caso ficará apenas com eventuais honorários de sucumbência extraídos de decisões; nenhum honorário contratual será criado ao salvar.
+                  </p>
+                )}
+                {editingCase && (() => {
+                  const currentFee = parseCaseFee(editingCase);
+                  const currentFinancials = getCaseFeeFinancials(editingCase);
+                  if (!currentFinancials.succumbency.configured) return null;
+                  return (
+                    <div className="mb-3 rounded-lg border border-teal-900/60 bg-teal-950/20 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-bold text-teal-200">⚖️ Honorários de sucumbência (judiciais, independentes do contrato)</p>
+                        <span className={`text-[10px] px-2 py-0.5 rounded ${currentFinancials.succumbency.fully_paid ? 'bg-emerald-950/60 text-emerald-300' : 'bg-yellow-950/60 text-yellow-300'}`}>
+                          {currentFinancials.succumbency.fully_paid ? 'recebidos' : 'em aberto'}
+                        </span>
+                      </div>
+                      <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                        <span className="text-gray-500">Percentual/base<br /><strong className="text-gray-200">{currentFee.succumbency_fee_percentage != null ? `${currentFee.succumbency_fee_percentage}%` : 'não informado'} · {currentFee.succumbency_fee_basis}</strong></span>
+                        <span className="text-gray-500">Valor estimado<br /><strong className="text-gray-200">R$ {currentFinancials.succumbency.total.toFixed(2)}</strong></span>
+                        <span className="text-gray-500">Saldo aberto<br /><strong className="text-yellow-300">R$ {currentFinancials.succumbency.open.toFixed(2)}</strong></span>
+                      </div>
+                      <p className="mt-1 text-[10px] text-gray-500">A baixa dessa verba é feita em Relatórios/Central financeira e não altera os honorários contratuais.</p>
+                    </div>
+                  );
+                })()}
+                <fieldset disabled={formData.fee_configured === false} className="contents">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-gray-300 mb-1">Tipo de Honorários</label>
@@ -997,10 +1051,11 @@ export default function CasesPanel({ notice }) {
                         type="checkbox"
                         checked={!!formData.fee_paid}
                         onChange={(e) => setFormData({ ...formData, fee_paid: e.target.checked })}
-                        className="h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                        disabled={!!editingCase}
+                        className="h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
                       />
                       <span className="text-xs font-bold text-white">
-                        Honorários 100% Pagos / Recebidos (marcar se já recebeu o valor integral)
+                        Honorários 100% Pagos / Recebidos {editingCase ? '(somente leitura; use o recebimento auditado)' : '(marcar se já recebeu o valor integral)'}
                       </span>
                     </label>
                     {formData.fee_paid && (
@@ -1071,7 +1126,7 @@ export default function CasesPanel({ notice }) {
                             onChange={(e) => setFormData({ ...formData, fee_is_installment: e.target.checked })}
                             className="h-3.5 w-3.5 rounded text-indigo-600 focus:ring-indigo-500"
                           />
-                          <span>Honorários Parcelados</span>
+                          <span>Honorários contratuais parcelados</span>
                         </label>
 
                         {formData.fee_is_installment && (
@@ -1110,6 +1165,24 @@ export default function CasesPanel({ notice }) {
                                   const valorParcela = restante / parcelas;
                                   return `Restante a parcelar: R$ ${restante.toFixed(2)} (${parcelas}x de R$ ${valorParcela.toFixed(2)})`;
                                 })()}
+                              </div>
+                            )}
+
+                            {editingCase && (
+                              <div className="p-2 bg-[#181A1B] border border-gray-800 rounded text-[11px] text-gray-300 space-y-1.5">
+                                <p className="font-bold text-gray-200">Parcelas registradas neste caso</p>
+                                <div className="grid grid-cols-1 gap-1">
+                                  {getCaseFeeInstallments(editingCase).map((installment) => (
+                                    <div key={installment.number} className="flex flex-wrap items-center justify-between gap-2 rounded bg-[#1B1D1E] px-2 py-1">
+                                      <span>Parcela {installment.label}</span>
+                                      <span className={installment.paid ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
+                                        {installment.paid ? `Paga em ${formatDateOnlyBR(installment.payment_date)}` : `Aberta · ${installment.due_date ? formatDateOnlyBR(installment.due_date) : 'sem vencimento'}`}
+                                      </span>
+                                      <span className="font-mono">R$ {(installment.paid ? (installment.paid_amount ?? installment.amount) : installment.amount).toFixed(2)}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                                <p className="text-[10px] text-gray-500">A baixa parcela a parcela é feita pelo botão de recebimento em Relatórios, com confirmação transacional no banco.</p>
                               </div>
                             )}
                           </div>
@@ -1151,6 +1224,7 @@ export default function CasesPanel({ notice }) {
                     </span>
                   </div>
                 )}
+                </fieldset>
               </div>
             </div>
           </div>

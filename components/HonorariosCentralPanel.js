@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { safeError } from '../lib/safeLogger';
-import { parseCaseFee } from '../lib/caseFeeHelper';
+import { getCaseFeeFinancials, parseCaseFee } from '../lib/caseFeeHelper';
 import CaseFeeReceiptModal from './CaseFeeReceiptModal';
 import useRefreshOnFocus from '../lib/useRefreshOnFocus';
 import { daysUntilDateOnly, formatDateOnlyBR } from '../lib/dateOnly';
@@ -26,9 +26,8 @@ export default function HonorariosCentralPanel() {
             .map((c) => {
               const fee = parseCaseFee(c);
               const valorCausa = Number(c.case_value) || 0;
-              const honorarioEstimado = fee.fee_final_value != null
-                ? fee.fee_final_value
-                : (fee.awarded_value != null ? fee.awarded_value * (fee.fee_percentage / 100) : valorCausa * (fee.fee_percentage / 100));
+              const financials = getCaseFeeFinancials(c);
+              const honorarioEstimado = financials.contractual.open;
 
               return {
                 id: c.id,
@@ -37,14 +36,16 @@ export default function HonorariosCentralPanel() {
                 titulo: c.title,
                 processo: c.process_number,
                 status: c.status,
-                data: fee.fee_due_date,
+                data: financials.contractual.next_due_date,
                 valorCausa,
-                awardedValue: fee.awarded_value,
+                awardedValue: fee.awarded_value ?? fee.succumbency_awarded_value,
                 feeType: fee.fee_type,
                 feePercentage: fee.fee_percentage,
                 feeBasis: fee.fee_basis,
-                feePaid: fee.fee_paid,
+                feePaid: financials.contractual.open <= 0,
                 honorarioEstimado,
+                installmentsCount: financials.contractual.installments_count,
+                paidInstallmentsCount: financials.contractual.paid_installments_count,
                 valor: honorarioEstimado
               };
             })
@@ -114,8 +115,20 @@ export default function HonorariosCentralPanel() {
         <CaseFeeReceiptModal
           caseItem={receiptEvent.caseItem}
           onClose={() => setReceiptEvent(null)}
-          onReceipt={() => {
-            setEventos((prev) => prev.filter((e) => e.id !== receiptEvent.id));
+          onReceipt={(updated) => {
+            const updatedCase = { ...receiptEvent.caseItem, ...updated };
+            const updatedFinancials = getCaseFeeFinancials(updatedCase);
+            setEventos((prev) => {
+              if (updatedFinancials.contractual.open <= 0) return prev.filter((e) => e.id !== receiptEvent.id);
+              return prev.map((e) => (e.id === receiptEvent.id ? {
+                ...e,
+                caseItem: updatedCase,
+                data: updatedFinancials.contractual.next_due_date,
+                honorarioEstimado: updatedFinancials.contractual.open,
+                valor: updatedFinancials.contractual.open,
+                paidInstallmentsCount: updatedFinancials.contractual.paid_installments_count
+              } : e));
+            });
             setReceiptEvent(null);
             setMsg({ type: 'success', text: 'Recebimento confirmado. O caso não foi encerrado por esta ação.' });
           }}
@@ -182,6 +195,7 @@ export default function HonorariosCentralPanel() {
                         <div className="text-right">
                           <p className="text-[10px] text-gray-500 font-medium">
                             Honorários ({item.feeType === 'fixo' ? 'Fixo' : `${item.feePercentage}%`})
+                            {item.installmentsCount > 0 ? ` · ${item.paidInstallmentsCount}/${item.installmentsCount} parcelas` : ''}
                           </p>
                           <p className="text-sm font-bold text-emerald-400">{brl(item.honorarioEstimado)}</p>
                           <p className="text-[10px] text-gray-400">

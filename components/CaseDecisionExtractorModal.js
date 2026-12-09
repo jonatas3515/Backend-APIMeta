@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
-import { serializeFeeIntoNotes } from '../lib/caseFeeHelper';
+import { buildSuccumbencyFeeManagement, serializeAwardedValueIntoNotes } from '../lib/caseFeeHelper';
 import { resolveDecisionDeadline } from '../lib/decisionDeadline';
 import { useAuth } from '../lib/useAuth';
 import { canAccessFeature, isTrialActive, calculateTrialDaysRemaining } from '../lib/plans';
@@ -584,19 +584,19 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           const atoLabel = analysis.tipo_ato || 'Movimentação';
           let newNotes = analysis.resumo ? `[${eventDate} - ${atoLabel}]: ${analysis.resumo.trim()}` : '';
 
-          if (applyFees && (editableCondenacao || editableHonorariosPercentual)) {
-            const valCond = Number(editableCondenacao) || null;
-            const pct = Number(editableHonorariosPercentual) || 20;
-            const finalEst = valCond ? (valCond * pct) / 100 : null;
-            const feeData = {
-              fee_type: 'percentual',
-              fee_percentage: pct,
-              fee_basis: 'condenacao',
+          const valCond = applyFees && editableCondenacao ? Number(editableCondenacao) : null;
+          const pct = applyFees && editableHonorariosPercentual ? Number(editableHonorariosPercentual) : null;
+          const succumbencyValue = valCond && pct ? Number(((valCond * pct) / 100).toFixed(2)) : null;
+          const feeManagement = applyFees && (valCond || pct)
+            ? buildSuccumbencyFeeManagement(null, {
+              percentage: pct,
               awarded_value: valCond,
-              fee_final_value: finalEst
-            };
-            newNotes = serializeFeeIntoNotes(newNotes, feeData);
-          }
+              basis: 'condenacao',
+              value: succumbencyValue,
+              source: 'ai_extract',
+              contractual_configured: false
+            })
+            : null;
 
           const courtDivisionName = (newCaseData.court_division || dp.vara || dp.orgao_julgador || '').trim() || null;
           const agencyName = (newCaseData.agency || dp.orgao_julgador || courtDivisionName || '').trim() || null;
@@ -622,7 +622,8 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
             agency: agencyName,
             client_role: representedRole,
             municipality: municipalityName,
-            idempotency_key: batchToken
+            idempotency_key: batchToken,
+            ...(feeManagement ? { fee_management: feeManagement } : {})
           };
 
           const createdCase = await apiJson('/api/cases', {
@@ -703,17 +704,21 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         }
 
         if (applyFees && (editableCondenacao || editableHonorariosPercentual)) {
-          const valCond = Number(editableCondenacao) || null;
-          const pct = Number(editableHonorariosPercentual) || 20;
-          const finalEst = valCond ? Number(((valCond * pct) / 100).toFixed(2)) : null;
-          const feeData = {
-            fee_type: 'percentual',
-            fee_percentage: pct,
-            fee_basis: 'condenacao',
+          const valCond = editableCondenacao ? Number(editableCondenacao) : null;
+          const pct = editableHonorariosPercentual ? Number(editableHonorariosPercentual) : null;
+          const finalEst = valCond && pct ? Number(((valCond * pct) / 100).toFixed(2)) : null;
+          const hasLegacyFeeTag = typeof targetCase?.notes === 'string' && targetCase.notes.includes('[HONORARIOS:');
+          updates.fee_management = buildSuccumbencyFeeManagement(targetCase?.fee_management, {
+            percentage: pct,
             awarded_value: valCond,
-            fee_final_value: finalEst
-          };
-          currentNotes = serializeFeeIntoNotes(currentNotes, feeData);
+            basis: 'condenacao',
+            value: finalEst,
+            source: 'ai_extract',
+            contractual_configured: true
+          });
+          if (valCond != null && hasLegacyFeeTag) {
+            currentNotes = serializeAwardedValueIntoNotes(currentNotes, valCond);
+          }
         }
 
         if (currentNotes !== (targetCase?.notes || '').trim()) {
@@ -1466,7 +1471,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                           placeholder="Ex: 20"
                         />
                         <span className="text-[10px] text-gray-500 mt-0.5 block">
-                          Honorários estimados: <strong className="text-emerald-700">
+                          Sucumbência estimada: <strong className="text-emerald-700">
                             {formatBRL(editableCondenacao ? (Number(editableCondenacao) * (Number(editableHonorariosPercentual) || 20)) / 100 : 0)}
                           </strong>
                         </span>
@@ -1630,7 +1635,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" checked={applyFees} onChange={(e) => setApplyFees(e.target.checked)} className="rounded text-indigo-600" />
-                    <span>Gravar Honorários / Condenação</span>
+                    <span>Gravar Sucumbência / Condenação</span>
                   </label>
                   {(analysis.dados_processo?.comarca || analysis.dados_processo?.vara) && (
                     <label className="flex items-center gap-2 cursor-pointer">

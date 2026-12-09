@@ -6,11 +6,11 @@ const mockApiJson = jest.fn();
 jest.mock('../lib/apiClient', () => ({
   apiJson: (...args) => mockApiJson(...args)
 }));
-jest.mock('../components/CaseFeeReceiptModal', () => function MockReceipt({ onReceipt, onClose }) {
+jest.mock('../components/CaseFeeReceiptModal', () => function MockReceipt({ caseItem, onReceipt, onClose }) {
   return (
     <div>
       <span>Revisão independente de recebimento</span>
-      <button onClick={() => onReceipt({ fee_paid: true })}>Confirmar gravação</button>
+      <button onClick={() => onReceipt({ notes: caseItem.notes.replace('"fee_paid":false', '"fee_paid":true'), fee_management: caseItem.fee_management || {}, fee_paid: true })}>Confirmar gravação</button>
       <button onClick={onClose}>Cancelar recebimento</button>
     </div>
   );

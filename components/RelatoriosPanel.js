@@ -3,7 +3,7 @@ import { apiJson } from '../lib/apiClient';
 import { safeError } from '../lib/safeLogger';
 import ProcessAnalyticsPanel from './ProcessAnalyticsPanel';
 import CaseFeeReceiptModal from './CaseFeeReceiptModal';
-import { parseCaseFee } from '../lib/caseFeeHelper';
+import { getCaseFeeFinancials, getCaseFeeInstallments, parseCaseFee } from '../lib/caseFeeHelper';
 import { addDaysDateOnly, compareDateOnly, formatDateOnlyBR, todayDateOnly } from '../lib/dateOnly';
 import useRefreshOnFocus from '../lib/useRefreshOnFocus';
 
@@ -26,6 +26,7 @@ export default function RelatoriosPanel() {
   const [financeiroSearch, setFinanceiroSearch] = useState('');
   const [financeiroStatusFilter, setFinanceiroStatusFilter] = useState('todos'); // 'todos' | 'ativos' | 'vencidos' | 'prox7' | 'encerrados'
   const [receiptCase, setReceiptCase] = useState(null);
+  const [receiptTarget, setReceiptTarget] = useState(null);
   const [actionMsg, setActionMsg] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   useRefreshOnFocus(() => setRefreshKey((key) => key + 1));
@@ -116,32 +117,27 @@ export default function RelatoriosPanel() {
     return Math.max(0, Math.round((activeConversations / totalConversations) * 100));
   }, [totalConversations, activeConversations]);
 
-  const totalHonorariosAtivos = useMemo(() => {
+  const honorariosResumo = useMemo(() => {
     return cases.reduce((acc, c) => {
-      const fee = parseCaseFee(c);
-      if (fee.fee_paid) return acc;
-      let val = fee.fee_final_value != null ? fee.fee_final_value : (Number(c.case_value) || 0) * (fee.fee_percentage / 100);
-      if (fee.fee_has_entry && fee.fee_entry_paid && fee.fee_entry_value) {
-        val = Math.max(0, val - Number(fee.fee_entry_value));
-      }
-      return acc + (Number(val) || 0);
-    }, 0);
-  }, [cases]);
-
-  const totalHonorariosEncerrados = useMemo(() => {
-    return cases.reduce((acc, c) => {
-      const fee = parseCaseFee(c);
-      const val = fee.fee_final_value != null ? fee.fee_final_value : (Number(c.case_value) || 0) * (fee.fee_percentage / 100);
-
-      if (fee.fee_paid) {
-        return acc + (Number(val) || 0);
-      }
-      if (fee.fee_has_entry && fee.fee_entry_paid && fee.fee_entry_value) {
-        return acc + (Number(fee.fee_entry_value) || 0);
-      }
+      const financials = getCaseFeeFinancials(c);
+      acc.totalOpen += financials.combined.open;
+      acc.totalReceived += financials.combined.received;
+      acc.contractualOpen += financials.contractual.open;
+      acc.contractualReceived += financials.contractual.received;
+      acc.succumbencyOpen += financials.succumbency.open;
+      acc.succumbencyReceived += financials.succumbency.received;
       return acc;
-    }, 0);
+    }, {
+      totalOpen: 0,
+      totalReceived: 0,
+      contractualOpen: 0,
+      contractualReceived: 0,
+      succumbencyOpen: 0,
+      succumbencyReceived: 0
+    });
   }, [cases]);
+  const totalHonorariosAtivos = honorariosResumo.totalOpen;
+  const totalHonorariosEncerrados = honorariosResumo.totalReceived;
 
   // Contadores de prazos e vencimentos trazidos da Central de Honorários
   const urgencias = useMemo(() => {
@@ -156,15 +152,12 @@ export default function RelatoriosPanel() {
     let prox7Total = 0;
 
     cases.forEach((c) => {
-      const fee = parseCaseFee(c);
-      if (fee.fee_paid) return;
-      const valorCausa = Number(c.case_value) || 0;
-      const honorario = fee.fee_final_value != null
-        ? fee.fee_final_value
-        : (fee.awarded_value != null ? fee.awarded_value * (fee.fee_percentage / 100) : valorCausa * (fee.fee_percentage / 100));
+      const financials = getCaseFeeFinancials(c);
+      const honorario = financials.contractual.open;
+      const nextDueDate = financials.contractual.next_due_date;
 
-      if (honorario <= 0 || !fee.fee_due_date) return;
-      const diffToday = compareDateOnly(fee.fee_due_date, today);
+      if (honorario <= 0 || !nextDueDate) return;
+      const diffToday = compareDateOnly(nextDueDate, today);
 
       if (diffToday < 0) {
         vencidos++;
@@ -172,7 +165,7 @@ export default function RelatoriosPanel() {
       } else if (diffToday === 0) {
         hoje++;
         hojeTotal += honorario;
-      } else if (compareDateOnly(fee.fee_due_date, next7) <= 0) {
+      } else if (compareDateOnly(nextDueDate, next7) <= 0) {
         prox7++;
         prox7Total += honorario;
       }
@@ -182,7 +175,8 @@ export default function RelatoriosPanel() {
   }, [cases]);
 
   // Ação rápida: registrar recebimento financeiro sem encerrar o processo.
-  const handleMarcarRecebido = (caseItem) => {
+  const handleMarcarRecebido = (caseItem, target = null) => {
+    setReceiptTarget(target);
     setReceiptCase(caseItem);
   };
 
@@ -348,12 +342,12 @@ export default function RelatoriosPanel() {
               <div className="bg-[#1E2022] border border-gray-800 rounded-xl p-4 text-center shadow-sm">
                 <p className="text-xs text-gray-500 mb-1">Honorários em Aberto</p>
                 <p className="text-xl md:text-2xl font-bold text-yellow-400 font-bold">{brl(totalHonorariosAtivos)}</p>
-                <p className="text-[10px] text-gray-400 mt-1">Conforme % e base configurada</p>
+                <p className="text-[10px] text-gray-400 mt-1">Contratual {brl(honorariosResumo.contractualOpen)} · Sucumbência {brl(honorariosResumo.succumbencyOpen)}</p>
               </div>
               <div className="bg-[#1E2022] border border-gray-800 rounded-xl p-4 text-center shadow-sm">
                 <p className="text-xs text-gray-500 mb-1">Honorários Recebidos</p>
                 <p className="text-xl md:text-2xl font-bold text-green-400 font-black">{brl(totalHonorariosEncerrados)}</p>
-                <p className="text-[10px] text-gray-400 mt-1">Recebimentos integrais e entradas confirmadas</p>
+                <p className="text-[10px] text-gray-400 mt-1">Contratual {brl(honorariosResumo.contractualReceived)} · Sucumbência {brl(honorariosResumo.succumbencyReceived)}</p>
               </div>
             </div>
 
@@ -444,20 +438,23 @@ export default function RelatoriosPanel() {
                 const next7 = addDaysDateOnly(today, 7);
 
                 const financeiroCases = cases
-                  .filter((c) => Number(c.case_value) > 0 || parseCaseFee(c).fee_final_value > 0 || parseCaseFee(c).awarded_value > 0)
+                  .filter((c) => {
+                    const financials = getCaseFeeFinancials(c);
+                    return Number(c.case_value) > 0 || financials.combined.total > 0 || (parseCaseFee(c).awarded_value || parseCaseFee(c).succumbency_awarded_value) > 0;
+                  })
                   .filter((c) => {
                     const isClosed = c.status === 'encerrado' || c.status === 'arquivado';
                     if (financeiroStatusFilter === 'ativos' && isClosed) return false;
                     if (financeiroStatusFilter === 'encerrados' && !isClosed) return false;
                     if (financeiroStatusFilter === 'vencidos') {
-                      const fee = parseCaseFee(c);
-                      if (fee.fee_paid || !fee.fee_due_date) return false;
-                      if (compareDateOnly(fee.fee_due_date, today) >= 0) return false;
+                      const financials = getCaseFeeFinancials(c);
+                      if (financials.contractual.open <= 0 || !financials.contractual.next_due_date) return false;
+                      if (compareDateOnly(financials.contractual.next_due_date, today) >= 0) return false;
                     }
                     if (financeiroStatusFilter === 'prox7') {
-                      const fee = parseCaseFee(c);
-                      if (fee.fee_paid || !fee.fee_due_date) return false;
-                      if (compareDateOnly(fee.fee_due_date, today) < 0 || compareDateOnly(fee.fee_due_date, next7) > 0) return false;
+                      const financials = getCaseFeeFinancials(c);
+                      if (financials.contractual.open <= 0 || !financials.contractual.next_due_date) return false;
+                      if (compareDateOnly(financials.contractual.next_due_date, today) < 0 || compareDateOnly(financials.contractual.next_due_date, next7) > 0) return false;
                     }
 
                     if (financeiroSearch.trim()) {
@@ -494,9 +491,17 @@ export default function RelatoriosPanel() {
                     {financeiroCases.map((c) => {
                       const valorCausa = Number(c.case_value) || 0;
                       const fee = parseCaseFee(c);
-                      const honorario = fee.fee_final_value != null ? fee.fee_final_value : (valorCausa * (fee.fee_percentage / 100));
+                      const financials = getCaseFeeFinancials(c);
+                      const installments = getCaseFeeInstallments(c);
                       const isClosed = c.status === 'encerrado' || c.status === 'arquivado';
-                      const isOverdue = fee.fee_due_date && !fee.fee_paid && !isClosed && compareDateOnly(fee.fee_due_date, today) < 0;
+                      const nextDueDate = financials.contractual.next_due_date;
+                      const isOverdue = nextDueDate && financials.contractual.open > 0 && !isClosed && compareDateOnly(nextDueDate, today) < 0;
+                      const awardedValue = fee.awarded_value ?? fee.succumbency_awarded_value;
+                      const combinedOpen = financials.combined.open;
+                      const combinedReceived = financials.combined.received;
+                      const contractuallyFullyPaid = financials.contractual.fully_paid;
+                      const canReceiveContractual = financials.contractual.open > 0;
+                      const canReceiveSuccumbency = financials.succumbency.configured && financials.succumbency.total > 0 && !financials.succumbency.paid;
 
                       return (
                         <div
@@ -505,11 +510,11 @@ export default function RelatoriosPanel() {
                             isClosed
                               ? 'bg-[#181A1B] border-[#2A2D2F] text-gray-500 opacity-80 hover:opacity-100'
                               : 'bg-[#1B1D1E] border-gray-800 shadow-xs hover:border-amber-400'
-                          } flex flex-col sm:flex-row sm:items-center justify-between gap-3`}
+                          } flex flex-col lg:flex-row lg:items-start justify-between gap-3 overflow-hidden`}
                         >
-                          <div>
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <p className={`text-sm font-semibold ${isClosed ? 'text-gray-400 line-through' : 'text-white'}`}>
+                              <p className={`text-sm font-semibold break-words ${isClosed ? 'text-gray-400 line-through' : 'text-white'}`}>
                                 {c.title}
                               </p>
                               {isClosed && (
@@ -517,7 +522,7 @@ export default function RelatoriosPanel() {
                                   📁 Encerrado
                                 </span>
                               )}
-                              {fee.fee_due_date && !fee.fee_paid && (
+                              {nextDueDate && financials.contractual.open > 0 && (
                                 <span
                                   className={`text-[10px] px-2 py-0.5 rounded font-medium border ${
                                     isOverdue
@@ -525,56 +530,122 @@ export default function RelatoriosPanel() {
                                       : 'bg-blue-950/60 text-blue-300 border-blue-800/60'
                                   }`}
                                 >
-                                  {isOverdue ? '❗ Vencido em: ' : '📅 Vencimento: '}
-                                  {formatDateOnlyBR(fee.fee_due_date)}
+                                  {isOverdue ? '❗ Vencido em: ' : '📅 Próximo vencimento: '}
+                                  {formatDateOnlyBR(nextDueDate)}
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-gray-500 mt-0.5">
+                            <p className="text-xs text-gray-500 mt-0.5 break-words">
                               {c.client_name || 'Sem cliente'} • {c.court || 'Justiça'} {c.process_number ? `(${c.process_number})` : ''}
                               {c.judicial_district ? ` • 📍 ${c.judicial_district}` : ''}
                               {c.court_division ? ` • ⚖️ ${c.court_division}` : ''}
                             </p>
-                            <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400 mt-2">
+
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400 mt-2">
                               <span>Valor da Causa: <strong className="font-mono">{brl(valorCausa)}</strong></span>
-                              {fee.awarded_value != null && (
-                                <span className={isClosed ? 'text-gray-400 font-medium' : 'text-green-400 font-black font-semibold'}>
-                                  Condenação/Execução: <strong className="font-mono">{brl(fee.awarded_value)}</strong>
+                              {awardedValue != null && (
+                                <span className={isClosed ? 'text-gray-400 font-medium' : 'text-green-400 font-semibold'}>
+                                  Condenação/Execução: <strong className="font-mono">{brl(awardedValue)}</strong>
                                 </span>
                               )}
                               <span className="text-[10px] bg-[#181A1B] border border-gray-700 px-2 py-0.5 rounded text-gray-300 font-medium">
-                                Regra: {fee.fee_type === 'fixo' ? 'Valor Fixo' : `${fee.fee_percentage}% s/ ${fee.fee_basis === 'condenacao' ? 'condenação' : 'causa'}`}
+                                {financials.contractual.configured ? `Contratual: ${fee.fee_type === 'fixo' ? 'Valor Fixo' : `${fee.fee_percentage}% s/ ${fee.fee_basis === 'condenacao' ? 'condenação' : 'causa'}`}` : 'Contratual não configurado'}
                               </span>
                             </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-3">
+                              <div className="rounded-lg border border-gray-800 bg-[#181A1B] p-2.5 min-w-0">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-[11px] font-bold text-gray-300">Honorários contratuais</p>
+                                  <span className={`text-[10px] px-1.5 py-0.5 rounded ${!financials.contractual.configured ? 'bg-[#2A2D2F] text-gray-400' : contractuallyFullyPaid ? 'bg-emerald-950/60 text-emerald-300' : 'bg-yellow-950/60 text-yellow-300'}`}>
+                                    {!financials.contractual.configured ? 'não configurado' : contractuallyFullyPaid ? 'quitados' : 'em aberto'}
+                                  </span>
+                                </div>
+                                <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-3 gap-1 text-[11px]">
+                                  <span className="text-gray-500">Total<br /><strong className="text-gray-200">{brl(financials.contractual.total)}</strong></span>
+                                  <span className="text-gray-500">Recebido<br /><strong className="text-emerald-400">{brl(financials.contractual.received)}</strong></span>
+                                  <span className="text-gray-500">Aberto<br /><strong className="text-yellow-300">{brl(financials.contractual.open)}</strong></span>
+                                </div>
+                                {installments.length > 0 && (
+                                  <div className="mt-2 space-y-1">
+                                    <p className="text-[10px] text-gray-500">
+                                      Parcelas pagas: {financials.contractual.paid_installments_count}/{financials.contractual.installments_count}
+                                    </p>
+                                    <div className="grid grid-cols-1 gap-1">
+                                      {installments.map((installment) => (
+                                        <div key={installment.number} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded bg-[#1B1D1E] px-2 py-1 text-[10px]">
+                                          <span className="font-semibold text-gray-300">Parcela {installment.label}</span>
+                                          <span className={installment.paid ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
+                                            {installment.paid ? `Paga em ${formatDateOnlyBR(installment.payment_date)}` : `Aberta · ${installment.due_date ? formatDateOnlyBR(installment.due_date) : 'sem vencimento'}`}
+                                          </span>
+                                          <span className="font-mono text-gray-300">{brl(installment.paid ? (installment.paid_amount ?? installment.amount) : installment.amount)}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="rounded-lg border border-gray-800 bg-[#181A1B] p-2.5 min-w-0">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-[11px] font-bold text-gray-300">Honorários de sucumbência</p>
+                                  <span className={`text-[10px] px-1.5 py-0.5 rounded ${financials.succumbency.configured ? (financials.succumbency.fully_paid ? 'bg-emerald-950/60 text-emerald-300' : 'bg-yellow-950/60 text-yellow-300') : 'bg-[#2A2D2F] text-gray-400'}`}>
+                                    {financials.succumbency.configured ? (financials.succumbency.fully_paid ? 'recebidos' : 'em aberto') : 'não informados'}
+                                  </span>
+                                </div>
+                                <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-3 gap-1 text-[11px]">
+                                  <span className="text-gray-500">Total<br /><strong className="text-gray-200">{brl(financials.succumbency.total)}</strong></span>
+                                  <span className="text-gray-500">Recebido<br /><strong className="text-emerald-400">{brl(financials.succumbency.received)}</strong></span>
+                                  <span className="text-gray-500">Aberto<br /><strong className="text-yellow-300">{brl(financials.succumbency.open)}</strong></span>
+                                </div>
+                                {fee.succumbency_fee_percentage != null && (
+                                  <p className="mt-2 text-[10px] text-gray-500">
+                                    Percentual judicial: {fee.succumbency_fee_percentage}% sobre {fee.succumbency_fee_basis === 'condenacao' ? 'condenação' : fee.succumbency_fee_basis}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                          <div className="text-left sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-gray-800/60 flex flex-col sm:items-end justify-between">
+
+                          <div className="text-left lg:text-right border-t lg:border-t-0 pt-2 lg:pt-0 border-gray-800/60 flex flex-col lg:items-end justify-between lg:min-w-[190px]">
                             <div>
-                              <p className="text-[11px] text-gray-500">Honorários {fee.fee_paid ? 'Recebidos' : 'Em aberto'}</p>
-                              <p className={`text-base font-bold ${isClosed ? 'text-gray-200' : 'text-green-400 font-black'}`}>
-                                {brl(honorario)}
+                              <p className="text-[11px] text-gray-500">Total combinado {combinedOpen > 0 ? 'em aberto' : 'recebido'}</p>
+                              <p className={`text-base font-bold ${isClosed ? 'text-gray-200' : combinedOpen > 0 ? 'text-yellow-300' : 'text-green-400'}`}>
+                                {brl(combinedOpen > 0 ? combinedOpen : combinedReceived)}
                               </p>
                               <span className={`inline-block text-[10px] px-2.5 py-0.5 rounded font-medium mt-1 ${
-                                fee.fee_paid
+                                combinedOpen <= 0 && combinedReceived > 0
                                   ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60'
                                   : isClosed
                                     ? 'bg-[#2A2D2F] text-gray-400 border border-gray-700'
                                     : 'bg-yellow-950/60 text-yellow-300 font-bold border border-yellow-800/60'
                               }`}>
-                                {fee.fee_paid ? '✓ Honorários recebidos' : isClosed ? '📁 Encerrado / não recebido' : '⚡ Ativo / em aberto'}
+                                {combinedOpen <= 0 && combinedReceived > 0 ? '✓ Honorários recebidos' : isClosed ? '📁 Encerrado / saldo em aberto' : '⚡ Ativo / em aberto'}
                               </span>
                             </div>
 
-                            {/* Botão de Ação Rápida trazido da Central de Honorários */}
-                            {!fee.fee_paid && (
-                              <button
-                                type="button"
-                                onClick={() => handleMarcarRecebido(c)}
-                                className="mt-2 min-h-11 px-4 py-2 text-xs font-bold rounded-md bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white transition shadow-xs flex items-center justify-center gap-1.5"
-                                title="Marcar honorários como recebidos sem encerrar o processo"
-                              >
-                                <><span>✓</span> Marcar Recebido</>
-                              </button>
-                            )}
+                            <div className="mt-2 flex flex-col sm:flex-row lg:flex-col gap-2 w-full lg:w-auto">
+                              {canReceiveContractual && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarcarRecebido(c)}
+                                  className="min-h-11 px-4 py-2 text-xs font-bold rounded-md bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
+                                  title="Registrar recebimento contratual sem encerrar o processo"
+                                >
+                                  <><span>✓</span> {installments.some((installment) => !installment.paid) ? 'Receber parcela' : 'Marcar recebido'}</>
+                                </button>
+                              )}
+                              {canReceiveSuccumbency && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarcarRecebido(c, { type: 'succumbency' })}
+                                  className="min-h-11 px-4 py-2 text-xs font-bold rounded-md bg-teal-700 hover:bg-teal-600 text-white transition shadow-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
+                                  title="Registrar recebimento dos honorários de sucumbência"
+                                >
+                                  Receber sucumbência
+                                </button>
+                              )}
+                            </div>
                           </div>
                         </div>
                       );
@@ -653,12 +724,17 @@ export default function RelatoriosPanel() {
       {receiptCase && (
         <CaseFeeReceiptModal
           caseItem={receiptCase}
-          onClose={() => setReceiptCase(null)}
+          receiptTarget={receiptTarget}
+          onClose={() => {
+            setReceiptCase(null);
+            setReceiptTarget(null);
+          }}
           onReceipt={(updated) => {
             setCases((prev) => prev.map((item) => (
               item.id === receiptCase.id ? { ...item, ...updated } : item
             )));
             setReceiptCase(null);
+            setReceiptTarget(null);
             setActionMsg({
               type: 'success',
               text: 'Recebimento de honorários confirmado. O status processual do caso não foi alterado.'

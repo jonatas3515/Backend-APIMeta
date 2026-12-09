@@ -44,3 +44,52 @@ test('duplo clique reutiliza a mesma idempotency key e faz apenas uma chamada en
   expect(body.expected_notes).toBe(caseItem.notes);
   expect(body.expected_updated_at).toBe(caseItem.updated_at);
 });
+
+test('caso parcelado envia recebimento da parcela selecionada sem exigir quitação integral', async () => {
+  mockApiJson.mockResolvedValueOnce({
+    id: 'case-1',
+    status: 'em_execucao',
+    installment_number: 1,
+    installment_paid: true,
+    all_installments_paid: false,
+    fee_paid: false
+  });
+  const installmentCase = {
+    ...caseItem,
+    notes: '[HONORARIOS: {"fee_type":"fixo","fee_fixed_value":3000,"fee_final_value":3000,"fee_paid":false,"fee_is_installment":true,"fee_installments_count":2,"fee_due_date":"2026-12-10"}]'
+  };
+  render(<CaseFeeReceiptModal caseItem={installmentCase} onClose={jest.fn()} onReceipt={jest.fn()} />);
+
+  expect(screen.getByText('Parcela 1/2')).toBeInTheDocument();
+  expect(screen.getByText('Parcela 2/2')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Confirmar recebimento/i }));
+
+  await waitFor(() => expect(mockApiJson).toHaveBeenCalledTimes(1));
+  const body = JSON.parse(mockApiJson.mock.calls[0][1].body);
+  expect(body.receipt_scope).toBe('contractual_installment');
+  expect(body.installment_number).toBe(1);
+});
+
+test('sucumbência usa escopo independente quando esse é o alvo do recebimento', async () => {
+  mockApiJson.mockResolvedValueOnce({
+    id: 'case-1',
+    status: 'em_execucao',
+    succumbency_paid: true,
+    fee_paid: false
+  });
+  const succumbencyCase = {
+    ...caseItem,
+    fee_management: {
+      version: 1,
+      succumbency: { percentage: 20, basis: 'condenacao', value: 2000, paid: false }
+    }
+  };
+  render(<CaseFeeReceiptModal caseItem={succumbencyCase} receiptTarget={{ type: 'succumbency' }} onClose={jest.fn()} onReceipt={jest.fn()} />);
+
+  expect(screen.getByText('Sucumbência prevista')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Confirmar recebimento/i }));
+  await waitFor(() => expect(mockApiJson).toHaveBeenCalledTimes(1));
+  const body = JSON.parse(mockApiJson.mock.calls[0][1].body);
+  expect(body.receipt_scope).toBe('succumbency');
+  expect(body.installment_number).toBeUndefined();
+});

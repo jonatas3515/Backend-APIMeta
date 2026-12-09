@@ -102,6 +102,64 @@ describe('/api/cases/fee-receipt', () => {
     expect(res._getStatusCode()).toBe(409);
   });
 
+
+  test('parcela usa RPC transacional específica e confirma apenas a parcela', async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: {
+        id: validBody.case_id,
+        status: 'em_execucao',
+        fee_paid: false,
+        installment_number: 1,
+        installment_paid: true,
+        all_installments_paid: false,
+        duplicate: false
+      },
+      error: null
+    });
+    const res = await call({ ...validBody, receipt_scope: 'contractual_installment', installment_number: 1 });
+    expect(res._getStatusCode()).toBe(200);
+    expect(mockRpc).toHaveBeenCalledWith('mark_case_fee_installment_received', expect.objectContaining({
+      p_case_id: validBody.case_id,
+      p_installment_number: 1
+    }));
+    expect(res._getJSONData().all_installments_paid).toBe(false);
+  });
+
+  test('sucumbência usa RPC independente e exige confirmação real do banco', async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: {
+        id: validBody.case_id,
+        status: 'em_execucao',
+        fee_paid: false,
+        succumbency_paid: true,
+        received_amount: 2000,
+        duplicate: false
+      },
+      error: null
+    });
+    const res = await call({ ...validBody, receipt_scope: 'succumbency' });
+    expect(res._getStatusCode()).toBe(200);
+    expect(mockRpc).toHaveBeenCalledWith('mark_case_succumbency_fee_received', expect.objectContaining({
+      p_case_id: validBody.case_id
+    }));
+    expect(res._getJSONData().succumbency_paid).toBe(true);
+  });
+
+  test('falso sucesso em parcela não é aceito pela API', async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: { id: validBody.case_id, installment_paid: false },
+      error: null
+    });
+    const res = await call({ ...validBody, receipt_scope: 'contractual_installment', installment_number: 2 });
+    expect(res._getStatusCode()).toBe(500);
+  });
+
+  test('rejeita parcela inválida antes da RPC', async () => {
+    const res = await call({ ...validBody, receipt_scope: 'contractual_installment', installment_number: 0 });
+    expect(res._getStatusCode()).toBe(400);
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
   test('rejeita idempotency_key inválida', async () => {
     const res = await call({ ...validBody, idempotency_key: 'x' });
     expect(res._getStatusCode()).toBe(400);

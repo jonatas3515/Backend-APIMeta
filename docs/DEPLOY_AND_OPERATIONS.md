@@ -48,18 +48,19 @@ Este documento define o procedimento padrão e repetível para alterações de c
         ```
 4. **Implantação Coordenada em Produção**
    - Como a tabela `_agent_migrations` é nova em produção, **nunca** execute `db-migrate.js` sem `--file` em produção (o script possui trava de segurança contra isso).
-   - Para aplicar apenas a Migration `075` em produção:
+   - Para aplicar apenas uma migration em produção, use sempre `--file` individual após backup. Para a rodada financeira de parcelas/sucumbência, a ordem obrigatória é:
      1. Gerar backup pré-produção (`db-backup.js --env production`).
-     2. Conferir em `--dry-run`:
+     2. Conferir cada arquivo em `--dry-run`; depois aplicar nesta sequência:
         ```bash
-        node scripts/db-migrate.js --env production --confirm --file 075_task_resolution_and_audit.sql --dry-run
+        node scripts/db-migrate.js --env production --confirm --file 095_case_fee_installments_and_succumbency.sql --dry-run
+        node scripts/db-migrate.js --env production --confirm --file 096_fix_fee_management_guard_unpaid_defaults.sql --dry-run
+        node scripts/db-migrate.js --env production --confirm --file 097_installment_entry_fully_paid_guard.sql --dry-run
+        node scripts/db-migrate.js --env production --confirm --file 095_case_fee_installments_and_succumbency.sql
+        node scripts/db-migrate.js --env production --confirm --file 096_fix_fee_management_guard_unpaid_defaults.sql
+        node scripts/db-migrate.js --env production --confirm --file 097_installment_entry_fully_paid_guard.sql
         ```
-     3. Aplicar somente a `075`:
-        ```bash
-        node scripts/db-migrate.js --env production --confirm --file 075_task_resolution_and_audit.sql
-        ```
-     4. Fazer merge `staging` → `main` e `git push origin main` imediatamente em seguida para publicar na Vercel Production.
-     5. Verificar o site em produção (health check + verificação das 33 tarefas existentes intactas).
+     3. Fazer merge `staging` → `main` e `git push origin main` imediatamente em seguida para publicar na Vercel Production.
+     4. Verificar o site em produção (health check + verificação dos casos/tarefas existentes intactos).
 
 ---
 

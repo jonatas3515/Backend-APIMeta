@@ -5,7 +5,7 @@ import logger from '@/lib/logger';
 import { incrementMetric } from '@/lib/metrics';
 import { getCache, setCache, clearCacheByPrefix } from '@/lib/cache';
 import { applyCaseVisibilityScope, getCaseVisibilityScope, isCaseVisibleToUser } from '@/lib/caseVisibility';
-import { parseCaseFee } from '@/lib/caseFeeHelper';
+import { getCaseFeeFinancials, mergeFeeManagementConfig, parseCaseFee } from '@/lib/caseFeeHelper';
 
 const ACTIVE_CLIENT_STATUSES = [
   'ativo',
@@ -50,6 +50,7 @@ const CASE_UPDATABLE_FIELDS = [
   'deadline_type',
   'notes',
   'assigned_user_id',
+  'fee_management',
   ...PROCESS_FIELDS
 ];
 
@@ -148,10 +149,11 @@ function feeReminderKey(caseId) {
 
 function shouldHaveFeeReminder(caseItem) {
   const fee = parseCaseFee(caseItem);
+  const financials = getCaseFeeFinancials(caseItem);
   return Boolean(
     fee.fee_notify_due &&
-    fee.fee_due_date &&
-    !fee.fee_paid
+    financials.contractual.next_due_date &&
+    financials.contractual.open > 0
   );
 }
 
@@ -159,6 +161,7 @@ async function syncCaseFeeReminder(caseItem, user) {
   if (!caseItem?.id || !caseItem?.office_id) return { synced: false, warning: 'fee_reminder_missing_scope' };
 
   const fee = parseCaseFee(caseItem);
+  const financials = getCaseFeeFinancials(caseItem);
   const key = feeReminderKey(caseItem.id);
   const active = shouldHaveFeeReminder(caseItem);
 
@@ -175,11 +178,11 @@ async function syncCaseFeeReminder(caseItem, user) {
     if (active) {
       const payload = {
         title: `Cobrança de Honorários — ${caseItem.title}`,
-        description: `Vencimento de honorários agendado para ${fee.fee_due_date}. Valor: R$ ${fee.fee_fixed_value || fee.fee_final_value || 'a apurar'}.`,
+        description: `Vencimento de honorários agendado para ${financials.contractual.next_due_date}. Saldo contratual: R$ ${financials.contractual.open || 'a apurar'}.`,
         case_id: caseItem.id,
         office_id: caseItem.office_id,
         user_id: user?.id || null,
-        due_date: fee.fee_due_date,
+        due_date: financials.contractual.next_due_date,
         priority: 'alta',
         status: 'pendente',
         done: false,
@@ -425,6 +428,15 @@ async function handlePost(req, res) {
       processData[field] = sanitized.value;
     }
 
+    let feeManagementInsert = {};
+    if (Object.prototype.hasOwnProperty.call(req.body || {}, 'fee_management')) {
+      const feeManagement = mergeFeeManagementConfig({}, req.body.fee_management);
+      if (feeManagement.error) {
+        return res.status(400).json({ error: feeManagement.error });
+      }
+      feeManagementInsert = feeManagement.value;
+    }
+
     const insertData = {
       conversation_id: conversation_id || null,
       title,
@@ -440,6 +452,7 @@ async function handlePost(req, res) {
       notes: notes || null,
       office_id: targetOfficeId,
       idempotency_key: idempotency_key || null,
+      fee_management: feeManagementInsert,
       ...processData
     };
 
@@ -565,6 +578,21 @@ async function handlePatch(req, res) {
           return res.status(400).json({ error: sanitized.error });
         }
         sanitizedUpdates[field] = sanitized.value;
+      } else if (field === 'fee_management') {
+        const tenantOfficeForFee = typeof getTenantOfficeId === 'function' ? getTenantOfficeId(req) : (req.user?.office_id || null);
+        let existingFeeQuery = supabase
+          .from('cases')
+          .select('id, fee_management, office_id')
+          .eq('id', id);
+        if (tenantOfficeForFee && !req.user?.is_master) existingFeeQuery = existingFeeQuery.eq('office_id', tenantOfficeForFee);
+        const { data: existingFeeCase, error: existingFeeError } = await existingFeeQuery.maybeSingle();
+        if (existingFeeError) throw existingFeeError;
+        if (!existingFeeCase) return res.status(403).json({ error: 'Caso não encontrado neste escritório.' });
+        const feeManagement = mergeFeeManagementConfig(existingFeeCase.fee_management, updates.fee_management);
+        if (feeManagement.error) {
+          return res.status(400).json({ error: feeManagement.error });
+        }
+        sanitizedUpdates[field] = feeManagement.value;
       } else {
         sanitizedUpdates[field] = updates[field];
       }

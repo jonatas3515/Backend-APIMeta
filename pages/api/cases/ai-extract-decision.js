@@ -110,7 +110,8 @@ Regras Cruciais:
    - Exemplo concreto: Ressarcimento de R$ 7.154,68 + Danos Morais de R$ 4.000,00 (ou R$ 3.000,00) -> 'valor_condenacao' DEVE SER 11154.68 (7154.68 + 4000.00).
    - JAMAIS atribua ao 'valor_condenacao' apenas a parcela do ressarcimento ou dano material se houver dano moral também deferido.
    - Discrimine sempre 'valor_dano_material' e 'valor_dano_moral' nos seus respectivos campos.
-2. HONORÁRIOS SUCUMBENCIAIS:
+2. HONORÁRIOS SUCUMBENCIAIS (NUNCA CONFUNDIR COM HONORÁRIOS CONTRATUAIS):
+   - Os campos honorarios_percentual, honorarios_base e honorarios_valor_estimado referem-se EXCLUSIVAMENTE aos honorários de sucumbência fixados pelo juízo. Não descreva nem trate esses valores como honorários contratuais do escritório.
    - Se houver fixação de honorários (ex: "honorários em 20% do valor da condenação"), preencha "honorarios_percentual": 20 e "honorarios_base": "condenacao".
    - Calcule "honorarios_valor_estimado" aplicando o percentual sobre o valor TOTAL da condenação (ex: 20% de 11.154,68 = 2230.94).
    - Adicione na observação que o valor é aproximado antes da incidência de juros moratórios e correção monetária.

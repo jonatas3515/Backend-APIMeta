@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
-import { parseCaseFee } from '../lib/caseFeeHelper';
+import { getCaseFeeFinancials, getCaseFeeInstallments, parseCaseFee } from '../lib/caseFeeHelper';
 import { formatDateOnlyBR } from '../lib/dateOnly';
 
 const brl = (value) => (Number(value) || 0).toLocaleString('pt-BR', {
@@ -15,18 +15,49 @@ function newIdempotencyKey() {
   return `fee-receipt:${Date.now()}:${Math.random().toString(36).slice(2)}`;
 }
 
-export default function CaseFeeReceiptModal({ caseItem, onClose, onReceipt }) {
+export default function CaseFeeReceiptModal({ caseItem, receiptTarget = null, onClose, onReceipt }) {
   const fee = parseCaseFee(caseItem);
-  const [idempotencyKey] = useState(newIdempotencyKey);
+  const financials = getCaseFeeFinancials(caseItem);
+  const installments = getCaseFeeInstallments(caseItem);
+  const openInstallments = installments.filter((installment) => !installment.paid);
+  const canReceiveSuccumbency = financials.succumbency.configured && financials.succumbency.total > 0 && !financials.succumbency.paid;
+
+  const initialCategory = receiptTarget?.type === 'succumbency'
+    ? 'succumbency'
+    : receiptTarget?.type === 'installment' || receiptTarget?.type === 'contractual_full'
+      ? 'contractual'
+      : 'contractual';
+  const [category, setCategory] = useState(initialCategory);
+  const [selectedInstallment, setSelectedInstallment] = useState(() => {
+    if (receiptTarget?.type === 'installment') return Number(receiptTarget.installment_number);
+    return openInstallments[0]?.number || null;
+  });
+  const targetKey = category === 'succumbency'
+    ? 'succumbency'
+    : selectedInstallment && openInstallments.length > 0
+      ? `installment:${selectedInstallment}`
+      : 'contractual_full';
+  const idempotencyKeysRef = useRef({});
+  if (!idempotencyKeysRef.current[targetKey]) {
+    idempotencyKeysRef.current[targetKey] = newIdempotencyKey();
+  }
+  const idempotencyKey = idempotencyKeysRef.current[targetKey];
   const [receiptNote, setReceiptNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
-  const estimatedValue = fee.fee_final_value != null
-    ? fee.fee_final_value
-    : (fee.awarded_value != null
-      ? fee.awarded_value * (fee.fee_percentage / 100)
-      : (Number(caseItem?.case_value) || 0) * (fee.fee_percentage / 100));
+  const installmentTarget = category === 'contractual' && openInstallments.length > 0
+    ? openInstallments.find((installment) => installment.number === Number(selectedInstallment)) || openInstallments[0]
+    : null;
+  const isInstallmentReceipt = Boolean(installmentTarget);
+  const isSuccumbencyReceipt = category === 'succumbency';
+
+  const estimatedValue = isSuccumbencyReceipt
+    ? financials.succumbency.total
+    : isInstallmentReceipt
+      ? installmentTarget.amount
+      : financials.contractual.open;
+  const dueDate = isInstallmentReceipt ? installmentTarget.due_date : fee.fee_due_date;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -34,17 +65,32 @@ export default function CaseFeeReceiptModal({ caseItem, onClose, onReceipt }) {
     setSaving(true);
     setError(null);
     try {
+      const body = {
+        case_id: caseItem.id,
+        expected_notes: caseItem.notes ?? null,
+        expected_updated_at: caseItem.updated_at ?? null,
+        idempotency_key: idempotencyKey,
+        receipt_note: receiptNote.trim() || null,
+        receipt_scope: isSuccumbencyReceipt
+          ? 'succumbency'
+          : isInstallmentReceipt
+            ? 'contractual_installment'
+            : 'contractual_full'
+      };
+      if (isInstallmentReceipt) body.installment_number = installmentTarget.number;
+
       const result = await apiJson('/api/cases/fee-receipt', {
         method: 'POST',
-        body: JSON.stringify({
-          case_id: caseItem.id,
-          expected_notes: caseItem.notes ?? null,
-          expected_updated_at: caseItem.updated_at ?? null,
-          idempotency_key: idempotencyKey,
-          receipt_note: receiptNote.trim() || null
-        })
+        body: JSON.stringify(body)
       });
-      if (!result || result.fee_paid !== true) {
+      const confirmed = result && result.id === caseItem.id && (
+        isSuccumbencyReceipt
+          ? result.succumbency_paid === true
+          : isInstallmentReceipt
+            ? result.installment_paid === true
+            : result.fee_paid === true
+      );
+      if (!confirmed) {
         throw new Error('O servidor não confirmou o recebimento.');
       }
       if (onReceipt) onReceipt(result);
@@ -77,14 +123,59 @@ export default function CaseFeeReceiptModal({ caseItem, onClose, onReceipt }) {
             </div>
           )}
 
+          {canReceiveSuccumbency && !receiptTarget && (
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-gray-300">Tipo de honorários</span>
+              <select
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+                className="w-full rounded-lg border border-[#2A2D2F] bg-[#181A1B] px-3 py-2 text-sm text-white focus:border-emerald-600 focus:outline-none"
+              >
+                <option value="contractual">Honorários contratuais</option>
+                <option value="succumbency">Honorários de sucumbência</option>
+              </select>
+            </label>
+          )}
+
+          {!isSuccumbencyReceipt && openInstallments.length > 0 && (
+            <div className="rounded-xl border border-[#2A2D2F] bg-[#181A1B] p-3 space-y-2">
+              <p className="text-xs font-semibold text-gray-300">Parcela a receber</p>
+              <div className="grid grid-cols-1 gap-2">
+                {openInstallments.map((installment) => (
+                  <label key={installment.number} className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 cursor-pointer ${
+                    Number(selectedInstallment) === installment.number
+                      ? 'border-emerald-600 bg-emerald-950/30'
+                      : 'border-gray-800 bg-[#1B1D1E]'
+                  }`}>
+                    <span className="flex items-center gap-2 min-w-0">
+                      <input
+                        type="radio"
+                        name="fee-installment"
+                        checked={Number(selectedInstallment) === installment.number}
+                        onChange={() => setSelectedInstallment(installment.number)}
+                        className="accent-emerald-500"
+                      />
+                      <span className="text-sm font-semibold text-white">Parcela {installment.label}</span>
+                    </span>
+                    <span className="text-right text-xs text-gray-400 whitespace-nowrap">
+                      {installment.due_date ? formatDateOnlyBR(installment.due_date) : 'sem vencimento'} · {brl(installment.amount)}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="rounded-xl border border-emerald-900/60 bg-emerald-950/30 p-3 space-y-2">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-gray-400">Valor previsto</span>
+              <span className="text-gray-400">
+                {isSuccumbencyReceipt ? 'Sucumbência prevista' : isInstallmentReceipt ? `Valor da parcela ${installmentTarget.label}` : 'Valor previsto'}
+              </span>
               <strong className="text-emerald-300 text-lg">{brl(estimatedValue)}</strong>
             </div>
             <div className="flex items-center justify-between gap-3 text-xs">
               <span className="text-gray-500">Vencimento financeiro</span>
-              <span className="text-gray-200">{fee.fee_due_date ? formatDateOnlyBR(fee.fee_due_date) : 'Não informado'}</span>
+              <span className="text-gray-200">{dueDate ? formatDateOnlyBR(dueDate) : 'Não informado'}</span>
             </div>
             <div className="flex items-center justify-between gap-3 text-xs">
               <span className="text-gray-500">Status processual</span>
@@ -93,7 +184,7 @@ export default function CaseFeeReceiptModal({ caseItem, onClose, onReceipt }) {
           </div>
 
           <p className="text-xs leading-relaxed text-gray-400">
-            Esta ação registra somente o recebimento financeiro. <strong className="text-gray-200">Ela não encerra o caso</strong>, não altera prazos processuais e não cancela tarefas processuais; apenas o lembrete automático de cobrança é encerrado.
+            Esta ação registra somente o recebimento financeiro. <strong className="text-gray-200">Ela não encerra o caso</strong>, não altera prazos processuais e não cancela tarefas processuais; apenas o lembrete automático de cobrança é encerrado quando os honorários contratuais estiverem integralmente quitados.
           </p>
 
           <label className="block">
@@ -104,7 +195,7 @@ export default function CaseFeeReceiptModal({ caseItem, onClose, onReceipt }) {
               maxLength={1000}
               rows={3}
               className="w-full rounded-lg border border-[#2A2D2F] bg-[#181A1B] px-3 py-2 text-sm text-white focus:border-emerald-600 focus:outline-none"
-              placeholder="Ex.: recebido por transferência, recebimento parcial confirmado pela equipe..."
+              placeholder="Ex.: recebido por transferência, parcela confirmada pela equipe..."
             />
           </label>
 
@@ -119,7 +210,7 @@ export default function CaseFeeReceiptModal({ caseItem, onClose, onReceipt }) {
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || (isSuccumbencyReceipt && !canReceiveSuccumbency)}
               className="min-h-11 flex-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               {saving ? 'Confirmando...' : 'Confirmar recebimento'}
