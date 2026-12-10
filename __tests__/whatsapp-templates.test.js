@@ -37,7 +37,8 @@ jest.mock('../lib/auth', () => ({
     }
     req.user = user;
     return fn(req, res);
-  }
+  },
+  getTenantOfficeId: (req) => req.user?.office_id || 'office-test'
 }));
 
 jest.mock('../lib/logger', () => jest.fn());

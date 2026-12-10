@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { withAuth } from '@/lib/auth';
+import { withAuth, getTenantOfficeId } from '@/lib/auth';
 import { isValidEventType, registerFunnelEvent } from '@/lib/funnel-whatsapp';
 import logger from '@/lib/logger';
 
@@ -34,6 +34,7 @@ async function handler(req, res) {
       conversationId,
       clientId,
       eventType,
+      officeId: getTenantOfficeId(req),
       triggeredBy: user.id,
       metadata: {
         ...metadata,

@@ -28,7 +28,8 @@ jest.mock('../lib/auth', () => ({
   withAuth: (fn) => (req, res) => {
     req.user = req.__testUser || { role: 'admin', id: 'user-1' };
     return fn(req, res);
-  }
+  },
+  getTenantOfficeId: (req) => req.user?.office_id || 'office-test'
 }));
 
 jest.mock('../lib/logger', () => jest.fn());

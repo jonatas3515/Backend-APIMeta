@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { withAuth } from '@/lib/auth';
+import { withAuth, getTenantOfficeId } from '@/lib/auth';
 import { computeFunnelWhatsAppMetrics } from '@/lib/funnel-whatsapp-metrics';
 import logger from '@/lib/logger';
 
@@ -24,7 +24,14 @@ async function handler(req, res) {
   const { from, to, clientId, conversationId, stage } = req.query;
 
   try {
-    const metrics = await computeFunnelWhatsAppMetrics(supabase, { from, to, clientId, conversationId, stage });
+    const metrics = await computeFunnelWhatsAppMetrics(supabase, {
+      from,
+      to,
+      clientId,
+      conversationId,
+      stage,
+      officeId: getTenantOfficeId(req)
+    });
 
     logger('info', 'WHATSAPP_FUNNEL_METRICS_SUCCESS', {
       httpStatus: 200,

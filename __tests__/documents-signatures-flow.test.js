@@ -465,7 +465,7 @@ describe('POST /api/signatures/webhook - auto-avanco do funil', () => {
   test('contrato concluido avanca conversa para contrato_assinado e registra historico', async () => {
     const ops = setupCompletedMocks({
       signature: { id: 'sig-1', case_id: 'case-1', document_type: 'contrato', signers: [], document_url: null },
-      conversation: { id: 'conv-1', funnel_stage: 'proposta_enviada' },
+      conversation: { id: 'conv-1', funnel_stage: 'proposta_enviada', office_id: 'office-1' },
     });
 
     const res = mockRes();
@@ -482,6 +482,7 @@ describe('POST /api/signatures/webhook - auto-avanco do funil', () => {
     expect(history).toBeTruthy();
     expect(history.payload).toMatchObject({
       conversation_id: 'conv-1',
+      office_id: 'office-1',
       from_stage: 'proposta_enviada',
       to_stage: 'contrato_assinado',
       changed_by: 'system',

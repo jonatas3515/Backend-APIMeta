@@ -172,6 +172,12 @@ export default async function handler(req, res) {
         return ack();
       }
 
+      log('assistant_profile_resolved', {
+        officeHash: hashIdentifier(tenantContext.officeId),
+        profileKey: assistantProfile.profileKey,
+        legacyMatrix: assistantProfile.legacyMatrix === true
+      });
+
       log('post_parsed', { messageCount: messages?.length || 0, statusCount: statuses?.length || 0 });
 
       // Processar atualizações de status de entrega (sent, delivered, read, failed)
@@ -467,10 +473,11 @@ export default async function handler(req, res) {
         });
 
         if (eventType) {
-          await registerFunnelEvent({
+          const funnelEventPromise = registerFunnelEvent({
             supabase,
             conversationId: conversation.id,
             eventType,
+            officeId: tenantContext.officeId,
             triggeredBy: 'system',
             metadata: {
               messageId: savedMessage?.id,
@@ -478,6 +485,9 @@ export default async function handler(req, res) {
               trigger: 'automation'
             }
           });
+          if (funnelEventPromise && typeof funnelEventPromise.catch === 'function') {
+            waitUntil(funnelEventPromise.catch(() => {}));
+          }
         }
       }
 

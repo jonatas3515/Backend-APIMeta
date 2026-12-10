@@ -9,6 +9,7 @@ const mockFromChain = (data, error = null) => {
     eq: () => chain,
     order: () => chain,
     limit: () => chain,
+    in: () => chain,
     gte: () => chain,
     lte: () => chain,
     single: jest.fn().mockResolvedValue({ data, error }),
@@ -35,7 +36,8 @@ jest.mock('@/lib/auth', () => ({
     }
     req.user = user;
     return fn(req, res);
-  }
+  },
+  getTenantOfficeId: (req) => req.user?.office_id || 'office-test'
 }));
 
 const eventsHandler = require('../pages/api/funnel/whatsapp-events').default;
@@ -91,15 +93,15 @@ describe('Funnel WhatsApp endpoints', () => {
   test('GET /api/funnel/whatsapp-metrics retorna agregados', async () => {
     mockFrom
       .mockImplementationOnce(() => mockFromChain([
+        { id: 'c1', funnel_stage: 'lead_novo', first_contact_at: '2026-01-15T10:00:00Z', first_response_at: '2026-01-15T10:10:00Z' }
+      ]))
+      .mockImplementationOnce(() => mockFromChain([
         { created_at: '2026-01-15T10:00:00Z', direction: 'inbound', conversation_id: 'c1' },
         { created_at: '2026-01-15T10:05:00Z', direction: 'outbound', conversation_id: 'c1' }
       ]))
       .mockImplementationOnce(() => mockFromChain([
-        { id: 'c1', funnel_stage: 'lead_novo', first_contact_at: '2026-01-15T10:00:00Z', first_response_at: '2026-01-15T10:10:00Z' }
-      ]))
-      .mockImplementationOnce(() => mockFromChain([
-        { to_stage: 'first_contact', created_at: '2026-01-15T10:00:00Z', conversation_id: 'c1' },
-        { to_stage: 'closed', created_at: '2026-01-16T10:00:00Z', conversation_id: 'c1' }
+        { to_stage: 'lead_novo', reason: JSON.stringify({ eventType: 'first_contact' }), created_at: '2026-01-15T10:00:00Z', conversation_id: 'c1' },
+        { to_stage: 'contrato_assinado', reason: JSON.stringify({ eventType: 'closed' }), created_at: '2026-01-16T10:00:00Z', conversation_id: 'c1' }
       ]));
 
     const { req, res } = createMocks({

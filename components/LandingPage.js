@@ -244,7 +244,7 @@ export default function LandingPage({ onOpenLogin }) {
   const diasTeste = landingContent.dias_teste || 30;
 
   return (
-    <div className="min-h-screen bg-black text-white selection:bg-red-600 selection:text-white">
+    <div className="min-h-screen overflow-x-hidden bg-black text-white selection:bg-red-600 selection:text-white">
       {/* Header */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-black/90 backdrop-blur-md border-b border-neutral-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -332,21 +332,21 @@ export default function LandingPage({ onOpenLogin }) {
       </header>
 
       {/* Hero Section */}
-      <section className="pt-32 pb-20 px-4 sm:px-6 lg:px-8">
+      <section className="overflow-x-hidden pt-32 pb-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-red-500/10 border border-red-500/20 rounded-full text-red-400 text-sm mb-8">
+          <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 px-4 py-2 bg-red-500/10 border border-red-500/20 rounded-full text-center text-red-400 text-sm mb-8">
             <span className="animate-pulse w-2 h-2 bg-red-400 rounded-full"></span>
             {landingContent.hero_badge || 'Novo JusJNC 3.0 • IA Jurídica & Automação'}
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight mb-6">
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold leading-tight mb-6">
             {landingContent.hero_title_prefix || 'Gerencie seu escritório com'}{' '}
             <span className="text-red-400 font-extrabold">
               {landingContent.hero_title_highlight || 'eficiência e organização'}
             </span>
           </h1>
 
-          <p className="text-xl text-neutral-400 max-w-3xl mx-auto mb-10">
+          <p className="text-base sm:text-xl text-neutral-400 max-w-3xl mx-auto mb-10">
             {landingContent.hero_subtitle || 'A plataforma completa para advogados modernos: triagem inteligente via WhatsApp, gestão de prazos processuais e controle financeiro de honorários em um só lugar.'}
           </p>
 
@@ -379,7 +379,7 @@ export default function LandingPage({ onOpenLogin }) {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {recursosList.map((rec, idx) => {
               const cor = COLOR_MAP[rec.cor] || COLOR_MAP.blue;
               return (
@@ -428,7 +428,7 @@ export default function LandingPage({ onOpenLogin }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+          <div className="grid min-w-0 grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             {planosLoading ? (
               <>
                 {[1, 2, 3].map(i => (
@@ -529,7 +529,7 @@ export default function LandingPage({ onOpenLogin }) {
           </p>
           <button
             onClick={() => onNavigate('signup')}
-            className="px-10 py-4 bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 rounded-xl font-semibold text-lg transition-all hover:shadow-xl hover:shadow-red-500/25 hover:scale-105 text-white"
+            className="px-6 sm:px-10 py-4 bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 rounded-xl font-semibold text-lg transition-all hover:shadow-xl hover:shadow-red-500/25 hover:scale-105 text-white"
             data-testid="cta-final"
           >
             Criar Conta Grátis
@@ -543,7 +543,7 @@ export default function LandingPage({ onOpenLogin }) {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             {/* Desenvolvidos por JNC Tecnologia - perfeitamente centralizado no centro das logos */}
             <div className="col-span-1 md:col-span-2">
-              <div className="w-fit flex flex-col items-center justify-center max-w-full">
+              <div className="flex w-full max-w-full min-w-0 flex-col items-center justify-center">
                 <h4 className="text-lg font-semibold text-white mb-5 text-center">
                   {landingContent.footer_dev_title || 'Desenvolvidos por JNC Tecnologia.'}
                 </h4>

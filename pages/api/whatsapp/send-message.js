@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import { withAuth } from '@/lib/auth';
+import { withAuth, getTenantOfficeId } from '@/lib/auth';
+import { waitUntil } from '@vercel/functions';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
 import { applyTemplate } from '@/lib/whatsapp-templates';
 import { evaluateFunnelAutomation, registerFunnelEvent } from '@/lib/funnel-whatsapp';
@@ -53,6 +54,7 @@ async function handler(req, res) {
       .from('conversations')
       .select('id, client_phone, assigned_user_id, archived')
       .eq('id', conversationIdUsed)
+      .eq('office_id', getTenantOfficeId(req))
       .single();
 
     if (convError || !conversation) {
@@ -156,10 +158,11 @@ async function handler(req, res) {
     });
 
     if (eventType) {
-      await registerFunnelEvent({
+      const funnelEventPromise = registerFunnelEvent({
         supabase,
         conversationId: conversationIdUsed,
         eventType,
+        officeId: getTenantOfficeId(req),
         triggeredBy: user.id,
         metadata: {
           messageId: inserted.id,
@@ -168,6 +171,7 @@ async function handler(req, res) {
           trigger: 'automation'
         }
       });
+      waitUntil(funnelEventPromise.catch(() => {}));
     }
 
     const logKey = template ? 'WHATSAPP_SEND_TEMPLATE_SUCCESS' : 'WHATSAPP_SEND_SUCCESS';

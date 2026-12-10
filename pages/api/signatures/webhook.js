@@ -320,7 +320,7 @@ async function advanceConversationFunnel(signature) {
 
     const { data: conv, error: convError } = await supabase
       .from('conversations')
-      .select('id, funnel_stage')
+      .select('id, funnel_stage, office_id')
       .eq('id', conversationId)
       .single();
 
@@ -345,13 +345,14 @@ async function advanceConversationFunnel(signature) {
       .from('funnel_history')
       .insert({
         conversation_id: conversationId,
+        office_id: conv.office_id || null,
         from_stage: conv.funnel_stage || null,
         to_stage: 'contrato_assinado',
         changed_by: 'system',
         reason: 'Assinatura eletrônica concluída via ZapSign'
       });
 
-    console.log(`[SIGNATURE-WEBHOOK] Conversa ${conversationId} avançada para contrato_assinado`);
+    console.log('[SIGNATURE-WEBHOOK] Conversa avançada para contrato_assinado');
   } catch (error) {
     console.error('[FUNNEL-ADVANCE] Erro:', sanitizeError(error));
   }
