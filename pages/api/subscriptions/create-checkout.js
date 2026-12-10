@@ -20,6 +20,7 @@ async function handler(req, res) {
   const { plan } = req.body || {};
   let planDetails = getPlanDetails(plan);
   let configuredPlan = null;
+  let planCatalogAvailable = false;
 
   try {
     const { data, error } = await supabaseAdmin
@@ -30,6 +31,7 @@ async function handler(req, res) {
       .limit(1)
       .maybeSingle();
     if (error) throw error;
+    planCatalogAvailable = true;
     configuredPlan = data;
   } catch (error) {
     safeError('checkout_plan_catalog_error', error, { plan });
@@ -42,6 +44,8 @@ async function handler(req, res) {
       description: configuredPlan.descricao || planDetails?.description || '',
       price: Number(configuredPlan.preco_mensal)
     };
+  } else if (planCatalogAvailable) {
+    planDetails = null;
   }
 
   if (!planDetails) {

@@ -1,6 +1,5 @@
 import { supabaseAdmin } from '@/lib/auth';
 import logger from '@/lib/logger';
-import { PLANS } from '@/lib/plans';
 
 const TRIAL_DAYS = 30;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -61,8 +60,8 @@ async function handler(req, res) {
     return res.status(400).json({ error: 'A senha deve ter ao menos 8 caracteres' });
   }
 
-  let planKey = (PLANS[plan] && plan !== 'trial') ? plan : 'trial';
-  if (plan && plan !== 'trial' && !PLANS[plan]) {
+  let planKey = 'trial';
+  if (plan && plan !== 'trial') {
     const { data: configuredPlan, error: planError } = await supabaseAdmin
       .from('planos')
       .select('tipo')

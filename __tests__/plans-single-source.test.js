@@ -224,7 +224,8 @@ describe('checkout de assinatura', () => {
   test('usa o preço mensal atual de public.planos para planos conhecidos e customizados', async () => {
     db.queue = [
       { data: { tipo: 'basico', nome: 'Básico', descricao: 'Atualizado', preco_mensal: '74.99', ativo: true }, error: null },
-      { data: { tipo: 'premium', nome: 'Premium', descricao: 'Custom', preco_mensal: '129.90', ativo: true }, error: null }
+      { data: { tipo: 'premium', nome: 'Premium', descricao: 'Custom', preco_mensal: '129.90', ativo: true }, error: null },
+      { data: null, error: null }
     ];
 
     const basico = createMocks({
@@ -246,6 +247,15 @@ describe('checkout de assinatura', () => {
     await checkoutHandler(custom.req, custom.res);
     expect(custom.res._getStatusCode()).toBe(200);
     expect(custom.res._getJSONData().plan_details).toMatchObject({ name: 'Premium', price: 129.9 });
+
+    const inactive = createMocks({
+      method: 'POST',
+      headers: { authorization: 'Bearer token' },
+      __testUser: { id: 'u1', role: 'advogado', office_id: 'office-1' },
+      body: { plan: 'profissional' }
+    });
+    await checkoutHandler(inactive.req, inactive.res);
+    expect(inactive.res._getStatusCode()).toBe(400);
   });
 });
 

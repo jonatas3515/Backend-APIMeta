@@ -9,6 +9,7 @@ const PLAN_MATCHES = { basico: 'basico', basic: 'basico', profissional: 'profiss
 export default function SubscriptionModal({ open, onClose }) {
   const [data, setData] = useState(null);
   const [planCatalog, setPlanCatalog] = useState([]);
+  const [planCatalogAvailable, setPlanCatalogAvailable] = useState(false);
   const [loading, setLoading] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(null);
   const [message, setMessage] = useState(null);
@@ -18,6 +19,8 @@ export default function SubscriptionModal({ open, onClose }) {
     let mounted = true;
     setLoading(true);
     setMessage(null);
+    setPlanCatalog([]);
+    setPlanCatalogAvailable(false);
     apiJson('/api/subscriptions/current')
       .then((result) => {
         if (mounted) setData(result);
@@ -31,7 +34,10 @@ export default function SubscriptionModal({ open, onClose }) {
       });
     apiJson('/api/admin/landing-content')
       .then((result) => {
-        if (mounted && Array.isArray(result?.content?.planos)) setPlanCatalog(result.content.planos);
+        if (mounted && Array.isArray(result?.content?.planos)) {
+          setPlanCatalog(result.content.planos);
+          setPlanCatalogAvailable(true);
+        }
       })
       .catch((err) => {
         safeError('subscription_plan_catalog_error', err, { component: 'SubscriptionModal' });
@@ -43,21 +49,21 @@ export default function SubscriptionModal({ open, onClose }) {
 
   const planCatalogByType = new Map(planCatalog.map((plano) => [plano.tipo, plano]));
   const currentPlanKey = PLAN_MATCHES[data?.plan] || (planCatalogByType.has(data?.plan) ? data.plan : null);
-  const planEntries = [
-    ...PLAN_ORDER.map((key) => [key, PLANS[key]]),
-    ...planCatalog
-      .filter((plano) => plano.tipo !== 'trial' && !PLAN_ORDER.includes(plano.tipo))
-      .map((plano) => [
-        plano.tipo,
-        {
-          name: plano.nome,
-          price: plano.precoMensal ?? 0,
-          interval: 'mês',
-          description: plano.descricaoLanding || '',
-          highlights: plano.funcionalidades || []
-        }
-      ])
-  ];
+  const configuredPlanEntries = planCatalog
+    .filter((plano) => plano.tipo !== 'trial')
+    .map((plano) => [
+      plano.tipo,
+      {
+        name: plano.nome,
+        price: plano.precoMensal ?? 0,
+        interval: 'mês',
+        description: plano.descricaoLanding || '',
+        highlights: plano.funcionalidades || []
+      }
+    ]);
+  const planEntries = planCatalogAvailable
+    ? configuredPlanEntries
+    : PLAN_ORDER.map((key) => [key, PLANS[key]]);
   const isTrialing =
     (data?.trial?.active && data?.trial?.days_remaining > 0) ||
     data?.subscription?.status === 'trialing' ||
