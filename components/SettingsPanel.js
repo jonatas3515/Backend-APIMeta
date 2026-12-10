@@ -4,6 +4,7 @@ import UserManagement from './UserManagement';
 import SignatureSettings from './SignatureSettings';
 import ProfilePanel from './ProfilePanel';
 import OfficeSettingsPanel from './OfficeSettingsPanel';
+import AssistantSettingsPanel from './AssistantSettingsPanel';
 import FeatureGate from './FeatureGate';
 
 export default function SettingsPanel({ initialView = 'users' }) {
@@ -21,6 +22,7 @@ export default function SettingsPanel({ initialView = 'users' }) {
   const isEstagiario = profile?.role === 'estagiario';
 
   const canAccessUsers = isAdmin || isAdvogado;
+  const canAccessAssistant = isAdmin || profile?.is_master === true;
   // Alinhado com pages/api/signatures/config.js, que exige role === 'admin'
   const canAccessSignatures = isAdmin;
 
@@ -34,6 +36,7 @@ export default function SettingsPanel({ initialView = 'users' }) {
     { key: 'users', label: '👥 Usuários', visible: canAccessUsers },
     { key: 'signatures', label: '✍️ Assinaturas', visible: canAccessSignatures },
     { key: 'office', label: '🏢 Escritório', visible: canAccessUsers },
+    { key: 'assistant', label: 'Assistente IA', visible: canAccessAssistant },
     { key: 'profile', label: '👤 Perfil', visible: true },
   ].filter(tab => tab.visible);
 
@@ -68,6 +71,9 @@ export default function SettingsPanel({ initialView = 'users' }) {
         )}
         {activeView === 'office' && canAccessUsers && (
           <OfficeSettingsPanel />
+        )}
+        {activeView === 'assistant' && canAccessAssistant && (
+          <AssistantSettingsPanel />
         )}
         {activeView === 'profile' && (
           <ProfilePanel />

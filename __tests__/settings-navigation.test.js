@@ -22,6 +22,14 @@ jest.mock('../components/ProfilePanel', () => ({
   __esModule: true,
   default: () => React.createElement('div', null, 'ProfilePanel')
 }));
+jest.mock('../components/OfficeSettingsPanel', () => ({
+  __esModule: true,
+  default: () => React.createElement('div', null, 'Configurações do Escritório')
+}));
+jest.mock('../components/AssistantSettingsPanel', () => ({
+  __esModule: true,
+  default: () => React.createElement('div', null, 'AssistantSettingsPanel')
+}));
 
 const SettingsPanel = require('../components/SettingsPanel').default;
 const { useAuth } = require('../lib/useAuth');
@@ -37,6 +45,7 @@ describe('SettingsPanel - navegacao de perfil', () => {
     expect(container.textContent).toContain('👤 Perfil');
     expect(container.textContent).not.toContain('👥 Usuários');
     expect(container.textContent).not.toContain('✍️ Assinaturas');
+    expect(container.textContent).not.toContain('Assistente IA');
   });
 
   test('advogado ve Usuarios e Perfil, mas nao Assinatura Eletronica (backend exige admin)', () => {
@@ -45,6 +54,7 @@ describe('SettingsPanel - navegacao de perfil', () => {
     expect(container.textContent).toContain('👥 Usuários');
     expect(container.textContent).not.toContain('✍️ Assinaturas');
     expect(container.textContent).toContain('👤 Perfil');
+    expect(container.textContent).not.toContain('Assistente IA');
   });
 
   test('admin ve Usuarios, Assinatura Eletronica e Perfil', () => {
@@ -53,6 +63,7 @@ describe('SettingsPanel - navegacao de perfil', () => {
     expect(container.textContent).toContain('👥 Usuários');
     expect(container.textContent).toContain('✍️ Assinaturas');
     expect(container.textContent).toContain('👤 Perfil');
+    expect(container.textContent).toContain('Assistente IA');
   });
 
   test('alternancia entre subabas funciona', () => {
@@ -61,13 +72,22 @@ describe('SettingsPanel - navegacao de perfil', () => {
 
     expect(container.textContent).toContain('UserManagement');
 
-    fireEvent.click(container.querySelector('button:nth-child(2)'));
+    const clickTab = (label) => {
+      const button = Array.from(container.querySelectorAll('button')).find((item) => item.textContent.includes(label));
+      expect(button).toBeTruthy();
+      fireEvent.click(button);
+    };
+
+    clickTab('Assinaturas');
     expect(container.textContent).toContain('SignatureSettings');
 
-    fireEvent.click(container.querySelector('button:nth-child(3)'));
+    clickTab('Escritório');
     expect(container.textContent).toContain('Configurações do Escritório');
 
-    fireEvent.click(container.querySelector('button:nth-child(4)'));
+    clickTab('Assistente IA');
+    expect(container.textContent).toContain('AssistantSettingsPanel');
+
+    clickTab('Perfil');
     expect(container.textContent).toContain('ProfilePanel');
   });
 });
