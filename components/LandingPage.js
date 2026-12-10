@@ -1,17 +1,7 @@
 import { useState, useEffect } from 'react';
 import { safeError } from '../lib/safeLogger';
 import { DEFAULT_LANDING_CONTENT, RECURSOS_PADRAO, PLANOS_PADRAO } from '../lib/legalContent';
-
-const FEATURE_LABELS = {
-  calendario: 'Calendário Jurídico',
-  processos: 'Gestão de Processos',
-  clientes: 'Gestão de Clientes',
-  tarefas: 'Tarefas e Prazos',
-  financeiro: 'Controle Financeiro',
-  relatorios: 'Relatórios e Análises',
-  whatsapp: 'Atendimento WhatsApp',
-  ia: 'Assistente IA'
-};
+import { formatFeatureLabel } from '../lib/featureLabels';
 
 const CheckIcon = () => (
   <svg className="w-5 h-5 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -41,17 +31,6 @@ const FeatureIcon = ({ index }) => {
     </svg>
   );
 };
-
-function formatFeatureLabel(feature) {
-  const label = String(feature || '').trim();
-  if (!label) return '';
-  const key = label
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[\s-]+/g, '_');
-  return FEATURE_LABELS[key] || label;
-}
 
 export default function LandingPage({ onOpenLogin }) {
   const [menuOpen, setMenuOpen] = useState(false);

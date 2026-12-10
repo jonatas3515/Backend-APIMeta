@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { PLANS } from '../lib/plans';
+import { formatFeatureLabel } from '../lib/featureLabels';
 import { safeError } from '../lib/safeLogger';
 
 const PLAN_ORDER = ['basico', 'profissional', 'enterprise'];
@@ -20,6 +21,7 @@ export default function SubscriptionModal({ open, onClose }) {
   const [planCatalogAvailable, setPlanCatalogAvailable] = useState(false);
   const [loading, setLoading] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(null);
+  const [billingCycle, setBillingCycle] = useState('monthly');
   const [message, setMessage] = useState(null);
 
   useEffect(() => {
@@ -27,6 +29,7 @@ export default function SubscriptionModal({ open, onClose }) {
     let mounted = true;
     setLoading(true);
     setMessage(null);
+    setBillingCycle('monthly');
     setPlanCatalog([]);
     setPlanCatalogAvailable(false);
     apiJson('/api/subscriptions/current')
@@ -63,27 +66,67 @@ export default function SubscriptionModal({ open, onClose }) {
       plano.tipo,
       {
         name: plano.nome,
-        price: plano.precoMensal ?? 0,
-        referencePrice: plano.precoReferenciaMensal,
+        monthlyPrice: Number(plano.precoMensal ?? 0),
+        yearlyPrice: Number(plano.precoAnual ?? Number(plano.precoMensal ?? 0) * 10),
+        referenceMonthlyPrice: plano.precoReferenciaMensal,
+        referenceYearlyPrice: plano.precoReferenciaAnual,
         promoBadge: plano.seloPromocional || plano.tagDestaque || null,
-        interval: 'mês',
         description: plano.descricaoLanding || '',
         highlights: plano.funcionalidades || []
       }
     ]);
   const planEntries = planCatalogAvailable
     ? configuredPlanEntries
-    : PLAN_ORDER.map((key) => [key, PLANS[key]]);
+    : PLAN_ORDER.map((key) => {
+      const fallback = PLANS[key];
+      const monthlyPrice = Number(fallback?.price ?? 0);
+      return [key, {
+        ...fallback,
+        monthlyPrice,
+        yearlyPrice: monthlyPrice > 0 ? monthlyPrice * 10 : 0,
+        referenceMonthlyPrice: fallback?.referencePrice,
+        referenceYearlyPrice: fallback?.referenceYearlyPrice
+      }];
+    });
   const isTrialing =
     (data?.trial?.active && data?.trial?.days_remaining > 0) ||
     data?.subscription?.status === 'trialing' ||
     data?.plan === 'trial' ||
     data?.office?.status === 'trial';
 
+  const handleMigrateBasic = async () => {
+    setCheckoutLoading('basico');
+    setMessage(null);
+    try {
+      const result = await apiJson('/api/subscriptions/migrate-basic', { method: 'POST' });
+      const migratedOffice = result?.office;
+      setData((current) => ({
+        ...current,
+        office: migratedOffice || current?.office,
+        subscription: result?.subscription || null,
+        plan: 'basico',
+        trial: { active: false, days_remaining: 0, ends_at: null }
+      }));
+      if (typeof window !== 'undefined' && migratedOffice) {
+        window.dispatchEvent(new CustomEvent('nc:office-updated', { detail: { office: migratedOffice } }));
+      }
+      setMessage({ type: 'success', text: result?.message || 'Escritório migrado para o Básico gratuito.' });
+    } catch (err) {
+      safeError('subscription_basic_migration_error', err, { component: 'SubscriptionModal' });
+      setMessage({ type: 'error', text: err?.message || 'Não foi possível migrar para o Básico.' });
+    } finally {
+      setCheckoutLoading(null);
+    }
+  };
+
   const handleCheckout = async (planKey, plan) => {
     if (checkoutLoading) return;
     if (Number(plan?.price) <= 0) {
-      setMessage({ type: 'success', text: 'O Básico gratuito está disponível para novos cadastros durante o Beta Aberto.' });
+      if (planKey === 'basico' && isTrialing) {
+        await handleMigrateBasic();
+      } else {
+        setMessage({ type: 'error', text: 'A migração gratuita está disponível apenas para escritórios em trial.' });
+      }
       return;
     }
     setCheckoutLoading(planKey);
@@ -91,7 +134,7 @@ export default function SubscriptionModal({ open, onClose }) {
     try {
       const result = await apiJson('/api/subscriptions/create-checkout', {
         method: 'POST',
-        body: JSON.stringify({ plan: planKey })
+        body: JSON.stringify({ plan: planKey, billing_cycle: billingCycle })
       });
       if (result?.checkoutUrl) {
         window.location.href = result.checkoutUrl;
@@ -137,29 +180,55 @@ export default function SubscriptionModal({ open, onClose }) {
             </div>
           )}
 
+          <div className="mb-5 flex justify-center">
+            <div className="inline-flex rounded-lg border border-neutral-700 bg-neutral-900 p-1" role="group" aria-label="Ciclo de cobrança">
+              {[
+                ['monthly', 'Mensal'],
+                ['yearly', 'Anual']
+              ].map(([cycle, label]) => (
+                <button
+                  key={cycle}
+                  type="button"
+                  onClick={() => setBillingCycle(cycle)}
+                  className={`rounded-md px-4 py-1.5 text-xs font-bold transition ${
+                    billingCycle === cycle
+                      ? 'bg-red-600 text-white'
+                      : 'text-neutral-400 hover:bg-neutral-800 hover:text-white'
+                  }`}
+                  aria-pressed={billingCycle === cycle}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {loading ? (
             <p className="text-center text-sm text-gray-500 py-8">Carregando planos...</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {planEntries.map(([key, fallbackPlan]) => {
-                const configuredPlan = planCatalogByType.get(key);
+              {planEntries.map(([key, planSource]) => {
+                const isYearly = billingCycle === 'yearly';
+                const monthlyPrice = Number(planSource.monthlyPrice ?? planSource.price ?? 0);
+                const yearlyPrice = Number(planSource.yearlyPrice ?? monthlyPrice * 10);
                 const plan = {
-                  ...fallbackPlan,
-                  name: configuredPlan?.nome || fallbackPlan.name,
-                  price: configuredPlan?.precoMensal ?? fallbackPlan.price,
-                  referencePrice: configuredPlan?.precoReferenciaMensal ?? fallbackPlan.referencePrice,
-                  promoBadge: configuredPlan?.seloPromocional || configuredPlan?.tagDestaque || fallbackPlan.promoBadge,
-                  description: configuredPlan?.descricaoLanding || fallbackPlan.description,
-                  highlights: configuredPlan?.funcionalidades?.length ? configuredPlan.funcionalidades : fallbackPlan.highlights
+                  ...planSource,
+                  price: isYearly ? yearlyPrice : monthlyPrice,
+                  referencePrice: isYearly ? planSource.referenceYearlyPrice : planSource.referenceMonthlyPrice,
+                  interval: isYearly ? 'ano' : 'mês'
                 };
                 const isCurrent = currentPlanKey === key;
                 const isEnterprise = key === 'enterprise';
+                const isFreeBasic = key === 'basico' && Number(plan.price) <= 0;
+                const freeMigrationDisabled = isFreeBasic && !isTrialing && !isCurrent;
 
                 let buttonText = Number(plan.price) > 0 ? 'Assinar Plano' : 'Migrar para plano gratuito';
                 if (isCurrent) {
                   buttonText = isEnterprise ? 'Plano Máximo Ativo' : 'Plano Atual';
                 } else if (isTrialing) {
                   buttonText = Number(plan.price) > 0 ? `Contratar ${plan.name}` : `Migrar para ${plan.name}`;
+                } else if (freeMigrationDisabled) {
+                  buttonText = 'Disponível para trial';
                 } else if (currentPlanKey === 'basico') {
                   buttonText = `Solicitar Upgrade para ${plan.name}`;
                 } else if (currentPlanKey === 'profissional' && isEnterprise) {
@@ -206,7 +275,7 @@ export default function SubscriptionModal({ open, onClose }) {
                         {(plan.highlights || []).map((highlight, idx) => (
                           <div key={idx} className="flex items-start gap-1.5 text-xs text-gray-300">
                             <span className="text-red-400 font-bold shrink-0">✓</span>
-                            <span>{highlight}</span>
+                            <span>{formatFeatureLabel(highlight)}</span>
                           </div>
                         ))}
                       </div>
@@ -214,16 +283,16 @@ export default function SubscriptionModal({ open, onClose }) {
 
                     <button
                       onClick={() => handleCheckout(key, plan)}
-                      disabled={isCurrent || !!checkoutLoading}
+                      disabled={isCurrent || freeMigrationDisabled || !!checkoutLoading}
                       className={`w-full py-2.5 rounded-lg text-xs font-bold transition shadow-sm ${
-                        isCurrent
+                        isCurrent || freeMigrationDisabled
                           ? 'bg-[#181A1B] text-gray-500 cursor-default border border-gray-700'
                           : Number(plan.price) > 0
                           ? 'bg-red-600 text-white hover:bg-red-700 font-bold'
                           : 'bg-neutral-800 text-white hover:bg-neutral-700 border border-neutral-700 font-bold'
                       }`}
                     >
-                      {checkoutLoading === key ? 'Abrindo checkout...' : buttonText}
+                      {checkoutLoading === key ? (isFreeBasic ? 'Migrando...' : 'Abrindo checkout...') : buttonText}
                     </button>
                   </div>
                 );

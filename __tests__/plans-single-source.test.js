@@ -357,6 +357,57 @@ describe('checkout de assinatura', () => {
     await checkoutHandler(inactive.req, inactive.res);
     expect(inactive.res._getStatusCode()).toBe(400);
   });
+
+  test('rejeita ciclo de cobrança inválido', async () => {
+    const { req, res } = createMocks({
+      method: 'POST',
+      headers: { authorization: 'Bearer token' },
+      __testUser: { id: 'u1', role: 'admin', office_id: 'office-1' },
+      body: { plan: 'profissional', billing_cycle: 'weekly' }
+    });
+    await checkoutHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(400);
+    expect(res._getJSONData().error).toBe('Ciclo de cobrança inválido');
+  });
+
+  test('usa preço anual de public.planos, ciclo yearly e office_id autenticado', async () => {
+    process.env.STRIPE_SECRET_KEY = 'sk_test_fake';
+    db.queue = [
+      {
+        data: {
+          tipo: 'profissional',
+          nome: 'Profissional',
+          descricao: 'Plano anual',
+          preco_mensal: '49.99',
+          preco_anual: '499.99',
+          ativo: true
+        },
+        error: null
+      }
+    ];
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 'cs_year_1', url: 'https://checkout.stripe.com/pay/cs_year_1' })
+    });
+
+    const { req, res } = createMocks({
+      method: 'POST',
+      headers: { authorization: 'Bearer token' },
+      __testUser: { id: 'u1', role: 'admin', office_id: 'office-1' },
+      body: { plan: 'profissional', billing_cycle: 'yearly', office_id: 'office-spoof' }
+    });
+    await checkoutHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const params = new URLSearchParams(global.fetch.mock.calls[0][1].body);
+    expect(params.get('line_items[0][price_data][unit_amount]')).toBe('49999');
+    expect(params.get('line_items[0][price_data][recurring][interval]')).toBe('year');
+    expect(params.get('metadata[billing_cycle]')).toBe('yearly');
+    expect(params.get('client_reference_id')).toBe('office-1');
+    expect(params.get('metadata[office_id]')).toBe('office-1');
+  });
 });
 
 describe('LandingPage e modais responsivos', () => {

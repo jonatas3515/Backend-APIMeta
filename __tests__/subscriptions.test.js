@@ -104,7 +104,7 @@ describe('GET /api/subscriptions/current', () => {
 
     const { req, res } = createMocks({
       method: 'GET',
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: OFFICE_ID }
     });
 
     await currentHandler(req, res);
@@ -125,7 +125,7 @@ describe('GET /api/subscriptions/current', () => {
 
     const { req, res } = createMocks({
       method: 'GET',
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: OFFICE_ID }
     });
 
     await currentHandler(req, res);
@@ -155,7 +155,7 @@ describe('POST /api/subscriptions/create-checkout', () => {
     const { req, res } = createMocks({
       method: 'POST',
       body: { plan: 'profissional' },
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: OFFICE_ID }
     });
 
     await checkoutHandler(req, res);
@@ -172,7 +172,7 @@ describe('POST /api/subscriptions/create-checkout', () => {
     const { req, res } = createMocks({
       method: 'POST',
       body: { plan: 'vip-diamante' },
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: OFFICE_ID }
     });
 
     await checkoutHandler(req, res);
@@ -192,7 +192,7 @@ describe('POST /api/subscriptions/create-checkout', () => {
     const { req, res } = createMocks({
       method: 'POST',
       body: { plan: 'profissional' },
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: OFFICE_ID }
     });
 
     await checkoutHandler(req, res);
@@ -233,7 +233,7 @@ describe('POST /api/webhooks/stripe', () => {
             id: 'cs_123',
             customer: 'cus_123',
             subscription: 'sub_123',
-            metadata: { office_id: OFFICE_ID, plan: 'basico' }
+            metadata: { office_id: OFFICE_ID, plan: 'basico', billing_cycle: 'yearly' }
           }
         }
       }
@@ -248,7 +248,8 @@ describe('POST /api/webhooks/stripe', () => {
       plan: 'basico',
       status: 'active',
       stripe_customer_id: 'cus_123',
-      stripe_subscription_id: 'sub_123'
+      stripe_subscription_id: 'sub_123',
+      billing_cycle: 'yearly'
     });
   });
 

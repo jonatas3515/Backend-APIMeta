@@ -61,6 +61,7 @@ async function upsertFromCheckoutSession(session) {
     status: 'active',
     stripe_customer_id: session.customer || null,
     stripe_subscription_id: session.subscription || null,
+    billing_cycle: session.metadata?.billing_cycle === 'yearly' ? 'yearly' : 'monthly',
     cancel_at_period_end: false,
     updated_at: new Date().toISOString()
   };
@@ -99,7 +100,7 @@ async function upsertFromCheckoutSession(session) {
   if (plan) {
     await supabaseAdmin
       .from('offices')
-      .update({ plan, status: 'active', updated_at: new Date().toISOString() })
+      .update({ plan, status: 'active', billing_cycle: payload.billing_cycle, updated_at: new Date().toISOString() })
       .eq('id', officeId);
   }
 }

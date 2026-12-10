@@ -1,5 +1,4 @@
 import { withAuth, supabaseAdmin } from '@/lib/auth';
-import { getDefaultOfficeId } from '@/lib/officeContext';
 import { PLANS, getPlanDetails } from '@/lib/plans';
 import logger from '@/lib/logger';
 import { safeError } from '@/lib/safeLogger';
@@ -17,7 +16,12 @@ async function handler(req, res) {
     return res.status(405).json({ error: 'Método não permitido' });
   }
 
-  const { plan } = req.body || {};
+  const { plan, billing_cycle: billingCycleField, cycle } = req.body || {};
+  const billingCycle = String(billingCycleField || cycle || 'monthly').trim().toLowerCase();
+  if (!['monthly', 'yearly'].includes(billingCycle)) {
+    return res.status(400).json({ error: 'Ciclo de cobrança inválido' });
+  }
+
   let planDetails = getPlanDetails(plan);
   let configuredPlan = null;
   let planCatalogAvailable = false;
@@ -25,7 +29,7 @@ async function handler(req, res) {
   try {
     const { data, error } = await supabaseAdmin
       .from('planos')
-      .select('tipo,nome,descricao,preco_mensal,ativo')
+      .select('tipo,nome,descricao,preco_mensal,preco_anual,ativo')
       .eq('tipo', plan)
       .eq('ativo', true)
       .limit(1)
@@ -38,11 +42,16 @@ async function handler(req, res) {
   }
 
   if (configuredPlan) {
+    const configuredPrice = billingCycle === 'yearly'
+      ? Number(configuredPlan.preco_anual ?? Number(configuredPlan.preco_mensal) * 10)
+      : Number(configuredPlan.preco_mensal);
     planDetails = {
       ...(planDetails || { interval: 'mês', highlights: [] }),
       name: configuredPlan.nome || planDetails?.name || plan,
       description: configuredPlan.descricao || planDetails?.description || '',
-      price: Number(configuredPlan.preco_mensal)
+      price: configuredPrice,
+      interval: billingCycle === 'yearly' ? 'ano' : 'mês',
+      billing_cycle: billingCycle
     };
   } else if (planCatalogAvailable) {
     planDetails = null;
@@ -55,11 +64,23 @@ async function handler(req, res) {
     });
   }
 
-  const officeId = req.body?.office_id || req.user?.office_id || getDefaultOfficeId();
+  if (!configuredPlan) {
+    planDetails = {
+      ...planDetails,
+      price: billingCycle === 'yearly' ? Number(planDetails.price) * 10 : Number(planDetails.price),
+      interval: billingCycle === 'yearly' ? 'ano' : planDetails.interval,
+      billing_cycle: billingCycle
+    };
+  }
+
+  const officeId = req.user?.office_id;
+  if (!officeId) {
+    return res.status(403).json({ error: 'Escritório do usuário não identificado' });
+  }
   const stripeSecret = process.env.STRIPE_SECRET_KEY;
 
   if (Number(planDetails.price) <= 0) {
-    logger('info', 'CHECKOUT_FREE_PLAN', { userId, officeId, plan, httpStatus: 200 });
+    logger('info', 'CHECKOUT_FREE_PLAN', { userId, officeId, plan, billingCycle, httpStatus: 200 });
     return res.status(200).json({
       free: true,
       message: 'Plano gratuito do Beta Aberto',
@@ -71,7 +92,7 @@ async function handler(req, res) {
 
   // Modo demonstracao: sem chave Stripe configurada, retorna simulacao segura
   if (!stripeSecret) {
-    logger('info', 'CHECKOUT_SIMULATED', { userId, officeId, plan, httpStatus: 200 });
+    logger('info', 'CHECKOUT_SIMULATED', { userId, officeId, plan, billingCycle, httpStatus: 200 });
     return res.status(200).json({
       simulated: true,
       message: 'Stripe em modo demonstração',
@@ -91,14 +112,16 @@ async function handler(req, res) {
     params.append('client_reference_id', officeId);
     params.append('metadata[office_id]', officeId);
     params.append('metadata[plan]', plan);
+    params.append('metadata[billing_cycle]', billingCycle);
     params.append('line_items[0][quantity]', '1');
     params.append('line_items[0][price_data][currency]', 'brl');
     params.append('line_items[0][price_data][unit_amount]', String(Math.round(planDetails.price * 100)));
-    params.append('line_items[0][price_data][recurring][interval]', 'month');
-    params.append('line_items[0][price_data][product_data][name]', `Plano ${planDetails.name}`);
+    params.append('line_items[0][price_data][recurring][interval]', billingCycle === 'yearly' ? 'year' : 'month');
+    params.append('line_items[0][price_data][product_data][name]', `Plano ${planDetails.name}${billingCycle === 'yearly' ? ' (anual)' : ''}`);
     params.append('line_items[0][price_data][product_data][description]', planDetails.description);
     params.append('subscription_data[metadata][office_id]', officeId);
     params.append('subscription_data[metadata][plan]', plan);
+    params.append('subscription_data[metadata][billing_cycle]', billingCycle);
 
     const response = await fetch(STRIPE_API_URL, {
       method: 'POST',
@@ -116,7 +139,7 @@ async function handler(req, res) {
       return res.status(502).json({ error: 'Não foi possível criar a sessão de pagamento' });
     }
 
-    logger('info', 'CHECKOUT_CREATED', { userId, officeId, plan, httpStatus: 200 });
+    logger('info', 'CHECKOUT_CREATED', { userId, officeId, plan, billingCycle, httpStatus: 200 });
     return res.status(200).json({
       checkoutUrl: session.url,
       session_id: session.id,
