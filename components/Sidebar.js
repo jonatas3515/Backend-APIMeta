@@ -102,7 +102,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-24' })
         <div className="w-full px-2 pb-2 mt-2 border-t border-nc-gray-800 pt-2 flex flex-col items-center">
           {!profile?.is_master && (
             <div className="mb-1">
-              <UserRoleBadge role={profile?.role} isMaster={false} className="text-[9px] px-1.5 py-0.5" />
+              <UserRoleBadge role={profile?.role} isMaster={false} compact className="text-[9px] px-1.5 py-0.5" />
             </div>
           )}
           <OfficeBadge />

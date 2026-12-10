@@ -1,4 +1,4 @@
-export default function UserRoleBadge({ role, isMaster = false, className = '' }) {
+export default function UserRoleBadge({ role, isMaster = false, compact = false, className = '' }) {
   const normRole = (role || 'advogado').toLowerCase();
 
   let label = 'Advogado';
@@ -22,6 +22,8 @@ export default function UserRoleBadge({ role, isMaster = false, className = '' }
     icon = '⚖️';
     badgeClasses = 'bg-blue-500/15 text-blue-400 border border-blue-500/30';
   }
+
+  if (compact && !isMaster && normRole === 'admin') label = 'Admin';
 
   return (
     <span
