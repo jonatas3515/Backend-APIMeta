@@ -111,6 +111,39 @@ describe('PATCH /api/admin/planos', () => {
     });
   });
 
+  test('aceita limite_clientes -1 como ilimitado e rejeita -2', async () => {
+    db.queue = [
+      { data: { id: '11111111-1111-4111-8111-111111111111', limite_clientes: -1 }, error: null },
+      { data: null, error: null }
+    ];
+
+    const { req, res } = createMocks({
+      method: 'PATCH',
+      headers: { authorization: 'Bearer token' },
+      __testUser: master,
+      body: {
+        id: '11111111-1111-4111-8111-111111111111',
+        limite_clientes: -1
+      }
+    });
+
+    await planosHandler(req, res);
+    expect(res._getStatusCode()).toBe(200);
+    expect(db.updates.at(-1).payload.limite_clientes).toBe(-1);
+
+    const invalid = createMocks({
+      method: 'PATCH',
+      headers: { authorization: 'Bearer token' },
+      __testUser: master,
+      body: {
+        id: '11111111-1111-4111-8111-111111111111',
+        limite_clientes: -2
+      }
+    });
+    await planosHandler(invalid.req, invalid.res);
+    expect(invalid.res._getStatusCode()).toBe(400);
+  });
+
   test('rejeita valor negativo e campo fora da whitelist', async () => {
     const { req, res } = createMocks({
       method: 'PATCH',
@@ -135,6 +168,18 @@ describe('PATCH /api/admin/planos', () => {
     });
     await planosHandler(forbidden.req, forbidden.res);
     expect(forbidden.res._getStatusCode()).toBe(400);
+
+    const invalidOrder = createMocks({
+      method: 'PATCH',
+      headers: { authorization: 'Bearer token' },
+      __testUser: master,
+      body: {
+        id: '11111111-1111-4111-8111-111111111111',
+        ordem: -1
+      }
+    });
+    await planosHandler(invalidOrder.req, invalidOrder.res);
+    expect(invalidOrder.res._getStatusCode()).toBe(400);
     expect(db.updates).toHaveLength(0);
   });
 

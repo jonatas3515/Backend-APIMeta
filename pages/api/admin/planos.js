@@ -61,10 +61,13 @@ function parsePlanNumber(value, field) {
   return Number(normalized);
 }
 
-function parsePlanInteger(value, field) {
+function parsePlanInteger(value, field, { allowMinusOne = false } = {}) {
   if (value === undefined || value === null || value === '') return null;
   const number = typeof value === 'number' ? value : Number(String(value).trim().replace(',', '.'));
-  if (!Number.isInteger(number) || number < 0) throw new Error(`${field} deve ser um inteiro não negativo`);
+  const invalidNegative = number < 0 && !(allowMinusOne && number === -1);
+  if (!Number.isInteger(number) || invalidNegative) {
+    throw new Error(`${field} deve ser um inteiro não negativo${allowMinusOne ? ' ou -1' : ''}`);
+  }
   return number;
 }
 
@@ -88,7 +91,7 @@ function validatePlanPayload(body, { partial = false } = {}) {
     if (field === 'preco_mensal' || field === 'preco_anual') {
       data[field] = parsePlanNumber(body[field], field);
     } else if (field === 'limite_clientes' || field === 'ordem') {
-      data[field] = parsePlanInteger(body[field], field);
+      data[field] = parsePlanInteger(body[field], field, { allowMinusOne: field === 'limite_clientes' });
     } else if (field === 'funcionalidades') {
       data[field] = normalizeFeatures(body[field]);
     } else if (field === 'ativo') {
