@@ -43,6 +43,7 @@ import { normalizePhoneForMatch } from '../lib/formatters';
 import { isTrialExpired } from '../lib/plans';
 import TrialExpiredBlocker from '../components/TrialExpiredBlocker';
 import UserRoleBadge from '../components/UserRoleBadge';
+import BetaFeedbackBanner from '../components/BetaFeedbackBanner';
 
 export default function Home() {
   const router = useRouter();
@@ -598,6 +599,7 @@ export default function Home() {
               </NotificationProvider>
             </div>
           </header>
+          <BetaFeedbackBanner office={profile?.office} isMaster={isMaster?.()} />
           <ActiveFilterBanner />
           <main className={`flex-1 flex flex-col ${activeTab === 'chat' ? 'md:flex-row md:overflow-hidden' : 'overflow-y-auto'} relative min-h-0 pb-16 md:pb-0 w-full min-w-0 max-w-full overflow-x-hidden`}>
           {activeTab === 'chat' ? (

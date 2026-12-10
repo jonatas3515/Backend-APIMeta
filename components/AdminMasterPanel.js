@@ -1279,10 +1279,11 @@ export default function AdminMasterPanel() {
               <table className="w-full text-left text-xs md:text-sm">
                 <thead className="bg-gray-900/60 text-gray-400 uppercase text-[11px] font-semibold tracking-wider">
                   <tr>
-                    <th className="px-6 py-3.5">Destinatário</th>
+                    <th className="px-6 py-3.5">Escritório</th>
                     <th className="px-6 py-3.5">Assunto</th>
                     <th className="px-6 py-3.5">Mensagem</th>
                     <th className="px-6 py-3.5">Data</th>
+                    <th className="px-6 py-3.5">Origem</th>
                     <th className="px-6 py-3.5">Status</th>
                   </tr>
                 </thead>
@@ -1290,11 +1291,16 @@ export default function AdminMasterPanel() {
                   {mensagens.map((m) => (
                     <tr key={m.id} className="hover:bg-gray-800/30 transition">
                       <td className="px-6 py-4 font-semibold text-white whitespace-nowrap">{m.escritorio_nome}</td>
-                      <td className="px-6 py-4 text-yellow-400 font-medium whitespace-nowrap">{m.assunto || '-'}</td>
+                      <td className="px-6 py-4 text-red-300 font-medium whitespace-nowrap">{m.assunto || '-'}</td>
                       <td className="px-6 py-4 text-gray-300 max-w-md truncate">{m.mensagem}</td>
                       <td className="px-6 py-4 text-gray-400 whitespace-nowrap">{formatarData(m.criado_em)}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${m.lida ? 'bg-gray-700 text-gray-300' : 'bg-blue-500/20 text-blue-400'}`}>
+                        <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${m.remetente === 'escritorio' ? 'bg-red-500/10 text-red-300 border-red-500/30' : 'bg-neutral-800 text-neutral-300 border-neutral-600'}`}>
+                          {m.remetente === 'escritorio' ? 'Escritório' : 'Admin Master'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${m.lida ? 'bg-neutral-800 text-neutral-300 border-neutral-700' : 'bg-red-500/10 text-red-300 border-red-500/30'}`}>
                           {m.lida ? 'Lida' : 'Não lida'}
                         </span>
                       </td>
@@ -1302,7 +1308,7 @@ export default function AdminMasterPanel() {
                   ))}
                   {mensagens.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="text-center py-8 text-gray-500">Nenhuma mensagem registrada.</td>
+                      <td colSpan={6} className="text-center py-8 text-gray-500">Nenhuma mensagem registrada.</td>
                     </tr>
                   )}
                 </tbody>
