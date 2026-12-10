@@ -318,7 +318,7 @@ describe('LandingPage e modais responsivos', () => {
               precoAnual: 749.9,
               tagDestaque: '',
               textoBotao: 'Contratar agora',
-              funcionalidades: ['Recurso A']
+              funcionalidades: ['clientes', 'processos']
             }
           ]
         }
@@ -331,6 +331,8 @@ describe('LandingPage e modais responsivos', () => {
 
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/admin/landing-content'));
     await screen.findByText('749,90');
+    expect(screen.getAllByText('Gestão de Clientes').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Gestão de Processos').length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByText('Contratar agora')[0]);
     expect(await screen.findByText(/Contratação: Plano Básico \(R\$ 749,90\/ano\)/)).toBeInTheDocument();
 
@@ -345,6 +347,11 @@ describe('LandingPage e modais responsivos', () => {
 
     expect(landingSource).toContain('p-2 sm:p-4');
     expect(landingSource).toContain('grid grid-cols-2 sm:grid-cols-4 gap-2');
+    expect(landingSource).toContain('grid min-w-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto');
+    expect(landingSource).toContain('[1, 2, 3, 4].map');
+    expect(landingSource).toContain('whitespace-nowrap');
+    expect(landingSource).not.toMatch(/(?:bg|text|border|from|via|to|ring|shadow)-(?:blue|purple|green|emerald|yellow|amber|pink|cyan|indigo|rose)/);
+    expect(landingSource).not.toContain('nc-yellow');
     expect(landingSource).not.toContain('R$ 490/ano');
     expect(landingSource).not.toContain('R$ 990/ano');
     expect(landingSource).not.toContain('R$ 1.990/ano');

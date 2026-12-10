@@ -2,23 +2,24 @@ import { useState, useEffect } from 'react';
 import { safeError } from '../lib/safeLogger';
 import { DEFAULT_LANDING_CONTENT, RECURSOS_PADRAO, PLANOS_PADRAO } from '../lib/legalContent';
 
-const COLOR_MAP = {
-  blue: { bg: 'bg-blue-500/20', hoverBorder: 'hover:border-blue-500/50', hoverBg: 'group-hover:bg-blue-500/30', text: 'text-blue-400' },
-  purple: { bg: 'bg-purple-500/20', hoverBorder: 'hover:border-purple-500/50', hoverBg: 'group-hover:bg-purple-500/30', text: 'text-purple-400' },
-  green: { bg: 'bg-green-500/20', hoverBorder: 'hover:border-green-500/50', hoverBg: 'group-hover:bg-green-500/30', text: 'text-green-400' },
-  yellow: { bg: 'bg-yellow-500/20', hoverBorder: 'hover:border-yellow-500/50', hoverBg: 'group-hover:bg-yellow-500/30', text: 'text-yellow-400' },
-  pink: { bg: 'bg-pink-500/20', hoverBorder: 'hover:border-pink-500/50', hoverBg: 'group-hover:bg-pink-500/30', text: 'text-pink-400' },
-  cyan: { bg: 'bg-cyan-500/20', hoverBorder: 'hover:border-cyan-500/50', hoverBg: 'group-hover:bg-cyan-500/30', text: 'text-cyan-400' },
-  red: { bg: 'bg-red-500/20', hoverBorder: 'hover:border-red-500/50', hoverBg: 'group-hover:bg-red-500/30', text: 'text-red-400' }
+const FEATURE_LABELS = {
+  calendario: 'Calendário Jurídico',
+  processos: 'Gestão de Processos',
+  clientes: 'Gestão de Clientes',
+  tarefas: 'Tarefas e Prazos',
+  financeiro: 'Controle Financeiro',
+  relatorios: 'Relatórios e Análises',
+  whatsapp: 'Atendimento WhatsApp',
+  ia: 'Assistente IA'
 };
 
 const CheckIcon = () => (
-  <svg className="w-5 h-5 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg className="w-5 h-5 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
   </svg>
 );
 
-const FeatureIcon = ({ index, colorClass }) => {
+const FeatureIcon = ({ index }) => {
   const icons = [
     // 0: Calendar
     <path key="0" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />,
@@ -35,11 +36,22 @@ const FeatureIcon = ({ index, colorClass }) => {
   ];
 
   return (
-    <svg className={`w-6 h-6 ${colorClass}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <svg className="w-6 h-6 text-neutral-300 transition-colors group-hover:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       {icons[index % icons.length]}
     </svg>
   );
 };
+
+function formatFeatureLabel(feature) {
+  const label = String(feature || '').trim();
+  if (!label) return '';
+  const key = label
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+  return FEATURE_LABELS[key] || label;
+}
 
 export default function LandingPage({ onOpenLogin }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -302,7 +314,7 @@ export default function LandingPage({ onOpenLogin }) {
               </button>
               <button
                 onClick={() => onNavigate('signup')}
-                className="px-6 py-2.5 bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 rounded-xl font-medium transition-all hover:shadow-lg hover:shadow-red-500/25 text-white"
+                className="px-6 py-2.5 bg-red-600 hover:bg-red-700 rounded-xl font-medium transition-all hover:shadow-lg hover:shadow-red-500/25 text-white"
               >
                 Cadastrar
               </button>
@@ -345,7 +357,7 @@ export default function LandingPage({ onOpenLogin }) {
                   </button>
                   <button
                     onClick={() => onNavigate('signup')}
-                    className="px-6 py-2.5 bg-gradient-to-r from-red-500 to-rose-600 rounded-xl font-medium text-center text-white"
+                    className="px-6 py-2.5 bg-red-600 hover:bg-red-700 rounded-xl font-medium text-center text-white"
                   >
                     Cadastrar
                   </button>
@@ -378,7 +390,7 @@ export default function LandingPage({ onOpenLogin }) {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
               onClick={() => onNavigate('signup')}
-              className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 rounded-xl font-semibold text-lg transition-all hover:shadow-xl hover:shadow-red-500/25 hover:scale-105 text-white"
+              className="w-full sm:w-auto px-8 py-4 bg-red-600 hover:bg-red-700 rounded-xl font-semibold text-lg transition-all hover:shadow-xl hover:shadow-red-500/25 hover:scale-105 text-white"
             >
               {landingContent.cta_primary || 'Começar Gratuitamente'}
             </button>
@@ -405,20 +417,17 @@ export default function LandingPage({ onOpenLogin }) {
           </div>
 
           <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {recursosList.map((rec, idx) => {
-              const cor = COLOR_MAP[rec.cor] || COLOR_MAP.blue;
-              return (
-                <div key={rec.id || idx} className={`p-6 bg-neutral-900 border border-neutral-800 rounded-2xl ${cor.hoverBorder} transition-all group`}>
-                  <div className={`w-12 h-12 ${cor.bg} rounded-xl flex items-center justify-center mb-4 ${cor.hoverBg} transition-colors`}>
-                    <FeatureIcon index={idx} colorClass={cor.text} />
-                  </div>
-                  <h3 className="text-xl font-semibold mb-2 text-white">{rec.titulo}</h3>
-                  <p className="text-neutral-400 text-sm leading-relaxed">
-                    {rec.descricao}
-                  </p>
+            {recursosList.map((rec, idx) => (
+              <div key={rec.id || idx} className="p-6 bg-neutral-900 border border-neutral-800 rounded-2xl transition-colors hover:border-red-500/40 group">
+                <div className="w-12 h-12 bg-neutral-800 border border-neutral-700 rounded-xl flex items-center justify-center mb-4 transition-colors group-hover:bg-red-500/10 group-hover:border-red-500/30">
+                  <FeatureIcon index={idx} />
                 </div>
-              );
-            })}
+                <h3 className="text-xl font-semibold mb-2 text-white">{rec.titulo}</h3>
+                <p className="text-neutral-400 text-sm leading-relaxed">
+                  {rec.descricao}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -441,10 +450,10 @@ export default function LandingPage({ onOpenLogin }) {
               </span>
               <button
                 onClick={() => setIsAnual(!isAnual)}
-                className={`w-12 h-6 rounded-full transition-colors relative ${isAnual ? 'bg-green-500' : 'bg-neutral-700'}`}
+                className={`w-12 h-6 rounded-full transition-colors relative ${isAnual ? 'bg-red-600' : 'bg-neutral-700'}`}
               >
                 <div
-                  className={`w-5 h-5 bg-[#1B1D1E] rounded-full transition-transform absolute top-0.5 ${isAnual ? 'left-6' : 'left-0.5'}`}
+                  className={`w-5 h-5 bg-white rounded-full transition-transform absolute top-0.5 ${isAnual ? 'left-6' : 'left-0.5'}`}
                 />
               </button>
               <span className={`text-sm font-medium transition-colors ${isAnual ? 'text-white' : 'text-gray-500'}`}>
@@ -453,10 +462,10 @@ export default function LandingPage({ onOpenLogin }) {
             </div>
           </div>
 
-          <div className="grid min-w-0 grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+          <div className="grid min-w-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
             {planosLoading ? (
               <>
-                {[1, 2, 3].map(i => (
+                {[1, 2, 3, 4].map(i => (
                   <div key={i} className="p-8 bg-neutral-900 border border-neutral-800 rounded-2xl animate-pulse">
                     <div className="h-6 bg-neutral-800 rounded w-24 mb-2"></div>
                     <div className="h-4 bg-neutral-800 rounded w-32 mb-6"></div>
@@ -479,30 +488,32 @@ export default function LandingPage({ onOpenLogin }) {
                 return (
                   <div
                     key={plano.id || plano.tipo}
-                    className={`p-8 rounded-2xl relative flex flex-col justify-between ${isDestaque
-                      ? 'bg-gradient-to-b from-yellow-500/20 to-amber-500/20 border-2 border-amber-500/50'
+                    className={`p-6 lg:p-7 rounded-2xl relative flex flex-col justify-between ${isDestaque
+                      ? 'bg-neutral-900 border-2 border-red-500/60 shadow-lg shadow-red-500/10'
                       : 'bg-neutral-900 border border-neutral-800'
                       }`}
                   >
                     <div>
                       {/* Tag de destaque */}
                       {plano.tagDestaque && (
-                        <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-gradient-to-r from-yellow-500 to-amber-600 rounded-full text-sm font-medium text-white">
+                        <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-red-600 rounded-full text-sm font-medium text-white whitespace-nowrap">
                           {plano.tagDestaque}
                         </div>
                       )}
 
                       {/* Nome e subtítulo */}
                       <h3 className="text-xl font-semibold mb-2">{plano.nome}</h3>
-                      <p className="text-neutral-400 mb-6 text-sm">{plano.subtituloLanding}</p>
+                      <p className="text-neutral-400 mb-6 text-sm min-h-[2.5rem]">{plano.subtituloLanding}</p>
 
                       {/* Preço */}
                       <div className="mb-6">
-                        <span className="text-sm text-neutral-400">R$</span>
-                        <span className="text-4xl font-bold">{formatarPreco(preco)}</span>
-                        <span className="text-neutral-400">/{periodo}</span>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-sm text-neutral-400">R$</span>
+                          <span className="text-3xl sm:text-4xl font-bold tracking-tight">{formatarPreco(preco)}</span>
+                          <span className="text-sm text-neutral-400">/{periodo}</span>
+                        </div>
                         {isAnual && Number(plano.precoAnual) > 0 && (
-                          <span className="ml-2 px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded-full">
+                          <span className="mt-2 inline-flex px-2.5 py-1 bg-red-500/10 text-red-300 border border-red-500/30 text-xs rounded-full whitespace-nowrap">
                             Cobrança anual
                           </span>
                         )}
@@ -519,7 +530,7 @@ export default function LandingPage({ onOpenLogin }) {
                         {(plano.funcionalidades || []).map((feat, fIdx) => (
                           <li key={fIdx} className="flex items-center gap-2">
                             <CheckIcon />
-                            <span>{feat}</span>
+                            <span>{formatFeatureLabel(feat)}</span>
                           </li>
                         ))}
                       </ul>
@@ -529,7 +540,7 @@ export default function LandingPage({ onOpenLogin }) {
                     <button
                       onClick={() => onNavigate('signup', plano.tipo || 'trial')}
                       className={`w-full py-3 rounded-xl font-medium transition-colors ${isDestaque
-                        ? 'bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-600 hover:to-amber-700 text-white font-bold'
+                        ? 'bg-red-600 hover:bg-red-700 text-white font-bold'
                         : 'bg-neutral-800 hover:bg-neutral-700 text-white'
                         }`}
                     >
@@ -544,7 +555,7 @@ export default function LandingPage({ onOpenLogin }) {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-r from-red-950/40 via-neutral-950 to-red-950/40 border-y border-neutral-900">
+      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-neutral-950 border-y border-neutral-900">
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl font-bold mb-6">
             Pronto para transformar seu escritório?
@@ -554,7 +565,7 @@ export default function LandingPage({ onOpenLogin }) {
           </p>
           <button
             onClick={() => onNavigate('signup')}
-            className="px-6 sm:px-10 py-4 bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 rounded-xl font-semibold text-lg transition-all hover:shadow-xl hover:shadow-red-500/25 hover:scale-105 text-white"
+            className="px-6 sm:px-10 py-4 bg-red-600 hover:bg-red-700 rounded-xl font-semibold text-lg transition-all hover:shadow-xl hover:shadow-red-500/25 hover:scale-105 text-white"
             data-testid="cta-final"
           >
             Criar Conta Grátis
@@ -690,10 +701,7 @@ export default function LandingPage({ onOpenLogin }) {
             {/* Header */}
             <div className="p-4 sm:p-5 border-b border-gray-800 flex justify-between items-center bg-[#151718]">
               <div>
-                <h3 className="font-bold text-lg text-white flex items-center gap-2">
-                  <span>🏢</span>
-                  <span>Criar Escritório</span>
-                </h3>
+                <h3 className="font-bold text-lg text-white">Criar Escritório</h3>
                 <p className="text-xs text-gray-400">
                   {form.plan === 'trial'
                     ? `${diasTeste} dias de teste grátis com acesso total • Sem cartão de crédito`
@@ -715,7 +723,7 @@ export default function LandingPage({ onOpenLogin }) {
                 <div className={`p-3.5 rounded-xl text-sm border font-medium ${
                   feedback.type === 'error'
                     ? 'bg-red-950/40 text-red-300 border-red-500/40'
-                    : 'bg-emerald-950/40 text-emerald-300 border-emerald-500/40'
+                    : 'bg-neutral-800/80 text-neutral-100 border-neutral-700'
                 }`}>
                   {feedback.text}
                 </div>
@@ -744,12 +752,12 @@ export default function LandingPage({ onOpenLogin }) {
                       onClick={() => setModalBillingCycle('yearly')}
                       className={`px-3 py-1 rounded-md text-xs font-bold transition flex items-center gap-1.5 ${
                         modalBillingCycle === 'yearly'
-                          ? 'bg-emerald-600 text-white shadow-sm font-extrabold ring-1 ring-emerald-400'
+                          ? 'bg-red-600 text-white shadow-sm font-extrabold ring-1 ring-red-400'
                           : 'text-gray-400 hover:text-white'
                       }`}
                     >
                       <span>Anual</span>
-                      <span className="text-[10px] px-1.5 py-0.2 bg-emerald-950 text-emerald-200 border border-emerald-400/40 rounded font-black">
+                      <span className="text-[10px] px-1.5 py-0.2 bg-red-950 text-red-200 border border-red-500/40 rounded font-black whitespace-nowrap">
                         Cobrança anual
                       </span>
                     </button>
@@ -766,11 +774,7 @@ export default function LandingPage({ onOpenLogin }) {
                         onClick={() => setForm({ ...form, plan: p.key })}
                         className={`p-2.5 rounded-xl border text-left transition flex flex-col justify-between ${
                           isSelected
-                            ? p.key === 'enterprise'
-                              ? 'border-purple-500 bg-purple-950/40 ring-2 ring-purple-500/50 shadow-md'
-                              : p.key === 'trial'
-                              ? 'border-nc-yellow bg-amber-950/40 ring-2 ring-nc-yellow/60 shadow-md'
-                              : 'border-blue-500 bg-blue-950/40 ring-2 ring-blue-500/50 shadow-md'
+                            ? 'border-red-500 bg-red-950/30 ring-2 ring-red-500/40 shadow-md'
                             : 'border-gray-800 bg-[#1F2224] hover:border-gray-700 hover:bg-[#25282B]'
                         }`}
                       >
@@ -788,7 +792,7 @@ export default function LandingPage({ onOpenLogin }) {
                             <span className="text-[10px] text-gray-400">{p.period}</span>
                           </div>
                           {p.sub && (
-                            <p className="text-[9px] text-emerald-400 font-medium">{p.sub}</p>
+                            <p className="text-[9px] text-red-300 font-medium">{p.sub}</p>
                           )}
                         </div>
                       </button>
@@ -811,7 +815,7 @@ export default function LandingPage({ onOpenLogin }) {
                       placeholder="Ex: Neves & Costa Advogados"
                       value={form.office_name}
                       onChange={(e) => setForm({ ...form, office_name: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-nc-yellow focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -821,7 +825,7 @@ export default function LandingPage({ onOpenLogin }) {
                       placeholder="00.000.000/0000-00"
                       value={form.cnpj}
                       onChange={(e) => setForm({ ...form, cnpj: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-nc-yellow focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -835,7 +839,7 @@ export default function LandingPage({ onOpenLogin }) {
                       placeholder="Dr(a). Nome Sobrenome"
                       value={form.admin_name}
                       onChange={(e) => setForm({ ...form, admin_name: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-nc-yellow focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -846,7 +850,7 @@ export default function LandingPage({ onOpenLogin }) {
                       placeholder="(00) 00000-0000"
                       value={form.phone}
                       onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-nc-yellow focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -860,7 +864,7 @@ export default function LandingPage({ onOpenLogin }) {
                       placeholder="contato@seuescritorio.com.br"
                       value={form.email}
                       onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-nc-yellow focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -872,7 +876,7 @@ export default function LandingPage({ onOpenLogin }) {
                       minLength={8}
                       value={form.password}
                       onChange={(e) => setForm({ ...form, password: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-nc-yellow focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -899,7 +903,7 @@ export default function LandingPage({ onOpenLogin }) {
                         setForm({ ...form, address_zip: val });
                         handleCepLookup(val);
                       }}
-                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-nc-yellow focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
                   <div className="sm:col-span-2">
@@ -910,7 +914,7 @@ export default function LandingPage({ onOpenLogin }) {
                       placeholder="Av. / Rua / Praça"
                       value={form.address_street}
                       onChange={(e) => setForm({ ...form, address_street: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-nc-yellow focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -924,7 +928,7 @@ export default function LandingPage({ onOpenLogin }) {
                       placeholder="123"
                       value={form.address_number}
                       onChange={(e) => setForm({ ...form, address_number: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-nc-yellow focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -934,7 +938,7 @@ export default function LandingPage({ onOpenLogin }) {
                       placeholder="Sala 402"
                       value={form.address_complement}
                       onChange={(e) => setForm({ ...form, address_complement: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-nc-yellow focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -945,7 +949,7 @@ export default function LandingPage({ onOpenLogin }) {
                       placeholder="Centro"
                       value={form.address_neighborhood}
                       onChange={(e) => setForm({ ...form, address_neighborhood: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-nc-yellow focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
                   <div className="flex gap-2">
@@ -957,7 +961,7 @@ export default function LandingPage({ onOpenLogin }) {
                         placeholder="Cidade"
                         value={form.address_city}
                         onChange={(e) => setForm({ ...form, address_city: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-nc-yellow focus:outline-none"
+                        className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                       />
                     </div>
                     <div className="w-16">
@@ -969,7 +973,7 @@ export default function LandingPage({ onOpenLogin }) {
                         placeholder="UF"
                         value={form.address_state}
                         onChange={(e) => setForm({ ...form, address_state: e.target.value.toUpperCase() })}
-                        className="w-full px-2 py-2 text-center uppercase rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-nc-yellow focus:outline-none"
+                        className="w-full px-2 py-2 text-center uppercase rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -978,25 +982,24 @@ export default function LandingPage({ onOpenLogin }) {
 
               {/* Seção Inline de Pagamento (somente visível se plano pago) */}
               {form.plan !== 'trial' && (
-                <div className="space-y-3 pt-3 border-t border-purple-500/40 bg-purple-950/20 p-4 rounded-xl border animate-fadeIn">
+                <div className="space-y-3 pt-3 border-t border-red-500/30 bg-red-950/10 p-4 rounded-xl border animate-fadeIn">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-black text-purple-300 uppercase tracking-wider flex items-center gap-1.5">
-                        <span>💳</span>
-                        <span>3. Dados de Faturamento e Cartão de Crédito</span>
+                      <p className="text-xs font-black text-red-300 uppercase tracking-wider">
+                        3. Dados de Faturamento e Cartão de Crédito
                       </p>
                       <p className="text-[11px] text-gray-400">
                         Total:{' '}
                         <strong className="text-white">{selectedPlanPriceLabel}</strong>{' '}
                         •{' '}
                         {modalBillingCycle === 'yearly' ? (
-                          <span className="text-emerald-400 font-bold">Cobrança anual conforme plano selecionado</span>
+                          <span className="text-red-300 font-bold">Cobrança anual conforme plano selecionado</span>
                         ) : (
                           'Faturamento mensal seguro'
                         )}
                       </p>
                     </div>
-                    <span className="text-xs px-2.5 py-1 rounded bg-purple-500/20 text-purple-200 border border-purple-500/40 font-bold">
+                    <span className="text-xs px-2.5 py-1 rounded bg-red-500/10 text-red-300 border border-red-500/30 font-bold whitespace-nowrap">
                       Pagamento Seguro
                     </span>
                   </div>
@@ -1011,7 +1014,7 @@ export default function LandingPage({ onOpenLogin }) {
                       placeholder="000.000.000-00 ou 00.000.000/0000-00"
                       value={form.billing_cpf_cnpj}
                       onChange={(e) => setForm({ ...form, billing_cpf_cnpj: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-purple-500/50 text-sm text-white focus:border-purple-400 focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
 
@@ -1027,7 +1030,7 @@ export default function LandingPage({ onOpenLogin }) {
                         maxLength={19}
                         value={form.card_number}
                         onChange={(e) => setForm({ ...form, card_number: formatCardNumber(e.target.value) })}
-                        className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-purple-500/50 text-sm text-white focus:border-purple-400 focus:outline-none"
+                        className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1040,7 +1043,7 @@ export default function LandingPage({ onOpenLogin }) {
                         placeholder="Como impresso no cartão"
                         value={form.card_name}
                         onChange={(e) => setForm({ ...form, card_name: e.target.value.toUpperCase() })}
-                        className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-purple-500/50 text-sm text-white uppercase focus:border-purple-400 focus:outline-none"
+                        className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white uppercase focus:border-red-500 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1057,7 +1060,7 @@ export default function LandingPage({ onOpenLogin }) {
                         maxLength={5}
                         value={form.card_exp}
                         onChange={(e) => setForm({ ...form, card_exp: formatCardExp(e.target.value) })}
-                        className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-purple-500/50 text-sm text-white text-center focus:border-purple-400 focus:outline-none"
+                        className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white text-center focus:border-red-500 focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1071,13 +1074,15 @@ export default function LandingPage({ onOpenLogin }) {
                         maxLength={4}
                         value={form.card_cvc}
                         onChange={(e) => setForm({ ...form, card_cvc: e.target.value.replace(/\D/g, '') })}
-                        className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-purple-500/50 text-sm text-white text-center focus:border-purple-400 focus:outline-none"
+                        className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white text-center focus:border-red-500 focus:outline-none"
                       />
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 pt-1 text-[11px] text-gray-400">
-                    <span>🔒</span>
+                    <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
                     <span>Ambiente criptografado. Seus dados de pagamento são protegidos com segurança PCI-DSS.</span>
                   </div>
                 </div>
@@ -1088,24 +1093,20 @@ export default function LandingPage({ onOpenLogin }) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className={`w-full py-3 rounded-xl font-black text-sm transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-60 ${
-                    form.plan === 'trial'
-                      ? 'bg-red-600 hover:bg-red-700 text-white shadow-red-500/25'
-                      : 'bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-700 hover:from-purple-500 hover:to-indigo-500 text-white shadow-purple-500/30'
-                  }`}
+                  className="w-full py-3 rounded-xl font-black text-sm transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-60 bg-red-600 hover:bg-red-700 text-white shadow-red-500/25"
                 >
                   {submitting
                     ? 'Processando...'
                     : form.plan === 'trial'
-                    ? '✨ Criar minha conta grátis (30 dias)'
-                    : `💳 Confirmar Assinatura do Plano ${selectedPlanOption?.name || form.plan} (${selectedPlanPriceLabel})`}
+                    ? 'Criar minha conta grátis (30 dias)'
+                    : `Confirmar Assinatura do Plano ${selectedPlanOption?.name || form.plan} (${selectedPlanPriceLabel})`}
                 </button>
 
                 {feedback?.type === 'success' && (
                   <button
                     type="button"
                     onClick={() => onNavigate('login')}
-                    className="mt-3 block w-full text-center text-sm text-nc-yellow hover:underline font-bold"
+                    className="mt-3 block w-full text-center text-sm text-red-400 hover:underline font-bold"
                   >
                     Entrar no sistema agora →
                   </button>
@@ -1127,8 +1128,7 @@ export default function LandingPage({ onOpenLogin }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 sm:p-5 border-b border-neutral-800 flex items-center justify-between bg-neutral-950">
-              <h3 className="font-bold text-base sm:text-lg text-white flex items-center gap-2">
-                <span>{legalModal === 'termos' ? '📄' : '📋'}</span>
+              <h3 className="font-bold text-base sm:text-lg text-white">
                 {legalModal === 'termos' ? 'Termos de Uso e Condições Gerais' : 'Política de Privacidade e Proteção de Dados'}
               </h3>
               <button
