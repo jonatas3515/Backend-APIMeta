@@ -2,6 +2,7 @@ import { withAuth, supabaseAdmin } from '@/lib/auth';
 import { getDefaultOfficeId } from '@/lib/officeContext';
 import { PLANS, getPlanDetails } from '@/lib/plans';
 import logger from '@/lib/logger';
+import { safeError } from '@/lib/safeLogger';
 
 const STRIPE_API_URL = 'https://api.stripe.com/v1/checkout/sessions';
 
@@ -17,7 +18,31 @@ async function handler(req, res) {
   }
 
   const { plan } = req.body || {};
-  const planDetails = getPlanDetails(plan);
+  let planDetails = getPlanDetails(plan);
+  let configuredPlan = null;
+
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('planos')
+      .select('tipo,nome,descricao,preco_mensal,ativo')
+      .eq('tipo', plan)
+      .eq('ativo', true)
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    configuredPlan = data;
+  } catch (error) {
+    safeError('checkout_plan_catalog_error', error, { plan });
+  }
+
+  if (configuredPlan) {
+    planDetails = {
+      ...(planDetails || { interval: 'mês', highlights: [] }),
+      name: configuredPlan.nome || planDetails?.name || plan,
+      description: configuredPlan.descricao || planDetails?.description || '',
+      price: Number(configuredPlan.preco_mensal)
+    };
+  }
 
   if (!planDetails) {
     return res.status(400).json({

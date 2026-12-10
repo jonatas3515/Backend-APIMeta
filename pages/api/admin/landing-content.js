@@ -1,5 +1,35 @@
 import { withAuth, supabaseAdmin } from '@/lib/auth';
-import { DEFAULT_LANDING_CONTENT } from '@/lib/legalContent';
+import { DEFAULT_LANDING_CONTENT, PLANOS_PADRAO } from '@/lib/legalContent';
+import { safeError } from '@/lib/safeLogger';
+
+const PUBLIC_PLAN_FIELDS = 'tipo,nome,preco_mensal,preco_anual,subtitulo_landing,descricao_landing,tag_destaque,texto_botao,funcionalidades,ordem';
+
+function toLandingPlan(plano) {
+  return {
+    id: plano.id,
+    tipo: plano.tipo,
+    nome: plano.nome,
+    descricao: plano.descricao,
+    precoMensal: Number(plano.preco_mensal) || 0,
+    precoAnual: Number(plano.preco_anual) || 0,
+    subtituloLanding: plano.subtitulo_landing || '',
+    descricaoLanding: plano.descricao_landing || '',
+    tagDestaque: plano.tag_destaque || '',
+    textoBotao: plano.texto_botao || 'Começar 30 dias grátis',
+    funcionalidades: Array.isArray(plano.funcionalidades) ? plano.funcionalidades : [],
+    ordem: plano.ordem ?? 0
+  };
+}
+
+async function getPublicPlans() {
+  const { data, error } = await supabaseAdmin
+    .from('planos')
+    .select(PUBLIC_PLAN_FIELDS)
+    .eq('ativo', true)
+    .order('ordem', { ascending: true });
+  if (error) throw error;
+  return (data || []).map(toLandingPlan);
+}
 
 async function handler(req, res) {
   if (!supabaseAdmin) {
@@ -15,15 +45,23 @@ async function handler(req, res) {
         .maybeSingle();
 
       if (error) {
-        console.error('landing_content_get_error:', error);
+        safeError('landing_content_get_error', error);
       }
 
-      const merged = { ...DEFAULT_LANDING_CONTENT, ...(data?.data || {}) };
+      let planos = PLANOS_PADRAO;
+      try {
+        planos = await getPublicPlans();
+      } catch (plansError) {
+        safeError('landing_plans_fallback_error', plansError);
+      }
+
+      const { planos: _storedPlanos, ...storedContent } = data?.data || {};
+      const merged = { ...DEFAULT_LANDING_CONTENT, ...storedContent, planos };
       return res.status(200).json({ success: true, content: merged });
     }
 
     if (req.method === 'POST' || req.method === 'PUT') {
-      const payload = req.body || {};
+      const { planos: _ignoredPlanos, ...payload } = req.body || {};
       const { data, error } = await supabaseAdmin
         .from('site_content')
         .upsert(
@@ -43,8 +81,8 @@ async function handler(req, res) {
 
     return res.status(405).json({ error: 'Método não permitido' });
   } catch (err) {
-    console.error('landing_content_handler_error:', err);
-    return res.status(500).json({ error: err.message || 'Erro interno ao processar conteúdo da landing' });
+    safeError('landing_content_handler_error', err);
+    return res.status(500).json({ error: 'Erro interno ao processar conteúdo da landing' });
   }
 }
 

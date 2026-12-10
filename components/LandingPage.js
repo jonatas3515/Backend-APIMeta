@@ -140,10 +140,10 @@ export default function LandingPage({ onOpenLogin }) {
 
   const formatarPreco = (valor) => {
     const num = Number(valor) || 0;
-    if (num >= 1000) {
-      return num.toLocaleString('pt-BR');
-    }
-    return num.toString();
+    return num.toLocaleString('pt-BR', {
+      minimumFractionDigits: Number.isInteger(num) ? 0 : 2,
+      maximumFractionDigits: 2
+    });
   };
 
   const handleSignup = async (e) => {
@@ -237,9 +237,34 @@ export default function LandingPage({ onOpenLogin }) {
     ? landingContent.recursos
     : RECURSOS_PADRAO;
 
-  const planosList = Array.isArray(landingContent.planos) && landingContent.planos.length > 0
-    ? landingContent.planos
-    : PLANOS_PADRAO;
+  const planosList = Array.isArray(landingContent.planos) ? landingContent.planos : PLANOS_PADRAO;
+  const pricingPlanos = planosList;
+  const modalPlanos = planosList.some((plano) => plano.tipo === 'trial')
+    ? planosList
+    : [{
+        tipo: 'trial',
+        nome: 'Trial Grátis',
+        precoMensal: 0,
+        precoAnual: 0,
+        tagDestaque: 'Sem cartão',
+        subtituloLanding: `${landingContent.dias_teste || 30} dias grátis`,
+        funcionalidades: []
+      }, ...planosList];
+  const modalPlanOptions = modalPlanos.map((plano) => {
+    const preco = modalBillingCycle === 'yearly' ? (plano.precoAnual ?? 0) : (plano.precoMensal ?? 0);
+    return {
+      key: plano.tipo || 'trial',
+      name: plano.nome || 'Plano',
+      price: `R$ ${formatarPreco(preco)}`,
+      period: plano.tipo === 'trial' ? `${landingContent.dias_teste || 30} dias` : modalBillingCycle === 'yearly' ? '/ano' : '/mês',
+      badge: plano.tipo === 'trial' ? 'Sem cartão' : plano.tagDestaque || (modalBillingCycle === 'yearly' ? 'Anual' : 'Mensal'),
+      sub: plano.tipo !== 'trial' && modalBillingCycle === 'yearly' && Number(plano.precoAnual) > 0
+        ? `equiv. R$ ${formatarPreco(Number(plano.precoAnual) / 12)}/mês`
+        : plano.subtituloLanding || null
+    };
+  });
+  const selectedPlanOption = modalPlanOptions.find((plano) => plano.key === form.plan) || modalPlanOptions[0];
+  const selectedPlanPriceLabel = selectedPlanOption ? `${selectedPlanOption.price}${selectedPlanOption.period}` : '';
 
   const diasTeste = landingContent.dias_teste || 30;
 
@@ -446,7 +471,7 @@ export default function LandingPage({ onOpenLogin }) {
                 ))}
               </>
             ) : (
-              planosList.map((plano) => {
+              pricingPlanos.map((plano) => {
                 const isDestaque = !!plano.tagDestaque;
                 const preco = isAnual ? (plano.precoAnual ?? 0) : (plano.precoMensal ?? 0);
                 const periodo = isAnual ? 'ano' : 'mês';
@@ -478,7 +503,7 @@ export default function LandingPage({ onOpenLogin }) {
                         <span className="text-neutral-400">/{periodo}</span>
                         {isAnual && Number(plano.precoAnual) > 0 && (
                           <span className="ml-2 px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded-full">
-                            Economize 17%
+                            Cobrança anual
                           </span>
                         )}
                       </div>
@@ -672,7 +697,7 @@ export default function LandingPage({ onOpenLogin }) {
                 <p className="text-xs text-gray-400">
                   {form.plan === 'trial'
                     ? `${diasTeste} dias de teste grátis com acesso total • Sem cartão de crédito`
-                    : `Contratação: Plano ${form.plan === 'basico' ? 'Básico (R$ 49/mês)' : form.plan === 'profissional' ? 'Profissional (R$ 99/mês)' : 'Enterprise (R$ 199/mês)'}`}
+                    : `Contratação: Plano ${selectedPlanOption?.name || form.plan} (${selectedPlanOption?.price || ''}${selectedPlanOption?.period || ''})`}
                 </p>
               </div>
               <button
@@ -725,19 +750,14 @@ export default function LandingPage({ onOpenLogin }) {
                     >
                       <span>Anual</span>
                       <span className="text-[10px] px-1.5 py-0.2 bg-emerald-950 text-emerald-200 border border-emerald-400/40 rounded font-black">
-                        2 meses grátis (-17%)
+                        Cobrança anual
                       </span>
                     </button>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {[
-                    { key: 'trial', name: 'Trial Grátis', price: 'R$ 0', period: '30 dias', badge: 'Sem cartão', sub: '30 dias grátis' },
-                    { key: 'basico', name: 'Básico', price: modalBillingCycle === 'yearly' ? 'R$ 490' : 'R$ 49', period: modalBillingCycle === 'yearly' ? '/ano' : '/mês', badge: modalBillingCycle === 'yearly' ? '2 meses off' : 'Autônomo', sub: modalBillingCycle === 'yearly' ? 'equiv. R$ 40,83/mês' : null },
-                    { key: 'profissional', name: 'Profissional', price: modalBillingCycle === 'yearly' ? 'R$ 990' : 'R$ 99', period: modalBillingCycle === 'yearly' ? '/ano' : '/mês', badge: modalBillingCycle === 'yearly' ? '2 meses off' : 'Popular', sub: modalBillingCycle === 'yearly' ? 'equiv. R$ 82,50/mês' : null },
-                    { key: 'enterprise', name: 'Enterprise', price: modalBillingCycle === 'yearly' ? 'R$ 1.990' : 'R$ 199', period: modalBillingCycle === 'yearly' ? '/ano' : '/mês', badge: modalBillingCycle === 'yearly' ? '2 meses off' : 'IA Completa', sub: modalBillingCycle === 'yearly' ? 'equiv. R$ 165,83/mês' : null }
-                  ].map((p) => {
+                  {modalPlanOptions.map((p) => {
                     const isSelected = form.plan === p.key;
                     return (
                       <button
@@ -967,22 +987,10 @@ export default function LandingPage({ onOpenLogin }) {
                       </p>
                       <p className="text-[11px] text-gray-400">
                         Total:{' '}
-                        <strong className="text-white">
-                          {modalBillingCycle === 'yearly'
-                            ? form.plan === 'basico'
-                              ? 'R$ 490/ano'
-                              : form.plan === 'profissional'
-                              ? 'R$ 990/ano'
-                              : 'R$ 1.990/ano'
-                            : form.plan === 'basico'
-                            ? 'R$ 49/mês'
-                            : form.plan === 'profissional'
-                            ? 'R$ 99/mês'
-                            : 'R$ 199/mês'}
-                        </strong>{' '}
+                        <strong className="text-white">{selectedPlanPriceLabel}</strong>{' '}
                         •{' '}
                         {modalBillingCycle === 'yearly' ? (
-                          <span className="text-emerald-400 font-bold">2 meses grátis aplicados (17% off)</span>
+                          <span className="text-emerald-400 font-bold">Cobrança anual conforme plano selecionado</span>
                         ) : (
                           'Faturamento mensal seguro'
                         )}
@@ -1090,21 +1098,7 @@ export default function LandingPage({ onOpenLogin }) {
                     ? 'Processando...'
                     : form.plan === 'trial'
                     ? '✨ Criar minha conta grátis (30 dias)'
-                    : `💳 Confirmar Assinatura do Plano ${
-                        form.plan === 'basico' ? 'Básico' : form.plan === 'profissional' ? 'Profissional' : 'Enterprise'
-                      } (${
-                        modalBillingCycle === 'yearly'
-                          ? form.plan === 'basico'
-                            ? 'R$ 490/ano'
-                            : form.plan === 'profissional'
-                            ? 'R$ 990/ano'
-                            : 'R$ 1.990/ano'
-                          : form.plan === 'basico'
-                          ? 'R$ 49/mês'
-                          : form.plan === 'profissional'
-                          ? 'R$ 99/mês'
-                          : 'R$ 199/mês'
-                      })`}
+                    : `💳 Confirmar Assinatura do Plano ${selectedPlanOption?.name || form.plan} (${selectedPlanPriceLabel})`}
                 </button>
 
                 {feedback?.type === 'success' && (

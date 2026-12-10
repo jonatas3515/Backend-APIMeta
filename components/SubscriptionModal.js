@@ -8,6 +8,7 @@ const PLAN_MATCHES = { basico: 'basico', basic: 'basico', profissional: 'profiss
 
 export default function SubscriptionModal({ open, onClose }) {
   const [data, setData] = useState(null);
+  const [planCatalog, setPlanCatalog] = useState([]);
   const [loading, setLoading] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(null);
   const [message, setMessage] = useState(null);
@@ -28,12 +29,35 @@ export default function SubscriptionModal({ open, onClose }) {
       .finally(() => {
         if (mounted) setLoading(false);
       });
+    apiJson('/api/admin/landing-content')
+      .then((result) => {
+        if (mounted && Array.isArray(result?.content?.planos)) setPlanCatalog(result.content.planos);
+      })
+      .catch((err) => {
+        safeError('subscription_plan_catalog_error', err, { component: 'SubscriptionModal' });
+      });
     return () => { mounted = false; };
   }, [open]);
 
   if (!open) return null;
 
-  const currentPlanKey = PLAN_MATCHES[data?.plan] || null;
+  const planCatalogByType = new Map(planCatalog.map((plano) => [plano.tipo, plano]));
+  const currentPlanKey = PLAN_MATCHES[data?.plan] || (planCatalogByType.has(data?.plan) ? data.plan : null);
+  const planEntries = [
+    ...PLAN_ORDER.map((key) => [key, PLANS[key]]),
+    ...planCatalog
+      .filter((plano) => plano.tipo !== 'trial' && !PLAN_ORDER.includes(plano.tipo))
+      .map((plano) => [
+        plano.tipo,
+        {
+          name: plano.nome,
+          price: plano.precoMensal ?? 0,
+          interval: 'mês',
+          description: plano.descricaoLanding || '',
+          highlights: plano.funcionalidades || []
+        }
+      ])
+  ];
   const isTrialing =
     (data?.trial?.active && data?.trial?.days_remaining > 0) ||
     data?.subscription?.status === 'trialing' ||
@@ -97,8 +121,15 @@ export default function SubscriptionModal({ open, onClose }) {
             <p className="text-center text-sm text-gray-500 py-8">Carregando planos...</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {PLAN_ORDER.map((key) => {
-                const plan = PLANS[key];
+              {planEntries.map(([key, fallbackPlan]) => {
+                const configuredPlan = planCatalogByType.get(key);
+                const plan = {
+                  ...fallbackPlan,
+                  name: configuredPlan?.nome || fallbackPlan.name,
+                  price: configuredPlan?.precoMensal ?? fallbackPlan.price,
+                  description: configuredPlan?.descricaoLanding || fallbackPlan.description,
+                  highlights: configuredPlan?.funcionalidades?.length ? configuredPlan.funcionalidades : fallbackPlan.highlights
+                };
                 const isCurrent = currentPlanKey === key;
                 const isEnterprise = key === 'enterprise';
 

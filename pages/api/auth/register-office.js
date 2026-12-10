@@ -61,7 +61,22 @@ async function handler(req, res) {
     return res.status(400).json({ error: 'A senha deve ter ao menos 8 caracteres' });
   }
 
-  const planKey = (PLANS[plan] && plan !== 'trial') ? plan : 'trial';
+  let planKey = (PLANS[plan] && plan !== 'trial') ? plan : 'trial';
+  if (plan && plan !== 'trial' && !PLANS[plan]) {
+    const { data: configuredPlan, error: planError } = await supabaseAdmin
+      .from('planos')
+      .select('tipo')
+      .eq('tipo', plan)
+      .eq('ativo', true)
+      .limit(1)
+      .maybeSingle();
+    if (planError) {
+      logger('error', 'REGISTER_PLAN_LOOKUP_ERROR', { httpStatus: 500 });
+      return res.status(500).json({ error: 'Erro ao validar plano selecionado' });
+    }
+    if (!configuredPlan) return res.status(400).json({ error: 'Plano inválido ou inativo' });
+    planKey = configuredPlan.tipo;
+  }
   const isPaid = planKey !== 'trial';
 
   // Se plano pago, validação obrigatória dos dados de cobrança e cartão

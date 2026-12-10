@@ -89,7 +89,6 @@ export default function AdminMasterPanel() {
   const [buscaModelo, setBuscaModelo] = useState('');
   const [landingData, setLandingData] = useState(DEFAULT_LANDING_CONTENT);
   const [savingLanding, setSavingLanding] = useState(false);
-  const [newFeatureInput, setNewFeatureInput] = useState({});
 
   const isMasterUser = Boolean(isMaster?.() || profile?.is_master || profile?.email === 'jonatascosta.adv@gmail.com');
 
@@ -219,17 +218,40 @@ export default function AdminMasterPanel() {
   };
 
   // Handlers Planos
+  const normalizePlanPrice = (value) => {
+    const text = String(value ?? '').trim().replace(/\s/g, '');
+    if (!text) return null;
+    const normalized = text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text;
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  };
+
+  const buildPlanoPayload = (data) => {
+    const allowed = ['tipo', 'nome', 'descricao', 'subtitulo_landing', 'descricao_landing', 'tag_destaque', 'texto_botao', 'funcionalidades', 'limite_clientes', 'ordem', 'ativo'];
+    const payload = {};
+    for (const field of allowed) {
+      if (data?.[field] !== undefined) payload[field] = data[field];
+    }
+    payload.preco_mensal = normalizePlanPrice(data?.preco_mensal);
+    payload.preco_anual = normalizePlanPrice(data?.preco_anual);
+    if (payload.preco_mensal === null || payload.preco_anual === null) {
+      throw new Error('Informe preços mensal e anual válidos, usando vírgula ou ponto.');
+    }
+    return payload;
+  };
+
   const handleSavePlano = async (e) => {
     e.preventDefault();
     const data = modalPlano.data;
     try {
-      if (data.id) {
-        await apiJson('/api/admin/planos', { method: 'PATCH', body: JSON.stringify(data) });
-        showFeedback('success', 'Plano atualizado com sucesso!');
-      } else {
-        await apiJson('/api/admin/planos', { method: 'POST', body: JSON.stringify(data) });
-        showFeedback('success', 'Plano criado com sucesso!');
-      }
+      const payload = buildPlanoPayload(data);
+      const method = data.id ? 'PATCH' : 'POST';
+      const result = await apiJson('/api/admin/planos', {
+        method,
+        body: JSON.stringify(data.id ? { id: data.id, ...payload } : payload)
+      });
+      if (!result?.plano?.id) throw new Error('O banco não confirmou a gravação do plano.');
+      showFeedback('success', data.id ? 'Plano atualizado com sucesso!' : 'Plano criado com sucesso!');
       setModalPlano({ show: false, data: null });
       await carregarTudo();
     } catch (err) {
@@ -330,31 +352,6 @@ export default function AdminMasterPanel() {
   const handleRemoveRecurso = (idx) => {
     const list = (landingData.recursos || []).filter((_, i) => i !== idx);
     setLandingData({ ...landingData, recursos: list });
-  };
-
-  const handleUpdatePlano = (idx, field, value) => {
-    const list = [...(landingData.planos || [])];
-    list[idx] = { ...list[idx], [field]: value };
-    setLandingData({ ...landingData, planos: list });
-  };
-
-  const handleAddFuncionalidade = (planoIdx) => {
-    const text = (newFeatureInput[planoIdx] || '').trim();
-    if (!text) return;
-    const list = [...(landingData.planos || [])];
-    const plano = { ...list[planoIdx] };
-    plano.funcionalidades = [...(plano.funcionalidades || []), text];
-    list[planoIdx] = plano;
-    setLandingData({ ...landingData, planos: list });
-    setNewFeatureInput({ ...newFeatureInput, [planoIdx]: '' });
-  };
-
-  const handleRemoveFuncionalidade = (planoIdx, featIdx) => {
-    const list = [...(landingData.planos || [])];
-    const plano = { ...list[planoIdx] };
-    plano.funcionalidades = (plano.funcionalidades || []).filter((_, i) => i !== featIdx);
-    list[planoIdx] = plano;
-    setLandingData({ ...landingData, planos: list });
   };
 
   const handleSaveLandingContent = async (e) => {
@@ -1729,161 +1726,41 @@ export default function AdminMasterPanel() {
                 </div>
               </div>
 
-              {/* Card 5: Planos Completos & Funcionalidades */}
+              {/* Card 5: Planos da Landing Page */}
               <div className="bg-gray-900/60 border border-gray-700/60 rounded-xl p-5 space-y-4">
                 <div className="border-b border-gray-800 pb-3">
                   <h3 className="text-sm font-bold text-yellow-500 uppercase tracking-wider flex items-center gap-2">
-                    <span>💳</span> 5. Planos & Funcionalidades da Landing Page
+                    <span>💳</span> 5. Planos da Landing Page
                   </h3>
                   <p className="text-gray-400 text-xs mt-0.5">
-                    Edite nomes, valores mensais/anuais, tags de destaque e gerencie cada linha de funcionalidade de cada plano
+                    Os preços e funcionalidades exibidos na Landing Page e na assinatura são gerenciados na tabela de planos.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  {(landingData.planos || []).map((plano, pIdx) => {
-                    const isDestaque = !!plano.tagDestaque;
-                    return (
-                      <div
-                        key={plano.id || pIdx}
-                        className={`p-4 rounded-xl border space-y-4 ${
-                          isDestaque ? 'bg-amber-950/20 border-amber-600/60 ring-1 ring-amber-500/40' : 'bg-gray-800/80 border-gray-700'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className={`text-xs font-bold uppercase tracking-wider ${isDestaque ? 'text-amber-400' : 'text-gray-300'}`}>
-                            Plano #{pIdx + 1}: {plano.nome}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {planos.map((plano) => (
+                    <div key={plano.id} className="p-4 rounded-xl border border-gray-700 bg-gray-800/80">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-xs font-bold text-white">{plano.nome}</span>
+                        {plano.tag_destaque && (
+                          <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-full font-bold">
+                            {plano.tag_destaque}
                           </span>
-                          {isDestaque && (
-                            <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-full font-bold">
-                              Destaque
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <label className="text-[10px] text-gray-400 block font-semibold mb-1">Nome do Plano</label>
-                            <input
-                              type="text"
-                              value={plano.nome || ''}
-                              onChange={(e) => handleUpdatePlano(pIdx, 'nome', e.target.value)}
-                              className="w-full px-2.5 py-1.5 bg-gray-700 border border-gray-600 rounded text-xs text-white"
-                            />
-                          </div>
-                          <div>
-                            <label className="text-[10px] text-gray-400 block font-semibold mb-1">Tag Destaque (opcional)</label>
-                            <input
-                              type="text"
-                              placeholder="ex: Mais escolhido"
-                              value={plano.tagDestaque || ''}
-                              onChange={(e) => handleUpdatePlano(pIdx, 'tagDestaque', e.target.value)}
-                              className="w-full px-2.5 py-1.5 bg-gray-700 border border-gray-600 rounded text-xs text-white"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <label className="text-[10px] text-gray-400 block font-semibold mb-1">Preço Mensal (R$)</label>
-                            <input
-                              type="number"
-                              value={plano.precoMensal ?? 0}
-                              onChange={(e) => handleUpdatePlano(pIdx, 'precoMensal', Number(e.target.value))}
-                              className="w-full px-2.5 py-1.5 bg-gray-700 border border-gray-600 rounded text-xs text-white"
-                            />
-                          </div>
-                          <div>
-                            <label className="text-[10px] text-gray-400 block font-semibold mb-1">Preço Anual (R$)</label>
-                            <input
-                              type="number"
-                              value={plano.precoAnual ?? 0}
-                              onChange={(e) => handleUpdatePlano(pIdx, 'precoAnual', Number(e.target.value))}
-                              className="w-full px-2.5 py-1.5 bg-gray-700 border border-gray-600 rounded text-xs text-white"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="text-[10px] text-gray-400 block font-semibold mb-1">Subtítulo</label>
-                          <input
-                            type="text"
-                            value={plano.subtituloLanding || ''}
-                            onChange={(e) => handleUpdatePlano(pIdx, 'subtituloLanding', e.target.value)}
-                            className="w-full px-2.5 py-1.5 bg-gray-700 border border-gray-600 rounded text-xs text-white"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="text-[10px] text-gray-400 block font-semibold mb-1">Descrição</label>
-                          <textarea
-                            rows={2}
-                            value={plano.descricaoLanding || ''}
-                            onChange={(e) => handleUpdatePlano(pIdx, 'descricaoLanding', e.target.value)}
-                            className="w-full px-2.5 py-1.5 bg-gray-700 border border-gray-600 rounded text-xs text-white"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="text-[10px] text-gray-400 block font-semibold mb-1">Texto do Botão CTA</label>
-                          <input
-                            type="text"
-                            placeholder="ex: Começar 30 dias grátis"
-                            value={plano.textoBotao || ''}
-                            onChange={(e) => handleUpdatePlano(pIdx, 'textoBotao', e.target.value)}
-                            className="w-full px-2.5 py-1.5 bg-gray-700 border border-gray-600 rounded text-xs text-white"
-                          />
-                        </div>
-
-                        {/* Lista de Funcionalidades do Plano */}
-                        <div className="pt-2 border-t border-gray-700">
-                          <label className="text-[11px] text-yellow-400 font-bold block mb-2">
-                            Funcionalidades ({ (plano.funcionalidades || []).length })
-                          </label>
-                          <ul className="space-y-1.5 mb-2.5 max-h-40 overflow-y-auto pr-1">
-                            {(plano.funcionalidades || []).map((feat, fIdx) => (
-                              <li key={fIdx} className="flex items-center justify-between gap-2 p-1.5 bg-gray-700/60 rounded text-xs text-gray-200">
-                                <span className="truncate flex-1">✓ {feat}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveFuncionalidade(pIdx, fIdx)}
-                                  className="text-red-400 hover:text-red-300 px-1 font-bold text-xs"
-                                  title="Remover funcionalidade"
-                                >
-                                  ✕
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-
-                          {/* Adicionar Funcionalidade */}
-                          <div className="flex gap-1.5">
-                            <input
-                              type="text"
-                              placeholder="Nova funcionalidade..."
-                              value={newFeatureInput[pIdx] || ''}
-                              onChange={(e) => setNewFeatureInput({ ...newFeatureInput, [pIdx]: e.target.value })}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  handleAddFuncionalidade(pIdx);
-                                }
-                              }}
-                              className="flex-1 px-2 py-1 bg-gray-700 border border-gray-600 rounded text-xs text-white"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => handleAddFuncionalidade(pIdx)}
-                              className="px-2.5 py-1 bg-green-600 hover:bg-green-700 text-white rounded text-xs font-bold transition"
-                            >
-                              + Add
-                            </button>
-                          </div>
-                        </div>
+                        )}
                       </div>
-                    );
-                  })}
+                      <p className="text-green-400 font-bold">{brl(plano.preco_mensal)}/mês</p>
+                      <p className="text-gray-400 text-xs">{brl(plano.preco_anual)}/ano</p>
+                    </div>
+                  ))}
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => setTab('planos')}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold transition"
+                >
+                  Gerenciar Planos
+                </button>
               </div>
 
               {/* Card 6: Documentos Legais com Scroll */}
@@ -2113,8 +1990,8 @@ export default function AdminMasterPanel() {
 
       {/* Modal Criar / Editar Plano */}
       {modalPlano.show && modalPlano.data && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
-          <div className="bg-gray-900 border border-gray-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-3 sm:p-4 z-50">
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl space-y-4">
             <div className="flex justify-between items-center border-b border-gray-800 pb-3">
               <h3 className="font-bold text-lg text-white">
                 {modalPlano.data.id ? 'Editar Plano' : 'Novo Plano'}
@@ -2122,7 +1999,7 @@ export default function AdminMasterPanel() {
               <button onClick={() => setModalPlano({ show: false, data: null })} className="text-gray-400 hover:text-white">✕</button>
             </div>
             <form onSubmit={handleSavePlano} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-gray-400 font-semibold mb-1 block">Nome do Plano *</label>
                   <input
@@ -2143,22 +2020,24 @@ export default function AdminMasterPanel() {
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-gray-400 font-semibold mb-1 block">Preço Mensal (R$)</label>
                   <input
-                    type="number"
-                    value={modalPlano.data.preco_mensal || 0}
-                    onChange={(e) => setModalPlano({ ...modalPlano, data: { ...modalPlano.data, preco_mensal: Number(e.target.value) } })}
+                    type="text"
+                    inputMode="decimal"
+                    value={modalPlano.data.preco_mensal ?? ''}
+                    onChange={(e) => setModalPlano({ ...modalPlano, data: { ...modalPlano.data, preco_mensal: e.target.value } })}
                     className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-xs text-white"
                   />
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 font-semibold mb-1 block">Preço Anual (R$)</label>
                   <input
-                    type="number"
-                    value={modalPlano.data.preco_anual || 0}
-                    onChange={(e) => setModalPlano({ ...modalPlano, data: { ...modalPlano.data, preco_anual: Number(e.target.value) } })}
+                    type="text"
+                    inputMode="decimal"
+                    value={modalPlano.data.preco_anual ?? ''}
+                    onChange={(e) => setModalPlano({ ...modalPlano, data: { ...modalPlano.data, preco_anual: e.target.value } })}
                     className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-xs text-white"
                   />
                 </div>
@@ -2172,7 +2051,7 @@ export default function AdminMasterPanel() {
                   className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-xs text-white"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-gray-400 font-semibold mb-1 block">Tag Destaque (ex: Mais escolhido)</label>
                   <input
