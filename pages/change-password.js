@@ -61,7 +61,7 @@ export default function ChangePassword() {
         <link rel="icon" href="/Logo transparente.png" />
       </Head>
 
-      <div className="min-h-screen flex items-center justify-center bg-[#181A1B] p-4 text-white">
+      <div className="nc-internal min-h-screen flex items-center justify-center bg-[#181A1B] p-4 text-white">
         <div className="bg-[#1B1D1E] rounded-2xl shadow-2xl p-8 w-full max-w-md border border-gray-800">
           <div className="text-center mb-8">
             <img src="/Logo transparente.png" alt="N&C Logo" className="w-24 h-24 mx-auto mb-4" />
@@ -156,7 +156,7 @@ export default function ChangePassword() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-nc-yellow hover:bg-yellow-400 text-nc-black font-bold py-3 px-4 rounded-lg transition disabled:opacity-50"
+              className="w-full bg-nc-yellow hover:bg-yellow-400 text-nc-black font-semibold py-2 px-3 rounded-md text-xs transition disabled:opacity-50"
             >
               {loading ? 'Processando...' : 'Alterar Senha'}
             </button>

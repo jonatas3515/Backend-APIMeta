@@ -81,19 +81,19 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-24' })
           )}
         </div>
 
-        <nav className="flex-1 flex flex-col space-y-1.5 mt-5 w-full px-2 overflow-y-auto scrollbar-thin">
+        <nav className="flex-1 flex flex-col space-y-1 mt-5 w-full px-2 overflow-y-auto scrollbar-thin">
           {visibleItems.map((item) => (
             <button
               key={item.key}
               onClick={() => handleClick(item)}
-              className={`w-full h-14 min-h-[56px] rounded-lg transition relative flex flex-col items-center justify-center p-1 gap-1 ${
+              className={`w-full h-11 min-h-[44px] rounded-lg transition relative flex flex-col items-center justify-center p-1 gap-0.5 ${
                 activeTab === item.key
-                  ? 'text-nc-yellow bg-nc-gray-800/80 border border-nc-yellow/30 shadow-sm'
+                  ? 'text-white bg-neutral-800/80 border border-neutral-600 shadow-sm'
                   : 'text-nc-gray-400 hover:text-nc-white hover:bg-nc-gray-800/40'
               }`}
               title={item.label}
             >
-              <span className="text-[17px] leading-none">{item.icon}</span>
+              <span className="text-[11px] leading-none">{item.icon}</span>
               <span className="text-[10px] w-full text-center leading-tight truncate px-0.5 font-medium">{item.label}</span>
             </button>
           ))}
@@ -108,10 +108,10 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-24' })
           <OfficeBadge />
           <button
             onClick={handleSignOut}
-            className="w-full h-14 min-h-[56px] rounded-lg transition text-nc-gray-500 hover:text-red-400 hover:bg-nc-gray-800/50 flex flex-col items-center justify-center gap-1 p-1"
+            className="w-full h-11 min-h-[44px] rounded-lg transition text-nc-gray-500 hover:text-red-400 hover:bg-nc-gray-800/50 flex flex-col items-center justify-center gap-0.5 p-1"
             title="Sair"
           >
-            <span className="text-[17px] leading-none">🚪</span>
+            <span className="text-[11px] leading-none">🚪</span>
             <span className="text-[10px] font-medium">Sair</span>
           </button>
         </div>
@@ -125,25 +125,25 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-24' })
             onClick={() => handleClick(item)}
             className={`flex-1 flex flex-col items-center justify-center min-w-0 min-h-[44px] px-1 py-1 rounded transition ${
               activeTab === item.key
-                ? 'text-nc-yellow bg-nc-gray-800/50'
+                ? 'text-white bg-neutral-800/80 border border-neutral-600'
                 : 'text-nc-gray-400'
             }`}
             title={item.label}
           >
-            <span className="text-base leading-none">{item.icon}</span>
+            <span className="text-[11px] leading-none">{item.icon}</span>
             <span className="text-[9px] mt-0.5 leading-tight whitespace-nowrap">{item.label}</span>
           </button>
         ))}
         <button
           onClick={() => setMoreOpen((open) => !open)}
           className={`flex-1 flex flex-col items-center justify-center min-w-0 min-h-[44px] px-1 py-1 rounded transition ${
-            moreOpen ? 'text-nc-yellow bg-nc-gray-800/50' : 'text-nc-gray-400'
+            moreOpen ? 'text-white bg-neutral-800/80 border border-neutral-600' : 'text-nc-gray-400'
           }`}
           title="Mais opções"
           aria-expanded={moreOpen}
           aria-haspopup="true"
         >
-          <span className="text-base leading-none">☰</span>
+          <span className="text-[11px] leading-none">☰</span>
           <span className="text-[9px] mt-0.5 leading-tight whitespace-nowrap">Mais</span>
         </button>
       </div>
@@ -167,13 +167,13 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-24' })
             <button
               key={item.key}
               onClick={() => handleClick(item)}
-              className={`w-full flex items-center gap-3 px-4 min-h-[44px] py-2.5 text-left transition border-b border-nc-gray-800/50 ${
+              className={`w-full flex items-center gap-3 px-4 min-h-[44px] py-2 text-left transition border-b border-nc-gray-800/50 ${
                 activeTab === item.key
-                  ? 'text-nc-yellow bg-nc-gray-800/50'
+                  ? 'text-white bg-neutral-800/80'
                   : 'text-nc-gray-300 hover:bg-nc-gray-800/30'
               }`}
             >
-              <span className="text-base leading-none">{item.icon}</span>
+              <span className="text-[12px] leading-none">{item.icon}</span>
               <span className="text-sm">{item.label}</span>
             </button>
           ))}
@@ -181,7 +181,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-24' })
             onClick={handleSignOut}
             className="w-full flex items-center gap-3 px-4 min-h-[44px] py-2.5 text-left transition text-nc-gray-300 hover:text-red-400 hover:bg-nc-gray-800/30"
           >
-            <span className="text-base leading-none">🚪</span>
+            <span className="text-[12px] leading-none">🚪</span>
             <span className="text-sm">Sair</span>
           </button>
         </nav>

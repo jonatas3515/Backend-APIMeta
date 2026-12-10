@@ -479,13 +479,13 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => setShowNewCase(!showNewCase)}
-              className="nc-btn text-xs py-2"
+              className="nc-btn px-2.5 py-1.5 text-xs font-medium rounded-md"
             >
               ➕ Novo Caso
             </button>
             <button
               onClick={() => setShowEdit(!showEdit)}
-              className="nc-btn text-xs py-2"
+              className="nc-btn px-2.5 py-1.5 text-xs font-medium rounded-md"
             >
               ✏️ Atualizar Dados
             </button>
@@ -493,7 +493,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => alert('Use o botão de arquivo no chat para enviar documentos.')}
-              className="nc-btn text-xs py-2"
+              className="nc-btn px-2.5 py-1.5 text-xs font-medium rounded-md"
             >
               📤 Enviar Documento
             </button>

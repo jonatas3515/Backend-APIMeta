@@ -218,7 +218,7 @@ export default function ClientsList({ onSelectClient }) {
           </h1>
           <button
             onClick={() => setShowNewModal(true)}
-            className="px-3 py-1.5 rounded-lg bg-nc-yellow text-nc-black font-bold text-xs hover:opacity-90 transition shadow flex items-center gap-1"
+            className="px-2.5 py-1.5 rounded-md bg-nc-yellow text-nc-black font-semibold text-xs hover:opacity-90 transition shadow-sm flex items-center gap-1"
             data-testid="btn-novo-cliente"
           >
             <span>+</span> Novo Cliente

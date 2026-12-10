@@ -1022,7 +1022,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                 <button
                   type="submit"
                   disabled={analyzing || !text.trim()}
-                  className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-md inline-flex items-center gap-2 transition disabled:opacity-50"
+                  className="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition disabled:opacity-50"
                 >
                   {analyzing ? (
                     <>

@@ -409,7 +409,7 @@ export default function AdminMasterPanel() {
           <div className="text-4xl mb-4">🔒</div>
           <h2 className="text-xl font-bold mb-2">Acesso Restrito</h2>
           <p className="text-gray-400 text-sm mb-6">Apenas administradores master do SaaS JusJNC possuem acesso a este painel global.</p>
-          <a href="/" className="inline-block bg-red-600 hover:bg-red-700 text-white font-bold px-6 py-2.5 rounded-xl transition">
+          <a href="/" className="inline-block bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs transition">
             Voltar ao Meu Escritório
           </a>
         </div>
@@ -418,7 +418,7 @@ export default function AdminMasterPanel() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0b0f17] text-white flex flex-col font-sans" data-testid="admin-master-panel">
+    <div className="nc-internal min-h-screen bg-[#0b0f17] text-white flex flex-col font-sans" data-testid="admin-master-panel">
       {/* Header Fiel ao Legado */}
       <header className="bg-gray-900/90 backdrop-blur border-b border-gray-800 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -429,14 +429,14 @@ export default function AdminMasterPanel() {
           <div className="flex items-center gap-3">
             <a
               href="/"
-              className="bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white text-xs md:text-sm font-semibold px-4 py-2 rounded-xl transition shadow-md shadow-red-500/20"
+              className="bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white text-xs font-medium px-2.5 py-1.5 rounded-md transition shadow-sm shadow-red-500/20"
               data-testid="admin-meu-escritorio"
             >
               Meu Escritório
             </a>
             <button
               onClick={() => signOut && signOut()}
-              className="bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white text-xs md:text-sm font-medium px-4 py-2 rounded-xl transition border border-gray-700"
+              className="bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white text-xs font-medium px-2.5 py-1.5 rounded-md transition border border-gray-700"
             >
               Sair
             </button>
@@ -554,7 +554,7 @@ export default function AdminMasterPanel() {
             <div className="flex justify-end pt-2">
               <button
                 onClick={carregarTudo}
-                className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-2 border border-gray-700 transition"
+                className="px-2.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white rounded-md text-xs font-medium flex items-center gap-1.5 border border-gray-700 transition"
               >
                 <span>🔄</span> Atualizar
               </button>
@@ -837,7 +837,7 @@ export default function AdminMasterPanel() {
                           {!selectedOfficeDetail.name?.includes('Neves & Costa') && (
                             <button
                               onClick={() => setModalPagamento({ show: true, office: selectedOfficeDetail, metodo: 'pix', valor: 99, meses: 1 })}
-                              className="px-3.5 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-md shadow-green-600/20 self-start sm:self-auto transition"
+                              className="px-2.5 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-md text-xs font-medium flex items-center gap-1.5 shadow-sm shadow-green-600/20 self-start sm:self-auto transition"
                             >
                               <span>+</span> Registrar Pagamento
                             </button>
@@ -931,7 +931,7 @@ export default function AdminMasterPanel() {
                     setOfficeFormData({ name: '', phone: '', cnpj: '', plan: 'trial' });
                     setModalOfficeForm(true);
                   }}
-                  className="bg-green-600 hover:bg-green-700 text-white font-medium px-4 py-2 rounded-xl text-xs md:text-sm flex items-center gap-2 transition shadow-md shadow-green-600/20 self-start sm:self-auto"
+                  className="bg-green-600 hover:bg-green-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition shadow-sm shadow-green-600/20 self-start sm:self-auto"
                 >
                   <span>+</span> Novo Escritório
                 </button>
@@ -1093,7 +1093,7 @@ export default function AdminMasterPanel() {
                   show: true,
                   data: { tipo: 'novo', nome: '', descricao: '', preco_mensal: 49, preco_anual: 490, subtitulo_landing: '', descricao_landing: '', tag_destaque: '', texto_botao: 'Começar 30 dias grátis', ativo: true }
                 })}
-                className="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2 rounded-xl text-xs md:text-sm flex items-center gap-2 transition shadow-md shadow-red-600/20 self-start sm:self-auto"
+                className="bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition shadow-sm shadow-red-600/20 self-start sm:self-auto"
               >
                 <span>+</span> Novo Plano
               </button>
@@ -1179,7 +1179,7 @@ export default function AdminMasterPanel() {
                   show: true,
                   data: { codigo: '', descricao: '', tipo_desconto: 'percentual', valor_desconto: 20, validade: '', uso_maximo: 50, ativo: true }
                 })}
-                className="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2 rounded-xl text-xs md:text-sm flex items-center gap-2 transition shadow-md shadow-red-600/20 self-start sm:self-auto"
+                className="bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition shadow-sm shadow-red-600/20 self-start sm:self-auto"
               >
                 <span>+</span> Novo Cupom
               </button>
@@ -1253,7 +1253,7 @@ export default function AdminMasterPanel() {
               </div>
               <button
                 onClick={() => setModalMensagem(true)}
-                className="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2 rounded-xl text-xs md:text-sm flex items-center gap-2 transition shadow-md shadow-red-600/20 self-start sm:self-auto"
+                className="bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition shadow-sm shadow-red-600/20 self-start sm:self-auto"
               >
                 <span>+</span> Nova Mensagem
               </button>
@@ -1377,7 +1377,7 @@ export default function AdminMasterPanel() {
                   show: true,
                   data: { nome: '', tipo: 'peticao_inicial', area: 'trabalhista', descricao: '', link_arquivo: '', texto_base: '', ativo: true }
                 })}
-                className="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2 rounded-xl text-xs md:text-sm flex items-center gap-2 transition shadow-md shadow-red-600/20 self-start sm:self-auto"
+                className="bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition shadow-sm shadow-red-600/20 self-start sm:self-auto"
               >
                 <span>+</span> Novo Modelo
               </button>
@@ -1659,7 +1659,7 @@ export default function AdminMasterPanel() {
                   <button
                     type="button"
                     onClick={handleAddRecurso}
-                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow"
+                    className="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-xs font-medium transition flex items-center gap-1 shadow-sm"
                   >
                     <span>+</span> Novo Recurso
                   </button>
@@ -1757,7 +1757,7 @@ export default function AdminMasterPanel() {
                 <button
                   type="button"
                   onClick={() => setTab('planos')}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold transition"
+                  className="px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-md text-xs font-medium transition"
                 >
                   Gerenciar Planos
                 </button>

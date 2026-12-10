@@ -1,0 +1,33 @@
+const fs = require('fs');
+
+function readSource(path) {
+  return fs.readFileSync(path, 'utf8');
+}
+
+describe('Internal visual polish', () => {
+  test('campos da area logada usam superficie e foco neutros', () => {
+    const globals = readSource('styles/globals.css');
+    const indexPage = readSource('pages/index.js');
+    const adminPanel = readSource('components/AdminMasterPanel.js');
+    const changePassword = readSource('pages/change-password.js');
+
+    expect(indexPage).toContain('nc-internal flex flex-col md:flex-row');
+    expect(adminPanel).toContain('nc-internal min-h-screen');
+    expect(changePassword).toContain('nc-internal min-h-screen');
+    expect(globals).toContain('.nc-internal input:not([type="checkbox"])');
+    expect(globals).toContain('@apply bg-neutral-900 text-neutral-100 border-neutral-700;');
+    expect(globals).toContain('@apply border-neutral-500 outline-none ring-1 ring-neutral-500;');
+    expect(globals).toContain('.nc-internal select option');
+  });
+
+  test('botoes internos principais usam porte compacto', () => {
+    expect(readSource('components/ExportButtons.js')).toContain('px-2.5 py-1.5 bg-red-600');
+    expect(readSource('components/ExportButtons.js')).toContain('px-2.5 py-1.5 bg-green-600');
+    expect(readSource('components/CasesPanel.js')).toContain('+ Novo Caso');
+    expect(readSource('components/ClientsList.js')).toContain('px-2.5 py-1.5 rounded-md bg-nc-yellow');
+    expect(readSource('components/TarefasPanel.js')).toContain('px-2.5 py-1.5 rounded-md bg-nc-yellow');
+    expect(readSource('components/UserManagement.js')).toContain('px-2.5 py-1.5 bg-blue-600');
+    expect(readSource('components/DocumentTemplatesManager.js')).toContain('px-2.5 py-1.5 bg-[#1E2022]');
+    expect(readSource('pages/index.js')).toContain('px-2.5 py-1.5 rounded-md text-xs');
+  });
+});

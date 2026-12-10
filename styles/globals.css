@@ -78,6 +78,23 @@ body {
 }
 
 @layer components {
+  .nc-internal input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="color"]):not([type="range"]):not([type="file"]):not([class*="bg-transparent"]),
+  .nc-internal textarea:not([class*="bg-transparent"]),
+  .nc-internal select:not([class*="bg-transparent"]) {
+    @apply bg-neutral-900 text-neutral-100 border-neutral-700;
+  }
+  .nc-internal input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="color"]):not([type="range"]):not([type="file"]):not([class*="bg-transparent"]):focus,
+  .nc-internal textarea:not([class*="bg-transparent"]):focus,
+  .nc-internal select:not([class*="bg-transparent"]):focus {
+    @apply border-neutral-500 outline-none ring-1 ring-neutral-500;
+  }
+  .nc-internal input::placeholder,
+  .nc-internal textarea::placeholder {
+    @apply text-neutral-500;
+  }
+  .nc-internal select option {
+    @apply bg-neutral-900 text-neutral-100;
+  }
   .nc-btn {
     @apply inline-flex items-center justify-center px-3 py-2 bg-[#1B1D1E] text-gray-200 border border-gray-700 rounded-nc text-sm font-medium transition-all duration-200;
   }
@@ -97,10 +114,10 @@ body {
     @apply bg-nc-yellow-500;
   }
   .nc-input {
-    @apply w-full px-3 py-2 bg-[#1B1D1E] border border-gray-700 rounded-nc text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow focus:ring-1 focus:ring-nc-yellow transition-all duration-200;
+    @apply w-full px-3 py-2 bg-neutral-900 border border-neutral-700 rounded-nc text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 transition-all duration-200;
   }
   .nc-select {
-    @apply px-3 py-2 bg-[#1B1D1E] border border-gray-700 rounded-nc text-sm text-gray-100 focus:outline-none focus:border-nc-yellow transition-all duration-200;
+    @apply px-3 py-2 bg-neutral-900 border border-neutral-700 rounded-nc text-sm text-neutral-100 focus:outline-none focus:border-neutral-500 transition-all duration-200;
   }
   .nc-card {
     @apply bg-[#1B1D1E] border border-gray-800 rounded-nc shadow-card;

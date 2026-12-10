@@ -168,7 +168,7 @@ export default function CaseSidebar({ conversationId, userRole }) {
           onClick={() => setShowForm(!showForm)}
           disabled={!canEdit}
           title={canEdit ? '' : 'Criação de casos é restrita a administradores/advogados.'}
-          className="w-full px-3 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50"
+          className="w-full px-2.5 py-1.5 bg-blue-600 text-white rounded-md text-xs font-medium hover:bg-blue-700 disabled:opacity-50"
         >
           {showForm ? 'Cancelar' : '+ Novo Caso'}
         </button>

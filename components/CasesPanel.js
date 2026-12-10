@@ -1418,11 +1418,11 @@ export default function CasesPanel({ notice }) {
         <div className="flex flex-wrap gap-2 items-center">
           <button
             onClick={() => handleOpenDecisionExtractor({ isGeneral: true })}
-            className={`px-3 py-2 ${
+            className={`px-2.5 py-1.5 ${
               hasAiAccess
                 ? 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white'
                 : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-amber-500/50'
-            } rounded font-bold text-xs shadow-sm inline-flex items-center gap-1.5 transition`}
+            } rounded-md font-semibold text-xs shadow-sm inline-flex items-center gap-1.5 transition`}
             title={
               hasAiAccess
                 ? 'Extrair prazos, audiências, decisões e honorários usando IA'
@@ -1467,7 +1467,7 @@ export default function CasesPanel({ notice }) {
                   distribution_date: ''
                 });
               }}
-              className="px-4 py-2 bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-600 hover:from-yellow-400 hover:to-amber-400 text-black font-extrabold rounded-xl shadow-md shadow-yellow-500/10 transition transform hover:-translate-y-0.5"
+              className="px-2.5 py-1.5 bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-600 hover:from-yellow-400 hover:to-amber-400 text-black font-semibold rounded-md text-xs shadow-sm shadow-yellow-500/10 transition"
             >
               + Novo Caso
             </button>

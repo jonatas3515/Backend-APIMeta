@@ -522,7 +522,7 @@ export default function Home() {
         <link rel="icon" href="/Logo transparente.png" />
       </Head>
       
-      <div className="flex flex-col md:flex-row h-screen bg-[#181A1B] text-gray-100 overflow-hidden">
+      <div className="nc-internal flex flex-col md:flex-row h-screen bg-[#181A1B] text-gray-100 overflow-hidden">
         <Sidebar activeTab={activeTab} onChangeTab={handleTabChange} />
 
         {/* Conteúdo principal */}
@@ -563,7 +563,7 @@ export default function Home() {
               {isMaster?.() && (
                 <button
                   onClick={() => router.push('/admin')}
-                  className="bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs md:text-sm transition"
+                  className="bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs transition"
                   data-testid="header-admin-btn"
                 >
                   Painel Admin

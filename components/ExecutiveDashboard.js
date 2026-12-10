@@ -274,7 +274,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           {/* Ação Primária Dourada */}
           <button
             onClick={() => navigate('cases', '&new=1')}
-            className="p-3.5 rounded-xl bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-600 hover:from-yellow-400 hover:to-amber-400 text-black font-extrabold text-sm shadow-md shadow-yellow-500/15 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
+            className="p-2.5 rounded-md bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-600 hover:from-yellow-400 hover:to-amber-400 text-black font-semibold text-xs shadow-sm shadow-yellow-500/15 transition flex items-center justify-center gap-1.5"
             data-testid="action-new-case"
           >
             <span>➕</span> Novo Caso
@@ -282,19 +282,19 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           {/* Ações Secundárias */}
           <button
             onClick={() => navigate('funnel')}
-            className="p-3.5 rounded-xl bg-[#1E2022] hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-800 hover:border-gray-700 text-sm font-semibold transition flex items-center justify-center gap-2"
+            className="p-2.5 rounded-md bg-[#1E2022] hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-800 hover:border-gray-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
           >
             <span>🔀</span> Funil de Atendimento
           </button>
           <button
             onClick={() => navigate('agenda')}
-            className="p-3.5 rounded-xl bg-[#1E2022] hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-800 hover:border-gray-700 text-sm font-semibold transition flex items-center justify-center gap-2"
+            className="p-2.5 rounded-md bg-[#1E2022] hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-800 hover:border-gray-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
           >
             <span>📅</span> Agenda de Prazos
           </button>
           <button
             onClick={() => navigate('cases')}
-            className="p-3.5 rounded-xl bg-[#1E2022] hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-800 hover:border-gray-700 text-sm font-semibold transition flex items-center justify-center gap-2"
+            className="p-2.5 rounded-md bg-[#1E2022] hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-800 hover:border-gray-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
           >
             <span>💰</span> Simular Honorários
           </button>

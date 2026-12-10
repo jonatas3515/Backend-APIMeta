@@ -189,7 +189,7 @@ export default function KnowledgeBaseManager() {
             </select>
             <button
               onClick={openCreate}
-              className="flex-1 sm:flex-none px-4 py-2 bg-nc-yellow text-nc-black font-bold rounded hover:bg-yellow-400 text-sm whitespace-nowrap transition"
+              className="flex-1 sm:flex-none px-2.5 py-1.5 bg-nc-yellow text-nc-black font-semibold rounded-md hover:bg-yellow-400 text-xs whitespace-nowrap transition"
             >
               + Novo
             </button>

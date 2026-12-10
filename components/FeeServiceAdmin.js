@@ -170,7 +170,7 @@ export default function FeeServiceAdmin({ viewMode = null }) {
         <div className="border border-gray-800 rounded-xl p-3 bg-[#181A1B]">
           <div className="flex justify-between items-center mb-2">
             <h3 className="font-semibold text-sm text-white">Serviços</h3>
-            <button onClick={() => { setSelected(null); resetForm(); setRules([]); }} className="text-xs text-nc-yellow hover:underline font-bold">+ Novo</button>
+            <button onClick={() => { setSelected(null); resetForm(); setRules([]); }} className="px-2.5 py-1.5 text-xs text-nc-yellow hover:text-yellow-300 hover:bg-gray-800/60 font-semibold rounded-md transition">+ Novo</button>
           </div>
           <div className="space-y-2 max-h-96 overflow-y-auto">
             {services.map((s) => (

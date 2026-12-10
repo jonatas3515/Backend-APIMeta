@@ -205,7 +205,7 @@ export default function UserManagement() {
               setMessage('');
               setError('');
             }}
-            className="px-4 py-2 bg-[#1E2022] text-gray-200 border border-[#2A2D2F] rounded-lg text-sm font-medium hover:border-nc-yellow hover:text-nc-yellow transition"
+            className="px-2.5 py-1.5 bg-[#1E2022] text-gray-200 border border-[#2A2D2F] rounded-md text-xs font-medium hover:border-neutral-500 hover:text-white transition"
           >
             {showPasswordForm ? 'Cancelar' : '🔐 Alterar Senha'}
           </button>
@@ -219,7 +219,7 @@ export default function UserManagement() {
                 setError('');
                 setFormData({ name: '', email: '', role: isAdvogado ? 'estagiario' : 'advogado', password: '' });
               }}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
+              className="px-2.5 py-1.5 bg-blue-600 text-white rounded-md text-xs font-medium hover:bg-blue-700"
             >
               {showForm ? 'Cancelar' : isAdvogado ? '+ Novo Estagiário' : '+ Novo Usuário'}
             </button>

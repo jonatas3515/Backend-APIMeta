@@ -311,7 +311,7 @@ export default function DocumentTemplatesManager() {
               setShowAiModal(true);
               setAiError(null);
             }}
-            className="px-4 py-2 bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black rounded-lg text-sm transition shadow-lg flex items-center gap-2 group cursor-pointer"
+            className="px-2.5 py-1.5 bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-semibold rounded-md text-xs transition shadow-sm flex items-center gap-1.5 group cursor-pointer"
           >
             <span>🤖 Extrair com IA</span>
             <span className="text-[10px] bg-slate-950 text-amber-400 px-1.5 py-0.5 rounded font-black tracking-wide">
@@ -334,7 +334,7 @@ export default function DocumentTemplatesManager() {
                 placeholders: []
               });
             }}
-            className="px-4 py-2 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-[#2A2D2F] font-semibold rounded-lg text-sm transition flex items-center gap-1.5 cursor-pointer"
+            className="px-2.5 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-[#2A2D2F] font-medium rounded-md text-xs transition flex items-center gap-1.5 cursor-pointer"
           >
             <span>+</span> Novo Manual
           </button>
@@ -478,7 +478,7 @@ export default function DocumentTemplatesManager() {
                 type="button"
                 onClick={handleExtractWithAi}
                 disabled={aiLoading}
-                className="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black rounded-lg text-sm transition shadow-lg flex items-center gap-2 disabled:opacity-50"
+                className="px-2.5 py-1.5 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-semibold rounded-md text-xs transition shadow-sm flex items-center gap-1.5 disabled:opacity-50"
               >
                 {aiLoading ? (
                   <>

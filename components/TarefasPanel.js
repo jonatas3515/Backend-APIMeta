@@ -308,7 +308,7 @@ export default function TarefasPanel() {
           </div>
           <button
             onClick={openNew}
-            className="px-4 py-2 rounded-lg bg-nc-yellow text-nc-black font-bold text-sm hover:bg-yellow-400 transition shadow-sm"
+            className="px-2.5 py-1.5 rounded-md bg-nc-yellow text-nc-black font-semibold text-xs hover:bg-yellow-400 transition shadow-sm"
             data-testid="task-new-btn"
           >
             + Nova Tarefa

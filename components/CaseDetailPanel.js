@@ -232,11 +232,11 @@ export default function CaseDetailPanel({
                   <button
                     type="button"
                     onClick={onOpenDecisionExtractor}
-                    className={`px-3 py-1.5 ${
+                    className={`px-2.5 py-1.5 ${
                       hasAiAccess
                         ? 'bg-purple-600 hover:bg-purple-700 text-white'
                         : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-amber-500/50'
-                    } rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5`}
+                    } rounded-md text-xs font-semibold shadow-xs transition flex items-center gap-1.5`}
                     title={
                       hasAiAccess
                         ? 'Analisar ato ou acórdão com o Agente de IA'

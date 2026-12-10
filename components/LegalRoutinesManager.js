@@ -187,7 +187,7 @@ export default function LegalRoutinesManager() {
               reminders_to_create: []
             });
           }}
-          className="px-4 py-2 bg-nc-yellow text-nc-black font-bold rounded hover:bg-yellow-400 transition"
+          className="px-2.5 py-1.5 bg-nc-yellow text-nc-black font-semibold rounded-md text-xs hover:bg-yellow-400 transition"
         >
           + Nova Rotina
         </button>

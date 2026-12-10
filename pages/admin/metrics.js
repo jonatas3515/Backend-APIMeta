@@ -78,7 +78,7 @@ export default function AdminMetrics() {
   }
 
   return (
-    <div className="min-h-screen bg-nc-white text-nc-text p-4 md:p-6">
+    <div className="nc-internal min-h-screen bg-nc-white text-nc-text p-4 md:p-6">
       <div className="max-w-4xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
           <div>
@@ -93,13 +93,13 @@ export default function AdminMetrics() {
             <button
               onClick={fetchMetrics}
               disabled={loading}
-              className="px-4 py-2 bg-nc-gray-100 text-nc-text rounded hover:bg-nc-gray-200 disabled:opacity-50"
+              className="px-2.5 py-1.5 bg-nc-gray-100 text-nc-text rounded-md text-xs font-medium hover:bg-nc-gray-200 disabled:opacity-50"
             >
               {loading ? 'Atualizando...' : 'Atualizar'}
             </button>
             <button
               onClick={downloadCsv}
-              className="px-4 py-2 bg-nc-yellow text-nc-black rounded hover:bg-nc-yellow-600"
+              className="px-2.5 py-1.5 bg-nc-yellow text-nc-black rounded-md text-xs font-medium hover:bg-nc-yellow-600"
             >
               Exportar CSV
             </button>

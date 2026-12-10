@@ -39,4 +39,19 @@ describe('Sidebar - navegacao mobile e desktop', () => {
     expect(labels).toContain('⚖️Casos');
     expect(labels).not.toContain('💰Honorários');
   });
+
+  test('item ativo usa destaque neutro e icones compactos', () => {
+    mockRole = 'advogado';
+    const { container } = render(React.createElement(Sidebar, { activeTab: 'chat', widthClass: 'w-24' }));
+    const desktopNav = container.querySelector('nav.flex-1.flex-col');
+    const activeButton = Array.from(desktopNav.querySelectorAll('button')).find((button) => button.title === 'Chat');
+
+    expect(activeButton).toHaveClass('text-white');
+    expect(activeButton).toHaveClass('bg-neutral-800/80');
+    expect(activeButton).toHaveClass('border-neutral-600');
+    expect(activeButton).not.toHaveClass('text-nc-yellow');
+    expect(activeButton).not.toHaveClass('border-nc-yellow/30');
+    expect(activeButton.querySelector('span')).toHaveClass('text-[11px]');
+    expect(activeButton).toHaveClass('min-h-[44px]');
+  });
 });
