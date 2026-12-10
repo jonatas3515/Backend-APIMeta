@@ -58,6 +58,17 @@ async function handler(req, res) {
   const officeId = req.body?.office_id || req.user?.office_id || getDefaultOfficeId();
   const stripeSecret = process.env.STRIPE_SECRET_KEY;
 
+  if (Number(planDetails.price) <= 0) {
+    logger('info', 'CHECKOUT_FREE_PLAN', { userId, officeId, plan, httpStatus: 200 });
+    return res.status(200).json({
+      free: true,
+      message: 'Plano gratuito do Beta Aberto',
+      plan,
+      plan_details: planDetails,
+      checkoutUrl: null
+    });
+  }
+
   // Modo demonstracao: sem chave Stripe configurada, retorna simulacao segura
   if (!stripeSecret) {
     logger('info', 'CHECKOUT_SIMULATED', { userId, officeId, plan, httpStatus: 200 });

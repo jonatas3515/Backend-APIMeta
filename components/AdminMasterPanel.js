@@ -227,15 +227,21 @@ export default function AdminMasterPanel() {
   };
 
   const buildPlanoPayload = (data) => {
-    const allowed = ['tipo', 'nome', 'descricao', 'subtitulo_landing', 'descricao_landing', 'tag_destaque', 'texto_botao', 'funcionalidades', 'limite_clientes', 'ordem', 'ativo'];
+    const allowed = ['tipo', 'nome', 'descricao', 'subtitulo_landing', 'descricao_landing', 'tag_destaque', 'texto_botao', 'selo_promocional', 'funcionalidades', 'limite_clientes', 'ordem', 'ativo'];
     const payload = {};
     for (const field of allowed) {
       if (data?.[field] !== undefined) payload[field] = data[field];
     }
     payload.preco_mensal = normalizePlanPrice(data?.preco_mensal);
     payload.preco_anual = normalizePlanPrice(data?.preco_anual);
+    payload.preco_referencia_mensal = normalizePlanPrice(data?.preco_referencia_mensal);
+    payload.preco_referencia_anual = normalizePlanPrice(data?.preco_referencia_anual);
     if (payload.preco_mensal === null || payload.preco_anual === null) {
       throw new Error('Informe preços mensal e anual válidos, usando vírgula ou ponto.');
+    }
+    if ((data?.preco_referencia_mensal !== undefined && data?.preco_referencia_mensal !== '' && payload.preco_referencia_mensal === null) ||
+        (data?.preco_referencia_anual !== undefined && data?.preco_referencia_anual !== '' && payload.preco_referencia_anual === null)) {
+      throw new Error('Informe preços de referência válidos ou deixe-os em branco.');
     }
     return payload;
   };
@@ -1091,7 +1097,7 @@ export default function AdminMasterPanel() {
               <button
                 onClick={() => setModalPlano({
                   show: true,
-                  data: { tipo: 'novo', nome: '', descricao: '', preco_mensal: 49, preco_anual: 490, subtitulo_landing: '', descricao_landing: '', tag_destaque: '', texto_botao: 'Começar 30 dias grátis', ativo: true }
+                  data: { tipo: 'novo', nome: '', descricao: '', preco_mensal: 49, preco_anual: 490, preco_referencia_mensal: '', preco_referencia_anual: '', selo_promocional: '', subtitulo_landing: '', descricao_landing: '', tag_destaque: '', texto_botao: 'Assinar plano', ativo: true }
                 })}
                 className="bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition shadow-sm shadow-red-600/20 self-start sm:self-auto"
               >
@@ -1121,8 +1127,18 @@ export default function AdminMasterPanel() {
                         <p className="text-xs text-gray-400 mt-1">{p.subtitulo_landing || p.descricao}</p>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <p className="text-green-400 font-bold">{brl(p.preco_mensal)}/mês</p>
-                        <p className="text-gray-400 text-xs">{brl(p.preco_anual)}/ano</p>
+                        <p className="text-green-400 font-bold">
+                          {brl(p.preco_mensal)}/mês
+                          {Number(p.preco_referencia_mensal) > 0 && (
+                            <span className="ml-1 text-[10px] text-gray-500 line-through font-normal">de {brl(p.preco_referencia_mensal)}</span>
+                          )}
+                        </p>
+                        <p className="text-gray-400 text-xs">
+                          {brl(p.preco_anual)}/ano
+                          {Number(p.preco_referencia_anual) > 0 && (
+                            <span className="ml-1 line-through">de {brl(p.preco_referencia_anual)}</span>
+                          )}
+                        </p>
                       </td>
                       <td className="px-6 py-4">
                         {p.tag_destaque && (
@@ -1748,8 +1764,14 @@ export default function AdminMasterPanel() {
                           </span>
                         )}
                       </div>
-                      <p className="text-green-400 font-bold">{brl(plano.preco_mensal)}/mês</p>
+                      <p className="text-green-400 font-bold">
+                        {brl(plano.preco_mensal)}/mês
+                        {Number(plano.preco_referencia_mensal) > 0 && (
+                          <span className="ml-1 text-[10px] text-gray-500 line-through font-normal">de {brl(plano.preco_referencia_mensal)}</span>
+                        )}
+                      </p>
                       <p className="text-gray-400 text-xs">{brl(plano.preco_anual)}/ano</p>
+                      {plano.selo_promocional && <p className="mt-2 text-[10px] text-red-300">{plano.selo_promocional}</p>}
                     </div>
                   ))}
                 </div>
@@ -2041,6 +2063,40 @@ export default function AdminMasterPanel() {
                     className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-xs text-white"
                   />
                 </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-gray-400 font-semibold mb-1 block">Preço referência mensal (opcional)</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="Ex: 24,99"
+                    value={modalPlano.data.preco_referencia_mensal ?? ''}
+                    onChange={(e) => setModalPlano({ ...modalPlano, data: { ...modalPlano.data, preco_referencia_mensal: e.target.value } })}
+                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-gray-400 font-semibold mb-1 block">Preço referência anual (opcional)</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="Ex: 249,99"
+                    value={modalPlano.data.preco_referencia_anual ?? ''}
+                    onChange={(e) => setModalPlano({ ...modalPlano, data: { ...modalPlano.data, preco_referencia_anual: e.target.value } })}
+                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-xs text-white"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="text-xs text-gray-400 font-semibold mb-1 block">Selo promocional (opcional)</label>
+                <input
+                  type="text"
+                  placeholder="Ex: Grátis na fase de testes"
+                  value={modalPlano.data.selo_promocional || ''}
+                  onChange={(e) => setModalPlano({ ...modalPlano, data: { ...modalPlano.data, selo_promocional: e.target.value } })}
+                  className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-xs text-white"
+                />
               </div>
               <div>
                 <label className="text-xs text-gray-400 font-semibold mb-1 block">Subtítulo na Landing</label>

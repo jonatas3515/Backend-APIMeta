@@ -65,7 +65,7 @@ export default function LandingPage({ onOpenLogin }) {
     email: '',
     phone: '',
     password: '',
-    plan: 'trial',
+    plan: 'basico',
     // Endereço do escritório (obrigatório)
     address_zip: '',
     address_street: '',
@@ -196,7 +196,7 @@ export default function LandingPage({ onOpenLogin }) {
       });
       return;
     }
-    if (form.plan !== 'trial') {
+    if (!selectedPlanIsFree) {
       if (!form.billing_cpf_cnpj.trim()) {
         setFeedback({ type: 'error', text: 'Informe o CPF ou CNPJ para faturamento do plano contratado.' });
         return;
@@ -233,8 +233,8 @@ export default function LandingPage({ onOpenLogin }) {
       setFeedback({
         type: 'success',
         text:
-          form.plan === 'trial'
-            ? 'Escritório criado com sucesso! Período de 30 dias de teste grátis ativado. Você já pode entrar no sistema.'
+          selectedPlanIsFree
+            ? 'Escritório criado com sucesso! Seu acesso gratuito do Beta Aberto já está liberado. Você já pode entrar no sistema.'
             : `Escritório criado com sucesso e assinatura ativada! Você já pode entrar no sistema.`
       });
     } catch (err) {
@@ -249,36 +249,46 @@ export default function LandingPage({ onOpenLogin }) {
     ? landingContent.recursos
     : RECURSOS_PADRAO;
 
-  const planosList = Array.isArray(landingContent.planos) ? landingContent.planos : PLANOS_PADRAO;
+  const planosCatalog = Array.isArray(landingContent.planos) ? landingContent.planos : PLANOS_PADRAO;
+  const activeCatalog = planosCatalog.filter((plano) => plano.tipo !== 'trial');
+  const planosList = activeCatalog.length > 0 ? activeCatalog : PLANOS_PADRAO;
   const pricingPlanos = planosList;
-  const modalPlanos = planosList.some((plano) => plano.tipo === 'trial')
-    ? planosList
-    : [{
-        tipo: 'trial',
-        nome: 'Trial Grátis',
-        precoMensal: 0,
-        precoAnual: 0,
-        tagDestaque: 'Sem cartão',
-        subtituloLanding: `${landingContent.dias_teste || 30} dias grátis`,
-        funcionalidades: []
-      }, ...planosList];
-  const modalPlanOptions = modalPlanos.map((plano) => {
+  const pricingGridClass = pricingPlanos.length >= 4
+    ? 'md:grid-cols-2 xl:grid-cols-4 max-w-7xl'
+    : pricingPlanos.length === 3
+    ? 'md:grid-cols-3 max-w-6xl'
+    : pricingPlanos.length === 2
+    ? 'sm:grid-cols-2 max-w-4xl'
+    : 'max-w-xl';
+  const modalPlanOptions = planosList.map((plano) => {
     const preco = modalBillingCycle === 'yearly' ? (plano.precoAnual ?? 0) : (plano.precoMensal ?? 0);
+    const precoReferencia = modalBillingCycle === 'yearly'
+      ? plano.precoReferenciaAnual
+      : plano.precoReferenciaMensal;
     return {
-      key: plano.tipo || 'trial',
+      key: plano.tipo || 'basico',
       name: plano.nome || 'Plano',
       price: `R$ ${formatarPreco(preco)}`,
-      period: plano.tipo === 'trial' ? `${landingContent.dias_teste || 30} dias` : modalBillingCycle === 'yearly' ? '/ano' : '/mês',
-      badge: plano.tipo === 'trial' ? 'Sem cartão' : plano.tagDestaque || (modalBillingCycle === 'yearly' ? 'Anual' : 'Mensal'),
-      sub: plano.tipo !== 'trial' && modalBillingCycle === 'yearly' && Number(plano.precoAnual) > 0
+      priceValue: Number(preco) || 0,
+      referencePrice: Number(precoReferencia) > 0 ? `de R$ ${formatarPreco(precoReferencia)}` : null,
+      period: modalBillingCycle === 'yearly' ? '/ano' : '/mês',
+      badge: plano.seloPromocional || plano.tagDestaque || (modalBillingCycle === 'yearly' ? 'Anual' : 'Mensal'),
+      sub: modalBillingCycle === 'yearly' && Number(plano.precoAnual) > 0
         ? `equiv. R$ ${formatarPreco(Number(plano.precoAnual) / 12)}/mês`
-        : plano.subtituloLanding || null
+        : plano.seloPromocional || plano.subtituloLanding || null
     };
   });
+  const modalPlanGridClass = modalPlanOptions.length >= 4
+    ? 'sm:grid-cols-4'
+    : modalPlanOptions.length === 3
+    ? 'sm:grid-cols-3'
+    : modalPlanOptions.length === 2
+    ? 'sm:grid-cols-2'
+    : '';
   const selectedPlanOption = modalPlanOptions.find((plano) => plano.key === form.plan) || modalPlanOptions[0];
+  const selectedPlanIsFree = !selectedPlanOption || selectedPlanOption.priceValue <= 0;
   const selectedPlanPriceLabel = selectedPlanOption ? `${selectedPlanOption.price}${selectedPlanOption.period}` : '';
 
-  const diasTeste = landingContent.dias_teste || 30;
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-black text-white selection:bg-red-600 selection:text-white">
@@ -462,10 +472,10 @@ export default function LandingPage({ onOpenLogin }) {
             </div>
           </div>
 
-          <div className="grid min-w-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
+          <div className={`grid min-w-0 grid-cols-1 sm:grid-cols-2 ${pricingGridClass} gap-6 mx-auto`}>
             {planosLoading ? (
               <>
-                {[1, 2, 3, 4].map(i => (
+                {[...Array(Math.max(1, pricingPlanos.length || 3)).keys()].map(i => (
                   <div key={i} className="p-8 bg-neutral-900 border border-neutral-800 rounded-2xl animate-pulse">
                     <div className="h-6 bg-neutral-800 rounded w-24 mb-2"></div>
                     <div className="h-4 bg-neutral-800 rounded w-32 mb-6"></div>
@@ -483,6 +493,9 @@ export default function LandingPage({ onOpenLogin }) {
               pricingPlanos.map((plano) => {
                 const isDestaque = !!plano.tagDestaque;
                 const preco = isAnual ? (plano.precoAnual ?? 0) : (plano.precoMensal ?? 0);
+                const precoReferencia = isAnual
+                  ? plano.precoReferenciaAnual
+                  : plano.precoReferenciaMensal;
                 const periodo = isAnual ? 'ano' : 'mês';
 
                 return (
@@ -507,13 +520,23 @@ export default function LandingPage({ onOpenLogin }) {
 
                       {/* Preço */}
                       <div className="mb-6">
+                        {Number(precoReferencia) > 0 && (
+                          <p className="text-xs text-neutral-500 line-through mb-1 whitespace-nowrap">
+                            de R$ {formatarPreco(precoReferencia)}/{periodo}
+                          </p>
+                        )}
                         <div className="flex items-baseline gap-1">
                           <span className="text-sm text-neutral-400">R$</span>
                           <span className="text-3xl sm:text-4xl font-bold tracking-tight">{formatarPreco(preco)}</span>
                           <span className="text-sm text-neutral-400">/{periodo}</span>
                         </div>
-                        {isAnual && Number(plano.precoAnual) > 0 && (
+                        {plano.seloPromocional && (
                           <span className="mt-2 inline-flex px-2.5 py-1 bg-red-500/10 text-red-300 border border-red-500/30 text-xs rounded-full whitespace-nowrap">
+                            {plano.seloPromocional}
+                          </span>
+                        )}
+                        {isAnual && Number(plano.precoAnual) > 0 && (
+                          <span className="mt-2 ml-2 inline-flex px-2.5 py-1 bg-neutral-800 text-neutral-300 border border-neutral-700 text-xs rounded-full whitespace-nowrap">
                             Cobrança anual
                           </span>
                         )}
@@ -538,13 +561,13 @@ export default function LandingPage({ onOpenLogin }) {
 
                     {/* Botão CTA */}
                     <button
-                      onClick={() => onNavigate('signup', plano.tipo || 'trial')}
+                      onClick={() => onNavigate('signup', plano.tipo || 'basico')}
                       className={`w-full py-3 rounded-xl font-medium transition-colors ${isDestaque
                         ? 'bg-red-600 hover:bg-red-700 text-white font-bold'
                         : 'bg-neutral-800 hover:bg-neutral-700 text-white'
                         }`}
                     >
-                      {plano.textoBotao || `Começar ${diasTeste} dias grátis`}
+                      {plano.textoBotao || 'Assinar plano'}
                     </button>
                   </div>
                 );
@@ -561,7 +584,7 @@ export default function LandingPage({ onOpenLogin }) {
             Pronto para transformar seu escritório?
           </h2>
           <p className="text-xl text-neutral-300 mb-8">
-            Comece hoje mesmo e ganhe {diasTeste} dias grátis para testar todas as funcionalidades
+            Comece hoje mesmo no Beta Aberto e ajude a moldar a próxima geração da plataforma jurídica
           </p>
           <button
             onClick={() => onNavigate('signup')}
@@ -703,8 +726,8 @@ export default function LandingPage({ onOpenLogin }) {
               <div>
                 <h3 className="font-bold text-lg text-white">Criar Escritório</h3>
                 <p className="text-xs text-gray-400">
-                  {form.plan === 'trial'
-                    ? `${diasTeste} dias de teste grátis com acesso total • Sem cartão de crédito`
+                  {selectedPlanIsFree
+                    ? 'Cadastro gratuito do Beta Aberto • Sem cartão de crédito • Sem bloqueio por tempo'
                     : `Contratação: Plano ${selectedPlanOption?.name || form.plan} (${selectedPlanOption?.price || ''}${selectedPlanOption?.period || ''})`}
                 </p>
               </div>
@@ -764,7 +787,7 @@ export default function LandingPage({ onOpenLogin }) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className={`grid grid-cols-2 ${modalPlanGridClass} gap-2`}>
                   {modalPlanOptions.map((p) => {
                     const isSelected = form.plan === p.key;
                     return (
@@ -787,6 +810,9 @@ export default function LandingPage({ onOpenLogin }) {
                           </span>
                         </div>
                         <div>
+                          {p.referencePrice && (
+                            <p className="text-[9px] text-gray-500 line-through whitespace-nowrap">{p.referencePrice}{p.period}</p>
+                          )}
                           <div className="flex items-baseline gap-1">
                             <span className="text-sm font-black text-white">{p.price}</span>
                             <span className="text-[10px] text-gray-400">{p.period}</span>
@@ -981,7 +1007,7 @@ export default function LandingPage({ onOpenLogin }) {
               </div>
 
               {/* Seção Inline de Pagamento (somente visível se plano pago) */}
-              {form.plan !== 'trial' && (
+              {!selectedPlanIsFree && (
                 <div className="space-y-3 pt-3 border-t border-red-500/30 bg-red-950/10 p-4 rounded-xl border animate-fadeIn">
                   <div className="flex items-center justify-between">
                     <div>
@@ -1097,8 +1123,8 @@ export default function LandingPage({ onOpenLogin }) {
                 >
                   {submitting
                     ? 'Processando...'
-                    : form.plan === 'trial'
-                    ? 'Criar minha conta grátis (30 dias)'
+                    : selectedPlanIsFree
+                    ? 'Criar minha conta grátis no Beta Aberto'
                     : `Confirmar Assinatura do Plano ${selectedPlanOption?.name || form.plan} (${selectedPlanPriceLabel})`}
                 </button>
 

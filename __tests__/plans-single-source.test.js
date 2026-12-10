@@ -65,6 +65,7 @@ const planosHandler = require('@/pages/api/admin/planos').default;
 const landingContentHandler = require('@/pages/api/admin/landing-content').default;
 const checkoutHandler = require('@/pages/api/subscriptions/create-checkout').default;
 const LandingPage = require('@/components/LandingPage').default;
+const TrialExpiredBlocker = require('@/components/TrialExpiredBlocker').default;
 
 const master = { id: 'master-1', role: 'admin', is_master: true };
 const admin = { id: 'admin-1', role: 'admin', is_master: false };
@@ -108,6 +109,35 @@ describe('PATCH /api/admin/planos', () => {
       entity_type: 'planos',
       action: 'update',
       details: { fields: ['nome', 'preco_mensal', 'preco_anual'] }
+    });
+  });
+
+  test('normaliza preço de referência e selo promocional', async () => {
+    db.queue = [
+      { data: { id: '11111111-1111-4111-8111-111111111111' }, error: null },
+      { data: null, error: null }
+    ];
+
+    const { req, res } = createMocks({
+      method: 'PATCH',
+      headers: { authorization: 'Bearer token' },
+      __testUser: master,
+      body: {
+        id: '11111111-1111-4111-8111-111111111111',
+        preco_referencia_mensal: '24,99',
+        preco_referencia_anual: '249,99',
+        selo_promocional: 'Grátis na fase de testes'
+      }
+    });
+
+    await planosHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const update = db.updates.find((item) => item.table === 'planos');
+    expect(update.payload).toMatchObject({
+      preco_referencia_mensal: 24.99,
+      preco_referencia_anual: 249.99,
+      selo_promocional: 'Grátis na fase de testes'
     });
   });
 
@@ -212,8 +242,11 @@ describe('GET público de conteúdo da landing', () => {
         data: [{
           tipo: 'basico',
           nome: 'Básico',
-          preco_mensal: '74.99',
-          preco_anual: '749.90',
+          preco_mensal: '0',
+          preco_anual: '0',
+          preco_referencia_mensal: '24.99',
+          preco_referencia_anual: '249.990',
+          selo_promocional: 'Grátis na fase de testes',
           subtitulo_landing: 'Essencial',
           descricao_landing: 'Recursos essenciais',
           tag_destaque: '',
@@ -234,8 +267,11 @@ describe('GET público de conteúdo da landing', () => {
     expect(content.planos[0]).toMatchObject({
       tipo: 'basico',
       nome: 'Básico',
-      precoMensal: 74.99,
-      precoAnual: 749.9,
+      precoMensal: 0,
+      precoAnual: 0,
+      precoReferenciaMensal: 24.99,
+      precoReferenciaAnual: 249.99,
+      seloPromocional: 'Grátis na fase de testes',
       subtituloLanding: 'Essencial',
       descricaoLanding: 'Recursos essenciais',
       funcionalidades: ['Recurso A']
@@ -264,6 +300,25 @@ describe('checkout de assinatura', () => {
     db.reset();
     jest.clearAllMocks();
     delete process.env.STRIPE_SECRET_KEY;
+  });
+
+  test('plano gratuito não abre checkout Stripe', async () => {
+    db.queue = [
+      { data: { tipo: 'basico', nome: 'Básico', descricao: 'Beta Aberto', preco_mensal: '0', ativo: true }, error: null }
+    ];
+    global.fetch = jest.fn();
+
+    const { req, res } = createMocks({
+      method: 'POST',
+      headers: { authorization: 'Bearer token' },
+      __testUser: { id: 'u1', role: 'advogado', office_id: 'office-1' },
+      body: { plan: 'basico' }
+    });
+    await checkoutHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(res._getJSONData()).toMatchObject({ free: true, checkoutUrl: null });
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   test('usa o preço mensal atual de public.planos para planos conhecidos e customizados', async () => {
@@ -314,12 +369,17 @@ describe('LandingPage e modais responsivos', () => {
             {
               tipo: 'basico',
               nome: 'Básico',
-              precoMensal: 74.99,
-              precoAnual: 749.9,
+              precoMensal: 0,
+              precoAnual: 0,
+              precoReferenciaMensal: 24.99,
+              precoReferenciaAnual: 249.99,
+              seloPromocional: 'Grátis na fase de testes',
               tagDestaque: '',
-              textoBotao: 'Contratar agora',
+              textoBotao: 'Entrar no Beta grátis',
               funcionalidades: ['clientes', 'processos']
-            }
+            },
+            { tipo: 'profissional', nome: 'Profissional', precoMensal: 49.99, precoAnual: 499.99, textoBotao: 'Assinar' },
+            { tipo: 'enterprise', nome: 'Enterprise', precoMensal: 74.99, precoAnual: 749.99, textoBotao: 'Assinar' }
           ]
         }
       })
@@ -330,15 +390,26 @@ describe('LandingPage e modais responsivos', () => {
     render(<LandingPage />);
 
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/admin/landing-content'));
-    await screen.findByText('749,90');
+    await screen.findByText('Grátis na fase de testes');
+    expect(screen.queryByText('Trial')).not.toBeInTheDocument();
     expect(screen.getAllByText('Gestão de Clientes').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Gestão de Processos').length).toBeGreaterThan(0);
-    fireEvent.click(screen.getAllByText('Contratar agora')[0]);
-    expect(await screen.findByText(/Contratação: Plano Básico \(R\$ 749,90\/ano\)/)).toBeInTheDocument();
+    expect(screen.getAllByText(/de R\$ 249,99\/ano/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByText('Entrar no Beta grátis')[0]);
+    expect(await screen.findByText(/Cadastro gratuito do Beta Aberto/)).toBeInTheDocument();
+    expect(screen.queryByText(/Dados de Faturamento e Cartão de Crédito/)).not.toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mensal' }));
-    expect(await screen.findByText(/Contratação: Plano Básico \(R\$ 74,99\/mês\)/)).toBeInTheDocument();
-    expect(screen.getAllByText(/R\$ 74,99\/mês/).length).toBeGreaterThan(0);
+  test('não bloqueia o Básico gratuito e usa paleta sóbria no blocker', () => {
+    const { container } = render(
+      <TrialExpiredBlocker office={{ id: 'o1', name: 'Escritório Beta', plan: 'basico', status: 'suspended' }} profile={{ role: 'admin' }} />
+    );
+    expect(container).toBeEmptyDOMElement();
+
+    const blockerSource = fs.readFileSync('components/TrialExpiredBlocker.js', 'utf8');
+    const subscriptionSource = fs.readFileSync('components/SubscriptionModal.js', 'utf8');
+    expect(blockerSource).not.toMatch(/(?:bg|text|border|from|via|to|ring|shadow)-(?:amber|yellow|purple|green|emerald|blue|cyan|indigo|pink|rose)/);
+    expect(subscriptionSource).not.toMatch(/(?:bg|text|border|from|via|to|ring|shadow)-(?:amber|yellow|purple|green|emerald|blue|cyan|indigo|pink|rose)/);
   });
 
   test('layout mobile mantém grids responsivos nos modais', () => {
@@ -346,9 +417,9 @@ describe('LandingPage e modais responsivos', () => {
     const adminSource = fs.readFileSync('components/AdminMasterPanel.js', 'utf8');
 
     expect(landingSource).toContain('p-2 sm:p-4');
-    expect(landingSource).toContain('grid grid-cols-2 sm:grid-cols-4 gap-2');
-    expect(landingSource).toContain('grid min-w-0 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto');
-    expect(landingSource).toContain('[1, 2, 3, 4].map');
+    expect(landingSource).toContain('`grid grid-cols-2 ${modalPlanGridClass} gap-2`');
+    expect(landingSource).toContain('md:grid-cols-3 max-w-6xl');
+    expect(landingSource).toContain('[...Array(Math.max(1, pricingPlanos.length || 3)).keys()].map');
     expect(landingSource).toContain('whitespace-nowrap');
     expect(landingSource).not.toMatch(/(?:bg|text|border|from|via|to|ring|shadow)-(?:blue|purple|green|emerald|yellow|amber|pink|cyan|indigo|rose)/);
     expect(landingSource).not.toContain('nc-yellow');
@@ -358,6 +429,7 @@ describe('LandingPage e modais responsivos', () => {
     expect(landingSource).not.toContain('R$ 49/mês');
     expect(landingSource).not.toContain('R$ 99/mês');
     expect(landingSource).not.toContain('R$ 199/mês');
+    expect(landingSource).not.toContain('Começar 30 dias grátis');
     expect(adminSource).toContain('grid grid-cols-1 sm:grid-cols-2 gap-3');
     expect(adminSource).toContain('inputMode="decimal"');
     expect(adminSource).toContain('max-h-[92vh] overflow-y-auto');

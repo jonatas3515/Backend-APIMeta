@@ -8,6 +8,9 @@ const ALLOWED_FIELDS = new Set([
   'descricao',
   'preco_mensal',
   'preco_anual',
+  'preco_referencia_mensal',
+  'preco_referencia_anual',
+  'selo_promocional',
   'subtitulo_landing',
   'descricao_landing',
   'tag_destaque',
@@ -24,7 +27,8 @@ const TEXT_LIMITS = {
   subtitulo_landing: 200,
   descricao_landing: 1000,
   tag_destaque: 80,
-  texto_botao: 120
+  texto_botao: 120,
+  selo_promocional: 120
 };
 
 function badRequest(res, error) {
@@ -43,8 +47,11 @@ function cleanText(value, field, maxLength, { required = false } = {}) {
   return cleaned || null;
 }
 
-function parsePlanNumber(value, field) {
-  if (value === undefined || value === null || value === '') throw new Error(`${field} é obrigatório`);
+function parsePlanNumber(value, field, { optional = false } = {}) {
+  if (value === undefined || value === null || value === '') {
+    if (optional) return null;
+    throw new Error(`${field} é obrigatório`);
+  }
   if (typeof value === 'number') {
     const cents = Math.round(value * 100);
     if (!Number.isFinite(value) || value < 0 || Math.abs(value * 100 - cents) > 1e-9) {
@@ -88,8 +95,8 @@ function validatePlanPayload(body, { partial = false } = {}) {
   const data = {};
   for (const field of ALLOWED_FIELDS) {
     if (!(field in body)) continue;
-    if (field === 'preco_mensal' || field === 'preco_anual') {
-      data[field] = parsePlanNumber(body[field], field);
+    if (field === 'preco_mensal' || field === 'preco_anual' || field === 'preco_referencia_mensal' || field === 'preco_referencia_anual') {
+      data[field] = parsePlanNumber(body[field], field, { optional: field.startsWith('preco_referencia') });
     } else if (field === 'limite_clientes' || field === 'ordem') {
       data[field] = parsePlanInteger(body[field], field, { allowMinusOne: field === 'limite_clientes' });
     } else if (field === 'funcionalidades') {
@@ -152,10 +159,13 @@ async function handler(req, res) {
         descricao: planData.descricao,
         preco_mensal: planData.preco_mensal ?? 0,
         preco_anual: planData.preco_anual ?? 0,
+        preco_referencia_mensal: planData.preco_referencia_mensal,
+        preco_referencia_anual: planData.preco_referencia_anual,
+        selo_promocional: planData.selo_promocional,
         subtitulo_landing: planData.subtitulo_landing,
         descricao_landing: planData.descricao_landing,
         tag_destaque: planData.tag_destaque,
-        texto_botao: planData.texto_botao || 'Começar 30 dias grátis',
+        texto_botao: planData.texto_botao || 'Assinar plano',
         funcionalidades: planData.funcionalidades ?? [],
         limite_clientes: planData.limite_clientes ?? 50,
         ordem: planData.ordem ?? 0,

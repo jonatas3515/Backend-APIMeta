@@ -1,7 +1,6 @@
 import { supabaseAdmin } from '@/lib/auth';
 import logger from '@/lib/logger';
 
-const TRIAL_DAYS = 30;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function detectCardBrand(number) {
@@ -30,7 +29,7 @@ async function handler(req, res) {
     email,
     phone,
     password,
-    plan = 'trial',
+    plan = 'basico',
     billing_cycle = 'monthly',
     // Endereço
     address_street,
@@ -60,23 +59,24 @@ async function handler(req, res) {
     return res.status(400).json({ error: 'A senha deve ter ao menos 8 caracteres' });
   }
 
-  let planKey = 'trial';
-  if (plan && plan !== 'trial') {
-    const { data: configuredPlan, error: planError } = await supabaseAdmin
-      .from('planos')
-      .select('tipo')
-      .eq('tipo', plan)
-      .eq('ativo', true)
-      .limit(1)
-      .maybeSingle();
-    if (planError) {
-      logger('error', 'REGISTER_PLAN_LOOKUP_ERROR', { httpStatus: 500 });
-      return res.status(500).json({ error: 'Erro ao validar plano selecionado' });
-    }
-    if (!configuredPlan) return res.status(400).json({ error: 'Plano inválido ou inativo' });
-    planKey = configuredPlan.tipo;
+  const requestedPlanKey = plan === 'trial' ? 'basico' : String(plan || 'basico').trim() || 'basico';
+  const isYearly = billing_cycle === 'yearly';
+  const { data: configuredPlan, error: planError } = await supabaseAdmin
+    .from('planos')
+    .select('tipo, preco_mensal, preco_anual')
+    .eq('tipo', requestedPlanKey)
+    .eq('ativo', true)
+    .limit(1)
+    .maybeSingle();
+  if (planError) {
+    logger('error', 'REGISTER_PLAN_LOOKUP_ERROR', { httpStatus: 500 });
+    return res.status(500).json({ error: 'Erro ao validar plano selecionado' });
   }
-  const isPaid = planKey !== 'trial';
+  if (!configuredPlan) return res.status(400).json({ error: 'Plano inválido ou inativo' });
+
+  const planKey = configuredPlan.tipo;
+  const planPrice = Number(isYearly ? configuredPlan.preco_anual : configuredPlan.preco_mensal) || 0;
+  const isPaid = planPrice > 0;
 
   // Se plano pago, validação obrigatória dos dados de cobrança e cartão
   if (isPaid) {
@@ -99,8 +99,6 @@ async function handler(req, res) {
   }
 
   const cleanEmail = String(email).trim().toLowerCase();
-  const trialEndsAt = new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const isYearly = billing_cycle === 'yearly';
   const periodEnd = new Date(Date.now() + (isYearly ? 365 : 30) * 24 * 60 * 60 * 1000).toISOString();
 
   const last4 = isPaid && card_number ? String(card_number).replace(/\D/g, '').slice(-4) : null;
@@ -121,8 +119,8 @@ async function handler(req, res) {
       address_state: address_state ? String(address_state).trim() : null,
       address_zip: address_zip ? String(address_zip).trim() : null,
       plan: planKey,
-      status: isPaid ? 'active' : 'trial',
-      trial_ends_at: isPaid ? null : trialEndsAt,
+      status: 'active',
+      trial_ends_at: null,
       billing_cpf_cnpj: billing_cpf_cnpj ? String(billing_cpf_cnpj).trim() : null,
       payment_method: isPaid ? 'credit_card' : null,
       last4_card: last4,
@@ -145,9 +143,9 @@ async function handler(req, res) {
     const subPayload = {
       office_id: office.id,
       plan: planKey,
-      status: isPaid ? 'active' : 'trialing',
+      status: 'active',
       current_period_start: new Date().toISOString(),
-      current_period_end: isPaid ? periodEnd : trialEndsAt,
+      current_period_end: isPaid ? periodEnd : null,
       billing_cpf_cnpj: billing_cpf_cnpj ? String(billing_cpf_cnpj).trim() : null,
       payment_method: isPaid ? 'credit_card' : null,
       last4_card: last4,
@@ -204,7 +202,7 @@ async function handler(req, res) {
       user: { email: cleanEmail, role: 'admin' },
       plan: planKey,
       is_paid: isPaid,
-      trial_days: isPaid ? 0 : TRIAL_DAYS
+      trial_days: 0
     });
   } catch (error) {
     logger('error', 'REGISTER_OFFICE_EXCEPTION', { httpStatus: 500 });

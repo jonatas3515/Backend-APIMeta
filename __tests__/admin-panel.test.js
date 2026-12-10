@@ -164,7 +164,7 @@ describe('GET /api/admin/metrics', () => {
 
     expect(res._getStatusCode()).toBe(200);
     const m = res._getJSONData();
-    expect(m.mrr).toBe(99 + 199);          // pro->99 + enterprise->199; trial/blocked nao contam
+    expect(m.mrr).toBe(49.99 + 74.99);     // pro->49,99 + enterprise->74,99; trial/blocked nao contam
     expect(m.arr).toBe(m.mrr * 12);
     expect(m.total_offices).toBe(4);
     expect(m.active_count).toBe(2);

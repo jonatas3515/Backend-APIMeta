@@ -2,7 +2,7 @@ import { withAuth, supabaseAdmin } from '@/lib/auth';
 import { DEFAULT_LANDING_CONTENT, PLANOS_PADRAO } from '@/lib/legalContent';
 import { safeError } from '@/lib/safeLogger';
 
-const PUBLIC_PLAN_FIELDS = 'tipo,nome,preco_mensal,preco_anual,subtitulo_landing,descricao_landing,tag_destaque,texto_botao,funcionalidades,ordem';
+const PUBLIC_PLAN_FIELDS = 'tipo,nome,preco_mensal,preco_anual,preco_referencia_mensal,preco_referencia_anual,selo_promocional,subtitulo_landing,descricao_landing,tag_destaque,texto_botao,funcionalidades,ordem';
 
 function toLandingPlan(plano) {
   return {
@@ -12,10 +12,13 @@ function toLandingPlan(plano) {
     descricao: plano.descricao,
     precoMensal: Number(plano.preco_mensal) || 0,
     precoAnual: Number(plano.preco_anual) || 0,
+    precoReferenciaMensal: plano.preco_referencia_mensal === null || plano.preco_referencia_mensal === undefined ? null : Number(plano.preco_referencia_mensal),
+    precoReferenciaAnual: plano.preco_referencia_anual === null || plano.preco_referencia_anual === undefined ? null : Number(plano.preco_referencia_anual),
+    seloPromocional: plano.selo_promocional || '',
     subtituloLanding: plano.subtitulo_landing || '',
     descricaoLanding: plano.descricao_landing || '',
     tagDestaque: plano.tag_destaque || '',
-    textoBotao: plano.texto_botao || 'Começar 30 dias grátis',
+    textoBotao: plano.texto_botao || 'Assinar plano',
     funcionalidades: Array.isArray(plano.funcionalidades) ? plano.funcionalidades : [],
     ordem: plano.ordem ?? 0
   };

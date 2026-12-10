@@ -110,9 +110,10 @@ describe('POST /api/auth/register-office', () => {
     global.__supabaseInserts = [];
   });
 
-  test('cria escritorio em trial de 14 dias + assinatura trialing + admin', async () => {
+  test('cria escritorio no Básico gratuito sem trial + assinatura ativa + admin', async () => {
     global.__supabaseQueue = [
-      { data: { id: 'office-new', name: 'Silva Advogados', plan: 'trial', status: 'trial', trial_ends_at: 'x' }, error: null }, // offices insert
+      { data: { tipo: 'basico', preco_mensal: 0, preco_anual: 0 }, error: null }, // validação do plano
+      { data: { id: 'office-new', name: 'Silva Advogados', plan: 'basico', status: 'active', trial_ends_at: null }, error: null }, // offices insert
       { data: { id: 'sub-1' }, error: null }, // subscriptions insert
       { data: { id: 'user-1' }, error: null } // users insert
     ];
@@ -133,14 +134,16 @@ describe('POST /api/auth/register-office', () => {
     expect(res._getStatusCode()).toBe(201);
     const body = res._getJSONData();
     expect(body.success).toBe(true);
-    expect(body.trial_days).toBe(30);
+    expect(body.trial_days).toBe(0);
+    expect(body.plan).toBe('basico');
 
     const [officeInsert, subInsert, userInsert] = global.__supabaseInserts;
-    expect(officeInsert.status).toBe('trial');
+    expect(officeInsert.status).toBe('active');
+    expect(officeInsert.plan).toBe('basico');
     expect(officeInsert.name).toBe('Silva Advogados');
-    expect(new Date(officeInsert.trial_ends_at).getTime()).toBeGreaterThan(Date.now());
+    expect(officeInsert.trial_ends_at).toBeNull();
 
-    expect(subInsert).toMatchObject({ office_id: 'office-new', status: 'trialing' });
+    expect(subInsert).toMatchObject({ office_id: 'office-new', plan: 'basico', status: 'active', current_period_end: null });
     expect(userInsert).toMatchObject({ email: 'ana@silva.adv.br', role: 'admin', office_id: 'office-new' });
   });
 

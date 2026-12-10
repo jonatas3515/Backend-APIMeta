@@ -62,9 +62,9 @@ const stripeWebhookHandler = require('../pages/api/webhooks/stripe').default;
 describe('lib/plans', () => {
   test('getPlanDetails retorna dados dos 3 planos', () => {
     expect(getPlanDetails('basico').name).toBe('Básico');
-    expect(getPlanDetails('basico').price).toBe(49);
-    expect(getPlanDetails('profissional').price).toBe(99);
-    expect(getPlanDetails('enterprise').price).toBe(199);
+    expect(getPlanDetails('basico').price).toBe(0);
+    expect(getPlanDetails('profissional').price).toBe(49.99);
+    expect(getPlanDetails('enterprise').price).toBe(74.99);
     expect(Object.keys(PLANS)).toContain('basico');
     expect(Object.keys(PLANS)).toContain('profissional');
     expect(Object.keys(PLANS)).toContain('enterprise');
@@ -154,7 +154,7 @@ describe('POST /api/subscriptions/create-checkout', () => {
   test('sem STRIPE_SECRET_KEY retorna simulacao segura', async () => {
     const { req, res } = createMocks({
       method: 'POST',
-      body: { plan: 'basico' },
+      body: { plan: 'profissional' },
       __testUser: { role: 'advogado', id: 'user-1' }
     });
 

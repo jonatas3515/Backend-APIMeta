@@ -6,9 +6,11 @@ export default function TrialExpiredBlocker({ office, profile, onSignOut }) {
   const isEstagiario = profile?.role === 'estagiario';
   const officeName = office?.name || 'Seu Escritório';
 
+  if (office?.plan === 'basico') return null;
+
   const handleSupportWhatsApp = () => {
     const text = encodeURIComponent(
-      `Olá! Meu escritório (${officeName}) encerrou o período de teste grátis no JusJNC e tenho interesse em assinar um plano. Poderia me ajudar?`
+      `Olá! O acesso do meu escritório (${officeName}) está pendente por assinatura no JusJNC e tenho interesse em regularizar o plano. Poderia me ajudar?`
     );
     window.open(`https://wa.me/5573999348552?text=${text}`, '_blank');
   };
@@ -21,14 +23,16 @@ export default function TrialExpiredBlocker({ office, profile, onSignOut }) {
       <div className="max-w-xl w-full bg-gray-900 border border-red-500/30 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden text-center">
         {/* Glow de fundo */}
         <div className="absolute -top-24 -left-24 w-48 h-48 bg-red-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-neutral-700/20 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-3xl shadow-lg">
-          🔒
+        <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center shadow-lg">
+          <svg className="w-7 h-7 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
         </div>
 
         <span className="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-red-500/20 text-red-400 border border-red-500/30 mb-3">
-          Período de Teste Expirado
+          Assinatura Pendente
         </span>
 
         <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-2">
@@ -36,7 +40,7 @@ export default function TrialExpiredBlocker({ office, profile, onSignOut }) {
         </h1>
 
         <p className="text-sm sm:text-base text-gray-300 mb-6 leading-relaxed">
-          O período de avaliação gratuita de 30 dias encerrou.{' '}
+          O acesso do escritório está temporariamente pendente por assinatura.{' '}
           <span className="text-gray-400 block mt-1">
             Todos os seus contatos, processos, tarefas e documentos continuam salvos com segurança.
           </span>
@@ -46,23 +50,23 @@ export default function TrialExpiredBlocker({ office, profile, onSignOut }) {
           <div className="space-y-3">
             <button
               onClick={() => setShowSubscriptionModal(true)}
-              className="w-full py-3.5 px-4 bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-600 hover:from-yellow-400 hover:to-yellow-500 text-black font-extrabold rounded-xl shadow-lg shadow-yellow-500/20 text-sm sm:text-base transition transform hover:-translate-y-0.5"
+              className="w-full py-3.5 px-4 bg-red-600 hover:bg-red-700 text-white font-extrabold rounded-xl shadow-lg shadow-red-500/20 text-sm sm:text-base transition transform hover:-translate-y-0.5"
             >
-              🚀 Escolher Plano & Renovar Acesso
+              Escolher Plano & Renovar Acesso
             </button>
 
             <button
               onClick={handleSupportWhatsApp}
-              className="w-full py-3 px-4 bg-gray-800 hover:bg-gray-750 text-gray-200 hover:text-white font-semibold rounded-xl border border-gray-700 text-xs sm:text-sm transition flex items-center justify-center gap-2"
+              className="w-full py-3 px-4 bg-gray-800 hover:bg-gray-750 text-gray-200 hover:text-white font-semibold rounded-xl border border-gray-700 text-xs sm:text-sm transition"
             >
-              <span>💬</span> Falar com Atendimento / Negociar Plano
+              Falar com Atendimento / Negociar Plano
             </button>
           </div>
         ) : (
           <div className="bg-gray-800/80 border border-gray-700 rounded-xl p-4 text-xs sm:text-sm text-gray-300 mb-4 text-left">
-            <p className="font-semibold text-yellow-400 mb-1">Acesso suspenso para a equipe</p>
+            <p className="font-semibold text-white mb-1">Acesso suspenso para a equipe</p>
             <p className="text-gray-400">
-              O período de testes do seu escritório expirou. Solicite ao administrador ou advogado titular da sua banca jurídica que renove a assinatura para restabelecer o acesso.
+              O acesso do escritório está temporariamente pendente por assinatura. Solicite ao administrador ou advogado titular da sua banca jurídica que renove o plano para restabelecer o acesso.
             </p>
           </div>
         )}
@@ -73,7 +77,7 @@ export default function TrialExpiredBlocker({ office, profile, onSignOut }) {
             onClick={onSignOut}
             className="text-red-400 hover:text-red-300 font-medium hover:underline flex items-center gap-1"
           >
-            <span>🚪</span> Sair da Conta
+            Sair da Conta
           </button>
         </div>
       </div>
