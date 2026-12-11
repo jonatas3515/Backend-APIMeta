@@ -22,27 +22,27 @@ const Sidebar = require('../components/Sidebar').default;
 describe('Sidebar - navegacao mobile e desktop', () => {
   test('advogado ve itens de NAV_ITEMS incluindo Honorarios', () => {
     mockRole = 'advogado';
-    const { container } = render(React.createElement(Sidebar, { activeTab: 'chat', widthClass: 'w-24' }));
+    const { container } = render(React.createElement(Sidebar, { activeTab: 'chat', widthClass: 'w-56' }));
     const buttons = container.querySelectorAll('button');
     const labels = Array.from(buttons).map((b) => b.textContent);
-    expect(labels).toContain('💬Chat');
-    expect(labels).toContain('⚖️Casos');
-    expect(labels).toContain('💰Honorários');
+    expect(labels).toContain('Chat');
+    expect(labels).toContain('Casos');
+    expect(labels).toContain('Honorários');
   });
 
   test('estagiario nao ve Honorarios (minRole advogado)', () => {
     mockRole = 'estagiario';
-    const { container } = render(React.createElement(Sidebar, { activeTab: 'chat', widthClass: 'w-24' }));
+    const { container } = render(React.createElement(Sidebar, { activeTab: 'chat', widthClass: 'w-56' }));
     const buttons = container.querySelectorAll('button');
     const labels = Array.from(buttons).map((b) => b.textContent);
-    expect(labels).toContain('💬Chat');
-    expect(labels).toContain('⚖️Casos');
-    expect(labels).not.toContain('💰Honorários');
+    expect(labels).toContain('Chat');
+    expect(labels).toContain('Casos');
+    expect(labels).not.toContain('Honorários');
   });
 
-  test('item ativo usa destaque neutro e icones compactos', () => {
+  test('item ativo usa destaque neutro e icones SVG lineares', () => {
     mockRole = 'advogado';
-    const { container } = render(React.createElement(Sidebar, { activeTab: 'chat', widthClass: 'w-24' }));
+    const { container } = render(React.createElement(Sidebar, { activeTab: 'chat', widthClass: 'w-56' }));
     const desktopNav = container.querySelector('nav.flex-1.flex-col');
     const activeButton = Array.from(desktopNav.querySelectorAll('button')).find((button) => button.title === 'Chat');
 
@@ -51,7 +51,17 @@ describe('Sidebar - navegacao mobile e desktop', () => {
     expect(activeButton).toHaveClass('border-neutral-600');
     expect(activeButton).not.toHaveClass('text-nc-yellow');
     expect(activeButton).not.toHaveClass('border-nc-yellow/30');
-    expect(activeButton.querySelector('span')).toHaveClass('text-[11px]');
     expect(activeButton).toHaveClass('min-h-[44px]');
+
+    const icon = activeButton.querySelector('svg');
+    expect(icon).toBeTruthy();
+    expect(icon.getAttribute('stroke-width')).toBe('1.75');
+    expect(icon.getAttribute('stroke')).toBe('currentColor');
+
+    const label = activeButton.querySelector('span');
+    expect(label.textContent).toBe('Chat');
+    expect(activeButton).toHaveClass('items-center');
+    expect(activeButton).toHaveClass('gap-2.5');
+    expect(activeButton).not.toHaveClass('flex-col');
   });
 });

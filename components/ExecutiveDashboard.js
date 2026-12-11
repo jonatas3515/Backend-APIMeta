@@ -9,6 +9,7 @@ import ProcessAnalyticsPanel from './ProcessAnalyticsPanel';
 import MetricsDashboard from './MetricsDashboard';
 import TasksQuickPanel from './TasksQuickPanel';
 import UserRoleBadge from './UserRoleBadge';
+import NavIcon from './NavIcons';
 
 const STEP_LABELS = {
   conciliacao: 'Conciliação', instrucao: 'Instrução', sentenca: 'Sentença',
@@ -143,7 +144,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           <p className="text-sm text-gray-500">
             {office?.name || 'Neves & Costa Advogados'}
             {office?.plan && (
-              <span className="ml-2 text-[10px] px-2 py-0.5 rounded bg-nc-yellow text-nc-black font-bold">
+              <span className="ml-2 text-[10px] px-2 py-0.5 rounded bg-[var(--office-accent)] text-nc-black font-bold">
                 {String(office.plan).toUpperCase()}
               </span>
             )}
@@ -154,8 +155,8 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       {/* Card de Destaque: Resumo de Hoje (absorvido do legado) */}
       <div className="bg-[#1B1D1E] border border-gray-800 rounded-2xl p-5 shadow-lg relative overflow-hidden">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-yellow-500/10 border border-yellow-500/30 flex items-center justify-center text-xl text-yellow-400 shadow-sm">
-            📅
+          <div className="w-10 h-10 rounded-xl bg-[var(--office-accent-soft)] border border-[var(--office-accent-border)] flex items-center justify-center text-[var(--office-accent)] shadow-sm">
+            <NavIcon name="calendar" size={20} />
           </div>
           <div>
             <h2 className="text-base sm:text-lg font-bold text-white">Resumo de Hoje</h2>
@@ -177,22 +178,22 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
             </div>
           </div>
 
-          {/* Audiências: Neutro / Âmbar */}
-          <div className="bg-[#1E2022] border border-gray-800/80 hover:border-gray-700 rounded-xl p-3.5 text-center transition">
-            <div className="text-2xl font-black text-amber-400">{todayHearings}</div>
+          {/* Audiências: cor de destaque do escritório */}
+          <div className="bg-[#1E2022] border border-gray-800/80 hover:border-[var(--office-accent-border)] rounded-xl p-3.5 text-center transition">
+            <div className="text-2xl font-black text-[var(--office-accent)]">{todayHearings}</div>
             <div className="text-xs text-gray-400 mt-1 font-medium">Audiências</div>
           </div>
 
-          {/* Eventos Próximos (7d): Azul Suave */}
-          <div className="bg-[#1E2022] border border-gray-800/80 hover:border-blue-500/30 rounded-xl p-3.5 text-center transition">
-            <div className="text-2xl font-black text-blue-400">{urgentDeadlines.length}</div>
+          {/* Eventos Próximos (7d): neutro */}
+          <div className="bg-[#1E2022] border border-gray-800/80 hover:border-gray-700 rounded-xl p-3.5 text-center transition">
+            <div className="text-2xl font-black text-gray-200">{urgentDeadlines.length}</div>
             <div className="text-xs text-gray-400 mt-1 font-medium">Eventos Próximos (7d)</div>
           </div>
 
-          {/* Clientes Ativos: Verde para status Ativo */}
-          <div className="bg-[#1E2022] border border-green-500/20 hover:border-green-500/40 rounded-xl p-3.5 text-center transition">
-            <div className="text-2xl font-black text-green-400">{activeClientsCount}</div>
-            <div className="text-xs text-green-400/90 mt-1 font-semibold">Clientes Ativos</div>
+          {/* Clientes Ativos: neutro */}
+          <div className="bg-[#1E2022] border border-gray-800/80 hover:border-gray-700 rounded-xl p-3.5 text-center transition">
+            <div className="text-2xl font-black text-white">{activeClientsCount}</div>
+            <div className="text-xs text-gray-400 mt-1 font-semibold">Clientes Ativos</div>
           </div>
         </div>
       </div>
@@ -201,23 +202,23 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       <div className="flex gap-2" data-testid="dashboard-view-selector">
         <button
           onClick={() => setView('executive')}
-          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm ${
+          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm flex items-center gap-2 ${
             view === 'executive'
-              ? 'bg-nc-yellow text-nc-black'
+              ? 'bg-[var(--office-accent)] text-nc-black'
               : 'bg-[#1B1D1E] text-gray-400 hover:text-white border border-gray-800 hover:border-gray-700'
           }`}
         >
-          📊 Visão Executiva & Processos
+          <NavIcon name="chart" size={16} /> Visão Executiva & Processos
         </button>
         <button
           onClick={() => setView('funil')}
-          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm ${
+          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm flex items-center gap-2 ${
             view === 'funil'
-              ? 'bg-nc-yellow text-nc-black'
+              ? 'bg-[var(--office-accent)] text-nc-black'
               : 'bg-[#1B1D1E] text-gray-400 hover:text-white border border-gray-800 hover:border-gray-700'
           }`}
         >
-          📈 Atendimento & Funil
+          <NavIcon name="funnel" size={16} /> Atendimento & Funil
         </button>
       </div>
 
@@ -229,29 +230,29 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       <>
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-sm border-l-4 border-l-blue-500">
-          <p className="text-xs text-gray-400">⚖️ Casos & Processos Ativos</p>
+        <div className="p-4 bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-sm border-l-4 border-l-[var(--office-accent)]">
+          <p className="text-xs text-gray-400 flex items-center gap-1.5"><NavIcon name="cases" size={14} /> Casos & Processos Ativos</p>
           <p className="text-2xl font-bold text-white mt-1" data-testid="kpi-cases">{loading ? '…' : (metrics?.total ?? cases.length)}</p>
           {newThisMonth > 0 && (
-            <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 font-semibold" data-testid="kpi-new-month">
+            <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full bg-[var(--office-accent-soft)] text-[var(--office-accent)] border border-[var(--office-accent-border)] font-semibold" data-testid="kpi-new-month">
               +{newThisMonth} este mês
             </span>
           )}
         </div>
-        <div className="p-4 bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-sm border-l-4 border-l-green-500">
-          <p className="text-xs text-gray-400">💰 Patrimônio Sob Gestão</p>
-          <p className="text-2xl font-black text-green-400 mt-1" data-testid="kpi-patrimony">{loading ? '…' : brl(metrics?.case_value?.total)}</p>
-          <span className="text-[10px] text-green-400/70">Ativo circulante</span>
+        <div className="p-4 bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-sm border-l-4 border-l-[var(--office-accent)]">
+          <p className="text-xs text-gray-400 flex items-center gap-1.5"><NavIcon name="money" size={14} /> Patrimônio Sob Gestão</p>
+          <p className="text-2xl font-black text-[var(--office-accent)] mt-1" data-testid="kpi-patrimony">{loading ? '…' : brl(metrics?.case_value?.total)}</p>
+          <span className="text-[10px] text-gray-500">Ativo circulante</span>
         </div>
         <div className={`p-4 bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-sm border-l-4 ${urgentDeadlines.length > 0 ? 'border-l-red-500' : 'border-l-gray-700'}`}>
-          <p className="text-xs text-gray-400">📅 Prazos Urgentes (7 dias)</p>
+          <p className="text-xs text-gray-400 flex items-center gap-1.5"><NavIcon name="calendar" size={14} /> Prazos Urgentes (7 dias)</p>
           <p className={`text-2xl font-bold mt-1 ${urgentDeadlines.length > 0 ? 'text-red-400' : 'text-gray-300'}`} data-testid="kpi-urgent">
             {loading ? '…' : urgentDeadlines.length}
           </p>
           <span className="text-[10px] text-gray-500">Exige acompanhamento</span>
         </div>
-        <div className="p-4 bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-sm border-l-4 border-l-teal-500">
-          <p className="text-xs text-gray-400">💬 Atendimentos WhatsApp</p>
+        <div className="p-4 bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-sm border-l-4 border-l-gray-700">
+          <p className="text-xs text-gray-400 flex items-center gap-1.5"><NavIcon name="chat" size={14} /> Atendimentos WhatsApp</p>
           <p className="text-2xl font-bold text-white mt-1" data-testid="kpi-conversations">{loading ? '…' : convsThisMonth}</p>
           <span className="text-[10px] text-gray-500">este mês</span>
         </div>
@@ -260,7 +261,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       {/* Graficos */}
       <section className="bg-[#1B1D1E] border border-gray-800 rounded-2xl shadow-lg p-5">
         <h2 className="font-bold text-sm text-white mb-4 flex items-center gap-2">
-          <span>📊</span> Distribuição Processual
+          <NavIcon name="chart" size={16} className="text-[var(--office-accent)]" /> Distribuição Processual
         </h2>
         <ProcessAnalyticsPanel />
       </section>
@@ -268,35 +269,35 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       {/* Ações rápidas */}
       <section className="bg-[#1B1D1E] border border-gray-800 rounded-2xl shadow-lg p-5">
         <h2 className="font-bold text-sm text-white mb-4 flex items-center gap-2">
-          <span>⚡</span> Ações Rápidas
+          <NavIcon name="bolt" size={16} className="text-[var(--office-accent)]" /> Ações Rápidas
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {/* Ação Primária Dourada */}
+          {/* Ação Primária na cor de destaque do escritório */}
           <button
             onClick={() => navigate('cases', '&new=1')}
-            className="p-2.5 rounded-md bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-600 hover:from-yellow-400 hover:to-amber-400 text-black font-semibold text-xs shadow-sm shadow-yellow-500/15 transition flex items-center justify-center gap-1.5"
+            className="p-2.5 rounded-md bg-[var(--office-accent)] hover:brightness-110 text-black font-semibold text-xs shadow-sm transition flex items-center justify-center gap-1.5"
             data-testid="action-new-case"
           >
-            <span>➕</span> Novo Caso
+            <NavIcon name="plus" size={14} /> Novo Caso
           </button>
           {/* Ações Secundárias */}
           <button
             onClick={() => navigate('funnel')}
             className="p-2.5 rounded-md bg-[#1E2022] hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-800 hover:border-gray-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
           >
-            <span>🔀</span> Funil de Atendimento
+            <NavIcon name="shuffle" size={14} /> Funil de Atendimento
           </button>
           <button
             onClick={() => navigate('agenda')}
             className="p-2.5 rounded-md bg-[#1E2022] hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-800 hover:border-gray-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
           >
-            <span>📅</span> Agenda de Prazos
+            <NavIcon name="calendar" size={14} /> Agenda de Prazos
           </button>
           <button
             onClick={() => navigate('cases')}
             className="p-2.5 rounded-md bg-[#1E2022] hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-800 hover:border-gray-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
           >
-            <span>💰</span> Simular Honorários
+            <NavIcon name="money" size={14} /> Simular Honorários
           </button>
         </div>
       </section>
@@ -307,7 +308,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       {/* Próximos prazos */}
       <section className="bg-[#1B1D1E] border border-gray-800 rounded-2xl shadow-lg p-5">
         <h2 className="font-bold text-sm text-white mb-4 flex items-center gap-2">
-          <span>🗓️</span> Próximos Prazos
+          <NavIcon name="monthly-calendar" size={16} className="text-[var(--office-accent)]" /> Próximos Prazos
         </h2>
         {upcoming.length === 0 ? (
           <p className="text-sm text-gray-500 py-4 text-center">Nenhum prazo nos próximos 7 dias.</p>
@@ -325,7 +326,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
               <tbody className="divide-y divide-gray-800/80">
                 {upcoming.map((c) => (
                   <tr key={c.id} className="hover:bg-gray-800/40 transition">
-                    <td className={`py-3 font-semibold ${compareDateOnly(c.deadline_date, todayDateOnly()) < 0 ? 'text-red-400' : 'text-yellow-400'}`}>
+                    <td className={`py-3 font-semibold ${compareDateOnly(c.deadline_date, todayDateOnly()) < 0 ? 'text-red-400' : 'text-[var(--office-accent)]'}`}>
                       {shortDate(c.deadline_date)}
                     </td>
                     <td className="py-3 text-white font-medium">{c.title}</td>
@@ -333,7 +334,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
                     <td className="py-3 text-right">
                       <button
                         onClick={() => navigate('cases', `&caseId=${c.id}`)}
-                        className="text-xs text-blue-400 hover:text-blue-300 hover:underline font-semibold"
+                        className="text-xs text-[var(--office-accent)] hover:brightness-110 hover:underline font-semibold"
                       >
                         Abrir →
                       </button>
@@ -349,7 +350,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       {/* Resumo Rápido do Escritório (Legado) */}
       <section className="bg-[#1B1D1E] border border-gray-800 rounded-2xl shadow-lg p-5">
         <h2 className="text-base font-bold text-white mb-4 flex items-center gap-2">
-          <span>🏛️</span> Resumo Geral do Escritório
+          <NavIcon name="building" size={16} className="text-[var(--office-accent)]" /> Resumo Geral do Escritório
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
           <div className="p-4 rounded-xl bg-[#1E2022] border border-gray-800 hover:border-gray-700 transition">
@@ -361,12 +362,12 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
             <div className="text-xs text-gray-400 mt-1">Processos Ativos</div>
           </div>
           <div className="p-4 rounded-xl bg-[#1E2022] border border-gray-800 hover:border-gray-700 transition">
-            <div className="text-2xl font-bold text-yellow-400">{urgentDeadlines.length}</div>
+            <div className="text-2xl font-bold text-[var(--office-accent)]">{urgentDeadlines.length}</div>
             <div className="text-xs text-gray-400 mt-1">Prazos Próximos (7d)</div>
           </div>
-          <div className="p-4 rounded-xl bg-[#1E2022] border border-green-500/20 hover:border-green-500/40 transition">
-            <div className="text-2xl font-black text-green-400">{brl(metrics?.case_value?.total)}</div>
-            <div className="text-xs text-green-400/80 mt-1 font-semibold">Honorários em Gestão</div>
+          <div className="p-4 rounded-xl bg-[#1E2022] border border-gray-800 hover:border-[var(--office-accent-border)] transition">
+            <div className="text-2xl font-black text-[var(--office-accent)]">{brl(metrics?.case_value?.total)}</div>
+            <div className="text-xs text-gray-400 mt-1 font-semibold">Honorários em Gestão</div>
           </div>
         </div>
       </section>

@@ -21,6 +21,15 @@ body {
   background-color: #181A1B;
 }
 
+/* Tokens de destaque por escritório.
+   Padrão: âmbar sóbrio da matriz Neves & Costa.
+   Em etapa futura cada escritório poderá escolher outro accent. */
+:root {
+  --office-accent: #E6B21A;
+  --office-accent-soft: rgba(230, 178, 26, 0.12);
+  --office-accent-border: rgba(230, 178, 26, 0.35);
+}
+
 @layer base {
   input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="color"]):not([type="range"]):not([type="file"]),
   textarea,

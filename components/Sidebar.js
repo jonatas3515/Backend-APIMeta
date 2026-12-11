@@ -4,10 +4,11 @@ import { apiJson } from '../lib/apiClient';
 import { NAV_ITEMS } from '../lib/tabResolver';
 import OfficeBadge from './OfficeBadge';
 import UserRoleBadge from './UserRoleBadge';
+import NavIcon from './NavIcons';
 
 const MOBILE_PRIMARY_KEYS = ['dashboard', 'chat', 'cases', 'monthly-calendar'];
 
-export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-24' }) {
+export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' }) {
   const { canAccess, signOut, profile } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
   const [officeLogo, setOfficeLogo] = useState(null);
@@ -67,52 +68,52 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-24' })
     <>
       {/* Desktop sidebar */}
       <div
-        className={`hidden md:flex ${widthClass} bg-nc-black flex-col items-center py-4 border-r border-nc-gray-800 flex-shrink-0`}
+        className={`hidden md:flex ${widthClass} bg-nc-black flex-col items-stretch py-4 border-r border-nc-gray-800 flex-shrink-0`}
       >
-        <div className="w-12 h-12 flex items-center justify-center p-1 rounded-xl bg-nc-gray-900/80 border border-nc-gray-800 shadow-inner group relative" title={officeName}>
+        <div className="px-4 flex items-center" title={officeName}>
           {officeLogo ? (
             <img
               src={officeLogo}
               alt={officeName}
-              className="max-w-full max-h-full object-contain rounded"
+              className="h-10 w-auto max-w-[168px] object-contain"
             />
           ) : (
-            <img src="/JNC.png" alt="JNC Logo" className="w-9 h-9 object-contain" />
+            <img src="/JNC.png" alt="JNC Logo" className="h-10 w-10 object-contain" />
           )}
         </div>
 
-        <nav className="flex-1 flex flex-col space-y-1 mt-5 w-full px-2 overflow-y-auto scrollbar-thin">
+        <nav className="flex-1 flex flex-col space-y-1 mt-5 w-full px-3 overflow-y-auto scrollbar-thin">
           {visibleItems.map((item) => (
             <button
               key={item.key}
               onClick={() => handleClick(item)}
-              className={`w-full h-11 min-h-[44px] rounded-lg transition relative flex flex-col items-center justify-center p-1 gap-0.5 ${
+              className={`w-full h-11 min-h-[44px] rounded-lg transition relative flex items-center gap-2.5 px-3 ${
                 activeTab === item.key
                   ? 'text-white bg-neutral-800/80 border border-neutral-600 shadow-sm'
                   : 'text-nc-gray-400 hover:text-nc-white hover:bg-nc-gray-800/40'
               }`}
               title={item.label}
             >
-              <span className="text-[11px] leading-none">{item.icon}</span>
-              <span className="text-[10px] w-full text-center leading-tight truncate px-0.5 font-medium">{item.label}</span>
+              <NavIcon name={item.key} size={16} className="shrink-0" />
+              <span className="text-xs leading-tight truncate font-medium text-left">{item.label}</span>
             </button>
           ))}
         </nav>
 
-        <div className="w-full px-2 pb-2 mt-2 border-t border-nc-gray-800 pt-2 flex flex-col items-center">
+        <div className="w-full px-3 pb-2 mt-2 border-t border-nc-gray-800 pt-2 flex flex-col items-stretch gap-1.5">
           {!profile?.is_master && (
-            <div className="mb-1">
+            <div className="px-1">
               <UserRoleBadge role={profile?.role} isMaster={false} compact className="text-[9px] px-1.5 py-0.5" />
             </div>
           )}
           <OfficeBadge />
           <button
             onClick={handleSignOut}
-            className="w-full h-11 min-h-[44px] rounded-lg transition text-nc-gray-500 hover:text-red-400 hover:bg-nc-gray-800/50 flex flex-col items-center justify-center gap-0.5 p-1"
+            className="w-full h-11 min-h-[44px] rounded-lg transition text-nc-gray-500 hover:text-red-400 hover:bg-nc-gray-800/50 flex items-center gap-2.5 px-3"
             title="Sair"
           >
-            <span className="text-[11px] leading-none">🚪</span>
-            <span className="text-[10px] font-medium">Sair</span>
+            <NavIcon name="logout" size={16} className="shrink-0" />
+            <span className="text-xs font-medium">Sair</span>
           </button>
         </div>
       </div>
@@ -130,7 +131,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-24' })
             }`}
             title={item.label}
           >
-            <span className="text-[11px] leading-none">{item.icon}</span>
+            <NavIcon name={item.key} size={16} className="shrink-0" />
             <span className="text-[9px] mt-0.5 leading-tight whitespace-nowrap">{item.label}</span>
           </button>
         ))}
@@ -143,7 +144,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-24' })
           aria-expanded={moreOpen}
           aria-haspopup="true"
         >
-          <span className="text-[11px] leading-none">☰</span>
+          <NavIcon name="menu" size={16} className="shrink-0" />
           <span className="text-[9px] mt-0.5 leading-tight whitespace-nowrap">Mais</span>
         </button>
       </div>
@@ -173,7 +174,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-24' })
                   : 'text-nc-gray-300 hover:bg-nc-gray-800/30'
               }`}
             >
-              <span className="text-[12px] leading-none">{item.icon}</span>
+              <NavIcon name={item.key} size={16} className="shrink-0" />
               <span className="text-sm">{item.label}</span>
             </button>
           ))}
@@ -181,7 +182,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-24' })
             onClick={handleSignOut}
             className="w-full flex items-center gap-3 px-4 min-h-[44px] py-2.5 text-left transition text-nc-gray-300 hover:text-red-400 hover:bg-nc-gray-800/30"
           >
-            <span className="text-[12px] leading-none">🚪</span>
+            <NavIcon name="logout" size={16} className="shrink-0" />
             <span className="text-sm">Sair</span>
           </button>
         </nav>
