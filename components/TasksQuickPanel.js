@@ -3,11 +3,12 @@ import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
 import { compareDateOnly, formatDateOnlyBR, todayDateOnly } from '../lib/dateOnly';
 import { useAuth } from '../lib/useAuth';
+import NavIcon from './NavIcons';
 
 const PRIORITIES = {
   alta: { label: 'Alta', dot: 'bg-red-500', badge: 'bg-red-500/20 text-red-400 border-red-500/30' },
-  media: { label: 'Média', dot: 'bg-yellow-500', badge: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' },
-  baixa: { label: 'Baixa', dot: 'bg-green-500', badge: 'bg-green-500/20 text-green-400 border-green-500/30' }
+  media: { label: 'Média', dot: 'bg-[var(--office-accent)]', badge: 'bg-[var(--office-accent-soft)] text-[var(--office-accent)] border-[var(--office-accent-border)]' },
+  baixa: { label: 'Baixa', dot: 'bg-neutral-500', badge: 'bg-neutral-700/60 text-neutral-300 border-neutral-600' }
 };
 
 export default function TasksQuickPanel() {
@@ -129,9 +130,9 @@ export default function TasksQuickPanel() {
     <section className="bg-[#1B1D1E] border border-gray-800 rounded-2xl shadow-lg p-5" data-testid="tasks-quick-panel">
       <div className="flex items-center justify-between mb-4">
         <h2 className="font-bold text-sm text-white flex items-center gap-2">
-          <span>✅</span> Tarefas Jurídicas
+          <NavIcon name="tasks" size={16} className="text-[var(--office-accent)]" /> Tarefas Jurídicas
           {pending > 0 && (
-            <span className="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-yellow-500/15 text-yellow-400 border border-yellow-500/30 font-bold" data-testid="tasks-pending-count">
+            <span className="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-[var(--office-accent-soft)] text-[var(--office-accent)] border border-[var(--office-accent-border)] font-bold" data-testid="tasks-pending-count">
               {pending} pendente(s)
             </span>
           )}
@@ -141,7 +142,7 @@ export default function TasksQuickPanel() {
           className={`text-xs px-2.5 py-1.5 rounded-md font-semibold transition shadow-sm ${
             showForm
               ? 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'
-              : 'bg-nc-yellow text-nc-black hover:brightness-110'
+              : 'bg-[var(--office-accent)] text-nc-black hover:brightness-110'
           }`}
           data-testid="tasks-add-btn"
         >
@@ -156,7 +157,7 @@ export default function TasksQuickPanel() {
       )}
 
       {undoTask && (
-        <div className="mb-3 px-3 py-2 rounded-lg bg-emerald-950/40 border border-emerald-700/50 text-emerald-200 text-xs flex items-center justify-between gap-2">
+        <div className="mb-3 px-3 py-2 rounded-lg bg-neutral-800/70 border border-neutral-600/60 text-neutral-200 text-xs flex items-center justify-between gap-2">
           <span>Tarefa &quot;{undoTask.title}&quot; concluída.</span>
           <button
             type="button"
@@ -185,9 +186,9 @@ export default function TasksQuickPanel() {
               onChange={(e) => setPriority(e.target.value)}
               className="px-2.5 py-2 bg-gray-900 border border-gray-700 text-gray-200 rounded-lg text-xs sm:text-sm flex-1 focus:outline-none focus:ring-1 focus:ring-nc-yellow"
             >
-              <option value="alta">🔴 Prioridade Alta</option>
-              <option value="media">🟡 Prioridade Média</option>
-              <option value="baixa">🟢 Prioridade Baixa</option>
+              <option value="alta">Prioridade Alta</option>
+              <option value="media">Prioridade Média</option>
+              <option value="baixa">Prioridade Baixa</option>
             </select>
             <input
               type="date"
@@ -199,7 +200,7 @@ export default function TasksQuickPanel() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full py-2.5 rounded-xl bg-nc-yellow hover:bg-yellow-500 text-nc-black font-extrabold text-xs sm:text-sm transition shadow disabled:opacity-60"
+            className="w-full py-2.5 rounded-xl bg-[var(--office-accent)] hover:brightness-110 text-nc-black font-extrabold text-xs sm:text-sm transition shadow disabled:brightness-75 disabled:opacity-60"
           >
             {saving ? 'Salvando...' : 'Adicionar Tarefa'}
           </button>
@@ -229,7 +230,7 @@ export default function TasksQuickPanel() {
                   checked={!!task.done}
                   disabled={togglingId === task.id}
                   onChange={() => toggleDone(task)}
-                  className="h-4 w-4 accent-yellow-500 cursor-pointer rounded disabled:opacity-50"
+                  className="h-4 w-4 accent-[#E6B21A] cursor-pointer rounded disabled:opacity-50"
                   data-testid={`task-check-${task.id}`}
                 />
                 <span className={`w-2 h-2 rounded-full shrink-0 ${p.dot}`} title={p.label} />

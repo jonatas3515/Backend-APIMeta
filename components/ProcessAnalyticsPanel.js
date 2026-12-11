@@ -21,11 +21,10 @@ function BarRow({ label, count, total, isMax = false }) {
   return (
     <div className="mb-2.5">
       <div className="flex justify-between text-xs mb-1 font-medium">
-        <span className={isMax ? 'text-yellow-400 font-bold flex items-center gap-1.5' : 'text-gray-300'}>
-          {isMax && <span className="text-[11px] text-yellow-400">👑</span>}
+        <span className={isMax ? 'text-[var(--office-accent)] font-bold flex items-center gap-1.5' : 'text-gray-300'}>
           {label}
         </span>
-        <span className={isMax ? 'text-yellow-400 font-bold' : 'text-gray-400'}>
+        <span className={isMax ? 'text-[var(--office-accent)] font-bold' : 'text-gray-400'}>
           {count} ({pct}%)
         </span>
       </div>
@@ -33,8 +32,8 @@ function BarRow({ label, count, total, isMax = false }) {
         <div
           className={`h-full rounded-full transition-all duration-500 ${
             isMax
-              ? 'bg-[#E6B21A] shadow-sm shadow-yellow-500/30'
-              : 'bg-slate-600/70'
+              ? 'bg-[var(--office-accent)] shadow-sm'
+              : 'bg-neutral-600/70'
           }`}
           style={{ width: `${pct}%` }}
         />
@@ -80,17 +79,17 @@ export default function ProcessAnalyticsPanel() {
           <p className="text-xs text-gray-400">Processos Ativos</p>
           <p className="text-xl font-bold text-white mt-0.5" data-testid="kpi-total">{metrics.total}</p>
         </div>
-        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-green-500/20 hover:border-green-500/40 transition">
-          <p className="text-xs text-green-400/90 font-medium">Valor em Causas</p>
-          <p className="text-xl font-black text-green-400 mt-0.5" data-testid="kpi-value">{formatBRL(metrics.case_value?.total)}</p>
+        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-gray-800 hover:border-[var(--office-accent-border)] transition">
+          <p className="text-xs text-gray-400 font-medium">Valor em Causas</p>
+          <p className="text-xl font-black text-[var(--office-accent)] mt-0.5" data-testid="kpi-value">{formatBRL(metrics.case_value?.total)}</p>
         </div>
-        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-gray-800 hover:border-yellow-500/30 transition">
+        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-gray-800 hover:border-[var(--office-accent-border)] transition">
           <p className="text-xs text-gray-400">Tribunal Principal</p>
-          <p className="text-xl font-bold text-yellow-400 mt-0.5 truncate" data-testid="kpi-court">{topCourt && topCourt[1] > 0 ? topCourt[0] : '-'}</p>
+          <p className="text-xl font-bold text-[var(--office-accent)] mt-0.5 truncate" data-testid="kpi-court">{topCourt && topCourt[1] > 0 ? topCourt[0] : '-'}</p>
         </div>
-        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-gray-800 hover:border-yellow-500/30 transition">
+        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-gray-800 hover:border-[var(--office-accent-border)] transition">
           <p className="text-xs text-gray-400">Fase com Maior Volume</p>
-          <p className="text-xl font-bold text-yellow-400 mt-0.5 truncate" data-testid="kpi-step">
+          <p className="text-xl font-bold text-[var(--office-accent)] mt-0.5 truncate" data-testid="kpi-step">
             {topStep && topStep[1] > 0 ? (STEP_LABELS[topStep[0]] || topStep[0]) : '-'}
           </p>
         </div>
