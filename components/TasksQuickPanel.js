@@ -130,7 +130,7 @@ export default function TasksQuickPanel() {
     <section className="bg-[#1B1D1E] border border-gray-800 rounded-2xl shadow-lg p-5" data-testid="tasks-quick-panel">
       <div className="flex items-center justify-between mb-4">
         <h2 className="font-bold text-sm text-white flex items-center gap-2">
-          <NavIcon name="tasks" size={16} className="text-[var(--office-accent)]" /> Tarefas Jurídicas
+          <NavIcon name="tasks" size={16} className="text-white" /> Tarefas Jurídicas
           {pending > 0 && (
             <span className="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-[var(--office-accent-soft)] text-[var(--office-accent)] border border-[var(--office-accent-border)] font-bold" data-testid="tasks-pending-count">
               {pending} pendente(s)
