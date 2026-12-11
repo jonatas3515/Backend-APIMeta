@@ -50,6 +50,7 @@ export default function AdminMasterPanel() {
   const [offices, setOffices] = useState([]);
   const [metrics, setMetrics] = useState(null);
   const [planos, setPlanos] = useState([]);
+  const [showInactivePlanos, setShowInactivePlanos] = useState(false);
   const [cupons, setCupons] = useState([]);
   const [mensagens, setMensagens] = useState([]);
   const [pagamentos, setPagamentos] = useState([]);
@@ -349,8 +350,7 @@ export default function AdminMasterPanel() {
     list.push({
       id: Date.now().toString(),
       titulo: 'Novo Recurso',
-      descricao: 'Descrição do novo recurso...',
-      cor: 'blue'
+      descricao: 'Descrição do novo recurso...'
     });
     setLandingData({ ...landingData, recursos: list });
   };
@@ -475,7 +475,7 @@ export default function AdminMasterPanel() {
           <div className={`p-4 rounded-xl text-sm border flex items-center justify-between ${
             actionMsg.type === 'error'
               ? 'bg-red-950/40 border-red-800 text-red-300'
-              : 'bg-green-950/40 border-green-800 text-green-300'
+              : 'bg-neutral-800/60 border-neutral-600 text-neutral-200'
           }`} role="status">
             <span>{actionMsg.text}</span>
             <button onClick={() => setActionMsg(null)} className="text-gray-400 hover:text-white">✕</button>
@@ -491,27 +491,27 @@ export default function AdminMasterPanel() {
             </div>
 
             {/* Banner Resumo dos últimos 30 dias */}
-            <div className="bg-gradient-to-r from-green-950/30 via-gray-850 to-blue-950/30 border border-gray-700 rounded-xl p-5 shadow">
+            <div className="bg-gradient-to-r from-gray-900/80 via-gray-850 to-gray-900/80 border border-gray-700 rounded-xl p-5 shadow">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-base font-semibold text-white flex items-center gap-2">
                     <span>📊</span> Resumo dos últimos 30 dias
                   </h3>
                   <p className="text-gray-300 text-xs md:text-sm mt-1">
-                    Receita do mês: <span className="text-green-400 font-bold">{brl(metrics?.mrr || 0)}</span>
+                    Receita do mês: <span className="text-white font-bold">{brl(metrics?.mrr || 0)}</span>
                   </p>
                 </div>
                 <div className="flex gap-4">
                   <div className="px-4 py-2 bg-gray-900/60 border border-gray-700/50 rounded-xl text-center min-w-[70px]">
-                    <p className="text-xl font-bold text-green-400">{metrics?.active_count ?? offices.filter(o => o.status === 'active').length}</p>
+                    <p className="text-xl font-bold text-white">{metrics?.active_count ?? offices.filter(o => o.status === 'active').length}</p>
                     <p className="text-[11px] text-gray-400">Ativos</p>
                   </div>
                   <div className="px-4 py-2 bg-gray-900/60 border border-gray-700/50 rounded-xl text-center min-w-[70px]">
-                    <p className="text-xl font-bold text-yellow-400">{metrics?.trial_count ?? offices.filter(o => o.status === 'trial' || o.plan === 'trial').length}</p>
+                    <p className="text-xl font-bold text-red-300">{metrics?.trial_count ?? offices.filter(o => o.status === 'trial' || o.plan === 'trial').length}</p>
                     <p className="text-[11px] text-gray-400">Em Trial</p>
                   </div>
                   <div className="px-4 py-2 bg-gray-900/60 border border-gray-700/50 rounded-xl text-center min-w-[70px]">
-                    <p className="text-xl font-bold text-purple-400">{metrics?.conversion_rate ?? 100}%</p>
+                    <p className="text-xl font-bold text-white">{metrics?.conversion_rate ?? 100}%</p>
                     <p className="text-[11px] text-gray-400">Conversão</p>
                   </div>
                 </div>
@@ -522,7 +522,7 @@ export default function AdminMasterPanel() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-gray-850/80 border border-gray-700 rounded-xl p-5">
                 <div className="flex items-center gap-3 mb-2">
-                  <span className="p-2 bg-green-500/20 text-green-400 rounded-lg text-sm font-bold">$</span>
+                  <span className="p-2 bg-red-500/15 text-red-300 rounded-lg text-sm font-bold">$</span>
                   <span className="text-gray-400 text-xs font-medium">Receita Mensal</span>
                 </div>
                 <p className="text-2xl font-bold text-white">{brl(metrics?.mrr || 0)}</p>
@@ -530,7 +530,7 @@ export default function AdminMasterPanel() {
 
               <div className="bg-gray-850/80 border border-gray-700 rounded-xl p-5">
                 <div className="flex items-center gap-3 mb-2">
-                  <span className="p-2 bg-blue-500/20 text-blue-400 rounded-lg text-sm font-bold">📈</span>
+                  <span className="p-2 bg-neutral-700/70 text-neutral-200 rounded-lg text-sm font-bold">📈</span>
                   <span className="text-gray-400 text-xs font-medium">Receita Anual</span>
                 </div>
                 <p className="text-2xl font-bold text-white">{brl(metrics?.arr || 0)}</p>
@@ -538,7 +538,7 @@ export default function AdminMasterPanel() {
 
               <div className="bg-gray-850/80 border border-gray-700 rounded-xl p-5">
                 <div className="flex items-center gap-3 mb-2">
-                  <span className="p-2 bg-yellow-500/20 text-yellow-400 rounded-lg text-sm font-bold">👥</span>
+                  <span className="p-2 bg-neutral-700/70 text-neutral-200 rounded-lg text-sm font-bold">👥</span>
                   <span className="text-gray-400 text-xs font-medium">Escritórios</span>
                 </div>
                 <p className="text-2xl font-bold text-white">{offices.length}</p>
@@ -549,7 +549,7 @@ export default function AdminMasterPanel() {
 
               <div className="bg-gray-850/80 border border-gray-700 rounded-xl p-5">
                 <div className="flex items-center gap-3 mb-2">
-                  <span className="p-2 bg-purple-500/20 text-purple-400 rounded-lg text-sm font-bold">📊</span>
+                  <span className="p-2 bg-red-500/15 text-red-300 rounded-lg text-sm font-bold">📊</span>
                   <span className="text-gray-400 text-xs font-medium">Taxa de Conversão</span>
                 </div>
                 <p className="text-2xl font-bold text-white">{metrics?.conversion_rate ?? 100}.0%</p>
@@ -596,31 +596,31 @@ export default function AdminMasterPanel() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <h2 className="text-xl md:text-2xl font-bold text-white">{selectedOfficeDetail.name}</h2>
                         <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                          selectedOfficeDetail.status === 'active' ? 'bg-green-500/20 text-green-400 border border-green-500/30' :
-                          selectedOfficeDetail.status === 'trial' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' :
-                          'bg-red-500/20 text-red-400 border border-red-500/30'
+                          selectedOfficeDetail.status === 'active' ? 'bg-neutral-700/60 text-neutral-200 border border-neutral-600' :
+                          selectedOfficeDetail.status === 'trial' ? 'bg-red-500/10 text-red-300 border border-red-500/30' :
+                          'bg-red-950/60 text-red-300 border border-red-800/60'
                         }`}>
                           {selectedOfficeDetail.status === 'active' ? 'Ativo' : selectedOfficeDetail.status === 'trial' ? 'Trial' : 'Suspenso'}
                         </span>
                         {selectedOfficeDetail.name?.includes('Neves & Costa') ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-500/15 text-red-300 border border-red-500/30">
                             👑 Enterprise (Matriz)
                           </span>
                         ) : selectedOfficeDetail.plan === 'trial' || (!selectedOfficeDetail.plan && selectedOfficeDetail.status === 'trial') ? (
                           (() => {
                             const days = calculateTrialDaysRemaining(selectedOfficeDetail.trial_ends_at);
                             return days > 0 ? (
-                              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-500/10 text-red-300 border border-red-500/30">
                                 ⏳ Trial ({days} dias restantes)
                               </span>
                             ) : (
-                              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/30">
+                              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-950/60 text-red-300 border border-red-800/60">
                                 ❌ Trial (expirado)
                               </span>
                             );
                           })()
                         ) : (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 capitalize">
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-neutral-700/60 text-neutral-200 border border-neutral-600 capitalize">
                             Plano {selectedOfficeDetail.plan}
                           </span>
                         )}
@@ -645,7 +645,7 @@ export default function AdminMasterPanel() {
                         });
                         setModalOfficeForm(true);
                       }}
-                      className="px-3 py-1.5 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 rounded-lg text-xs font-semibold transition"
+                      className="px-3 py-1.5 bg-neutral-700/70 hover:bg-neutral-600 text-neutral-100 rounded-lg text-xs font-semibold transition"
                     >
                       ✏️ Editar
                     </button>
@@ -653,14 +653,14 @@ export default function AdminMasterPanel() {
                       <>
                         <button
                           onClick={() => setModalPeriodoGratis({ show: true, office: selectedOfficeDetail, dias: 30 })}
-                          className="px-3 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 text-purple-400 rounded-lg text-xs font-semibold transition"
+                          className="px-3 py-1.5 bg-neutral-700/70 hover:bg-neutral-600 text-neutral-100 rounded-lg text-xs font-semibold transition"
                           title="Liberar +30 dias de trial"
                         >
                           🎁 +30 Dias Trial
                         </button>
                         <button
                           onClick={() => setModalPagamento({ show: true, office: selectedOfficeDetail, metodo: 'pix', valor: 99, meses: 1 })}
-                          className="px-3 py-1.5 bg-green-500/20 hover:bg-green-500/30 text-green-400 rounded-lg text-xs font-semibold transition"
+                          className="px-3 py-1.5 bg-red-500/15 hover:bg-red-500/25 text-red-300 rounded-lg text-xs font-semibold transition"
                         >
                           💳 Registrar Pagamento
                         </button>
@@ -675,7 +675,7 @@ export default function AdminMasterPanel() {
                     onClick={() => setOfficeDetailTab('equipe')}
                     className={`px-4 py-2.5 text-xs md:text-sm font-semibold border-b-2 transition whitespace-nowrap ${
                       officeDetailTab === 'equipe'
-                        ? 'border-yellow-500 text-yellow-400'
+                        ? 'border-red-500 text-red-300'
                         : 'border-transparent text-gray-400 hover:text-white'
                     }`}
                   >
@@ -685,7 +685,7 @@ export default function AdminMasterPanel() {
                     onClick={() => setOfficeDetailTab('assinatura')}
                     className={`px-4 py-2.5 text-xs md:text-sm font-semibold border-b-2 transition whitespace-nowrap ${
                       officeDetailTab === 'assinatura'
-                        ? 'border-yellow-500 text-yellow-400'
+                        ? 'border-red-500 text-red-300'
                         : 'border-transparent text-gray-400 hover:text-white'
                     }`}
                   >
@@ -695,7 +695,7 @@ export default function AdminMasterPanel() {
                     onClick={() => setOfficeDetailTab('pagamentos')}
                     className={`px-4 py-2.5 text-xs md:text-sm font-semibold border-b-2 transition whitespace-nowrap ${
                       officeDetailTab === 'pagamentos'
-                        ? 'border-yellow-500 text-yellow-400'
+                        ? 'border-red-500 text-red-300'
                         : 'border-transparent text-gray-400 hover:text-white'
                     }`}
                   >
@@ -705,7 +705,7 @@ export default function AdminMasterPanel() {
                     onClick={() => setOfficeDetailTab('metricas')}
                     className={`px-4 py-2.5 text-xs md:text-sm font-semibold border-b-2 transition whitespace-nowrap ${
                       officeDetailTab === 'metricas'
-                        ? 'border-yellow-500 text-yellow-400'
+                        ? 'border-red-500 text-red-300'
                         : 'border-transparent text-gray-400 hover:text-white'
                     }`}
                   >
@@ -752,16 +752,16 @@ export default function AdminMasterPanel() {
                               <td className="px-5 py-3.5 text-gray-400">{u.email}</td>
                               <td className="px-5 py-3.5">
                                 <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                                  u.role === 'admin' ? 'bg-amber-500/20 text-amber-300' :
-                                  u.role === 'estagiario' ? 'bg-emerald-500/20 text-emerald-300' :
-                                  'bg-blue-500/20 text-blue-300'
+                                  u.role === 'admin' ? 'bg-red-500/15 text-red-300' :
+                                  u.role === 'estagiario' ? 'bg-neutral-700/60 text-neutral-200' :
+                                  'bg-neutral-700/60 text-neutral-200'
                                 }`}>
                                   {u.role === 'admin' ? '👑 Admin' : u.role === 'estagiario' ? '🎓 Estagiário' : '⚖️ Advogado'}
                                 </span>
                               </td>
                               <td className="px-5 py-3.5">
                                 <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${
-                                  u.is_active !== false ? 'text-green-400' : 'text-red-400'
+                                  u.is_active !== false ? 'text-neutral-200' : 'text-red-400'
                                 }`}>
                                   {u.is_active !== false ? '● Ativo' : '● Inativo'}
                                 </span>
@@ -789,14 +789,14 @@ export default function AdminMasterPanel() {
                     </div>
                     <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-700/80">
                       <span className="text-xs text-gray-400 block mb-1">Plano Atual</span>
-                      <div className="text-xl font-bold text-yellow-400 capitalize">
+                      <div className="text-xl font-bold text-white capitalize">
                         {selectedOfficeDetail.name?.includes('Neves & Costa') ? 'Enterprise (Matriz)' : selectedOfficeDetail.plan || 'Trial'}
                       </div>
                       <span className="text-[11px] text-gray-500">Status atual: {selectedOfficeDetail.status}</span>
                     </div>
                     <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-700/80">
                       <span className="text-xs text-gray-400 block mb-1">Término de Teste / Renovação</span>
-                      <div className="text-xl font-bold text-blue-400">
+                      <div className="text-xl font-bold text-white">
                         {selectedOfficeDetail.trial_ends_at ? formatarData(selectedOfficeDetail.trial_ends_at) : 'Sem expiração'}
                       </div>
                       <span className="text-[11px] text-gray-500">
@@ -809,7 +809,7 @@ export default function AdminMasterPanel() {
                     <h4 className="text-sm font-bold text-white mb-3">Histórico de Planos e Mudanças</h4>
                     <div className="space-y-4">
                       <div className="flex items-start gap-3 text-xs">
-                        <div className="w-2.5 h-2.5 rounded-full bg-green-500 mt-1 flex-shrink-0" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-red-500 mt-1 flex-shrink-0" />
                         <div>
                           <p className="font-semibold text-white">Cadastro inicial e ativação do Trial (30 dias)</p>
                           <p className="text-gray-400">Registrado em {formatarData(selectedOfficeDetail.created_at)} • Acesso completo liberado</p>
@@ -838,12 +838,12 @@ export default function AdminMasterPanel() {
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                           <div>
                             <h3 className="text-base font-bold text-white">Faturas & Pagamentos</h3>
-                            <p className="text-xs text-gray-400">Total pago: <strong className="text-green-400">{brl(totalPaid)}</strong> em {officePayments.length} lançamento(s)</p>
+                            <p className="text-xs text-gray-400">Total pago: <strong className="text-neutral-100">{brl(totalPaid)}</strong> em {officePayments.length} lançamento(s)</p>
                           </div>
                           {!selectedOfficeDetail.name?.includes('Neves & Costa') && (
                             <button
                               onClick={() => setModalPagamento({ show: true, office: selectedOfficeDetail, metodo: 'pix', valor: 99, meses: 1 })}
-                              className="px-2.5 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-md text-xs font-medium flex items-center gap-1.5 shadow-sm shadow-green-600/20 self-start sm:self-auto transition"
+                              className="px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-md text-xs font-medium flex items-center gap-1.5 shadow-sm shadow-red-600/20 self-start sm:self-auto transition"
                             >
                               <span>+</span> Registrar Pagamento
                             </button>
@@ -870,11 +870,11 @@ export default function AdminMasterPanel() {
                                 {officePayments.map((p) => (
                                   <tr key={p.id} className="hover:bg-gray-800/40 transition">
                                     <td className="px-5 py-3.5 text-gray-300">{formatarData(p.created_at)}</td>
-                                    <td className="px-5 py-3.5 font-bold text-green-400">{brl(p.valor)}</td>
+                                    <td className="px-5 py-3.5 font-bold text-neutral-100">{brl(p.valor)}</td>
                                     <td className="px-5 py-3.5 text-gray-300 uppercase">{p.metodo || 'PIX'}</td>
                                     <td className="px-5 py-3.5 text-gray-400">{p.meses || 1} mês(es)</td>
                                     <td className="px-5 py-3.5">
-                                      <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-green-500/20 text-green-400">
+                                      <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-neutral-700/60 text-neutral-200">
                                         Confirmado
                                       </span>
                                     </td>
@@ -895,28 +895,28 @@ export default function AdminMasterPanel() {
                 <div className="p-6 space-y-6">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-700/80 text-center">
-                      <span className="text-2xl font-bold text-blue-400 block mb-1">--</span>
+                      <span className="text-2xl font-bold text-white block mb-1">--</span>
                       <span className="text-xs text-gray-400">Processos Cadastrados</span>
                     </div>
                     <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-700/80 text-center">
-                      <span className="text-2xl font-bold text-green-400 block mb-1">--</span>
+                      <span className="text-2xl font-bold text-white block mb-1">--</span>
                       <span className="text-xs text-gray-400">Contatos WhatsApp</span>
                     </div>
                     <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-700/80 text-center">
-                      <span className="text-2xl font-bold text-yellow-400 block mb-1">--</span>
+                      <span className="text-2xl font-bold text-white block mb-1">--</span>
                       <span className="text-xs text-gray-400">Prazos e Audiências</span>
                     </div>
                     <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-700/80 text-center">
-                      <span className="text-2xl font-bold text-purple-400 block mb-1">--</span>
+                      <span className="text-2xl font-bold text-white block mb-1">--</span>
                       <span className="text-xs text-gray-400">Contratos Assinados</span>
                     </div>
                   </div>
 
-                  <div className="p-5 rounded-xl bg-blue-900/10 border border-blue-500/30 text-xs text-blue-300">
-                    <h5 className="font-bold mb-1 flex items-center gap-1.5 text-sm text-blue-200">
+                  <div className="p-5 rounded-xl bg-gray-900/60 border border-gray-700/60 text-xs text-gray-300">
+                    <h5 className="font-bold mb-1 flex items-center gap-1.5 text-sm text-neutral-100">
                       <span>ℹ️</span> Estrutura de Relatórios Individuais Preparada
                     </h5>
-                    <p className="text-blue-300/80 leading-relaxed">
+                    <p className="text-gray-400 leading-relaxed">
                       Esta página está preparada para receber relatórios analíticos aprofundados sobre quanto tempo o escritório utiliza o sistema, pagamentos históricos efetuados, planos contratados e métricas de desempenho individuais.
                     </p>
                   </div>
@@ -925,7 +925,7 @@ export default function AdminMasterPanel() {
             </div>
           ) : (
             /* TABELA GERAL DE ESCRITÓRIOS */
-            <div className="bg-gray-800/40 border border-gray-700/60 rounded-2xl overflow-hidden shadow-xl">
+            <div className="bg-gray-800/40 border border-gray-700/60 rounded-2xl overflow-hidden shadow-xl max-w-7xl w-full">
               <div className="p-6 border-b border-gray-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-bold text-white">Gestão de Escritórios</h2>
@@ -937,7 +937,7 @@ export default function AdminMasterPanel() {
                     setOfficeFormData({ name: '', phone: '', cnpj: '', plan: 'trial' });
                     setModalOfficeForm(true);
                   }}
-                  className="bg-green-600 hover:bg-green-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition shadow-sm shadow-green-600/20 self-start sm:self-auto"
+                  className="bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition shadow-sm shadow-red-600/20 self-start sm:self-auto"
                 >
                   <span>+</span> Novo Escritório
                 </button>
@@ -947,13 +947,13 @@ export default function AdminMasterPanel() {
                 <table className="w-full text-left text-xs md:text-sm">
                   <thead className="bg-gray-900/60 text-gray-400 uppercase text-[11px] font-semibold tracking-wider">
                     <tr>
-                      <th className="px-6 py-3.5">Nome</th>
-                      <th className="px-6 py-3.5">Celular</th>
-                      <th className="px-6 py-3.5">CNPJ</th>
-                      <th className="px-6 py-3.5">Status</th>
-                      <th className="px-6 py-3.5">Plano</th>
-                      <th className="px-6 py-3.5">Cadastro</th>
-                      <th className="px-6 py-3.5 text-right">Ações</th>
+                      <th className="px-4 py-3.5">Nome</th>
+                      <th className="px-4 py-3.5">Celular</th>
+                      <th className="px-4 py-3.5">CNPJ</th>
+                      <th className="px-4 py-3.5">Status</th>
+                      <th className="px-4 py-3.5">Plano</th>
+                      <th className="px-4 py-3.5">Cadastro</th>
+                      <th className="px-4 py-3.5 text-right">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-700/50">
@@ -961,54 +961,54 @@ export default function AdminMasterPanel() {
                       const isMatriz = o.name?.includes('Neves & Costa');
                       return (
                         <tr key={o.id} className="hover:bg-gray-800/30 transition">
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-4 py-3.5 whitespace-nowrap">
                             <button
                               onClick={() => setSelectedOfficeDetail(o)}
-                              className="font-semibold text-white hover:text-yellow-400 text-left transition flex items-center gap-1.5 group"
+                              className="font-semibold text-white hover:text-red-300 text-left transition flex items-center gap-1.5 group"
                               title="Clique para ver equipe e histórico deste escritório"
                             >
                               <span>{o.name}</span>
-                              <span className="text-[10px] text-gray-500 group-hover:text-yellow-400 transition">↗</span>
+                              <span className="text-[10px] text-gray-500 group-hover:text-red-300 transition">↗</span>
                             </button>
                           </td>
-                          <td className="px-6 py-4 text-gray-400 whitespace-nowrap">{o.phone || '-'}</td>
-                          <td className="px-6 py-4 text-gray-400 whitespace-nowrap">{o.cnpj || '-'}</td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                              o.status === 'active' ? 'bg-green-500/20 text-green-400 border border-green-500/30' :
-                              o.status === 'trial' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' :
-                              'bg-red-500/20 text-red-400 border border-red-500/30'
+                          <td className="px-4 py-3.5 text-gray-400 whitespace-nowrap">{o.phone || '-'}</td>
+                          <td className="px-4 py-3.5 text-gray-400 whitespace-nowrap">{o.cnpj || '-'}</td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                              o.status === 'active' ? 'bg-neutral-700/60 text-neutral-200 border border-neutral-600' :
+                              o.status === 'trial' ? 'bg-red-500/10 text-red-300 border border-red-500/30' :
+                              'bg-red-950/60 text-red-300 border border-red-800/60'
                             }`}>
                               {o.status === 'active' ? 'Ativo' : o.status === 'trial' ? 'Trial' : 'Suspenso'}
                             </span>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-4 py-3.5 whitespace-nowrap">
                             {isMatriz ? (
-                              <span className="text-purple-400 font-bold flex items-center gap-1">👑 Enterprise (Matriz)</span>
+                              <span className="text-red-300 font-bold flex items-center gap-1">Enterprise (Matriz)</span>
                             ) : o.plan === 'trial' || (!o.plan && o.status === 'trial') ? (
                               (() => {
                                 const days = calculateTrialDaysRemaining(o.trial_ends_at);
                                 return days > 0 ? (
-                                  <span className="text-blue-400 font-semibold flex items-center gap-1">
-                                    ⏳ Trial ({days}d restantes)
+                                  <span className="text-red-300 font-semibold flex items-center gap-1">
+                                    Trial ({days}d restantes)
                                   </span>
                                 ) : (
                                   <span className="text-red-400 font-medium">Trial (expirado)</span>
                                 );
                               })()
                             ) : (
-                              <span className="text-yellow-400 font-bold capitalize">{o.plan || 'Básico'}</span>
+                              <span className="text-neutral-200 font-semibold capitalize">{o.plan || 'Básico'}</span>
                             )}
                           </td>
-                          <td className="px-6 py-4 text-gray-400 whitespace-nowrap">{formatarData(o.created_at)}</td>
-                          <td className="px-6 py-4 text-right whitespace-nowrap">
-                            <div className="flex items-center justify-end gap-1.5">
+                          <td className="px-4 py-3.5 text-gray-400 whitespace-nowrap">{formatarData(o.created_at)}</td>
+                          <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-1">
                               <button
                                 onClick={() => setSelectedOfficeDetail(o)}
-                                className="px-2.5 py-1 bg-gray-750 hover:bg-gray-700 text-gray-200 rounded-lg text-xs font-semibold transition"
+                                className="px-2 py-1 bg-neutral-700/70 hover:bg-neutral-600 text-neutral-100 rounded-md text-[11px] font-semibold transition"
                                 title="Abrir página deste escritório"
                               >
-                                Ver Detalhes
+                                Detalhes
                               </button>
                               <button
                                 onClick={() => {
@@ -1016,21 +1016,21 @@ export default function AdminMasterPanel() {
                                   setOfficeFormData({ name: o.name, phone: o.phone || '', cnpj: o.cnpj || '', plan: o.plan || 'trial' });
                                   setModalOfficeForm(true);
                                 }}
-                                className="px-2.5 py-1 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 rounded-lg text-xs font-semibold transition"
+                                className="px-2 py-1 bg-neutral-700/70 hover:bg-neutral-600 text-neutral-100 rounded-md text-[11px] font-semibold transition"
                               >
                                 Editar
                               </button>
                               {o.status === 'active' ? (
                                 <button
                                   onClick={() => handleOfficeAction(o.id, 'suspend')}
-                                  className="px-2.5 py-1 bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-400 rounded-lg text-xs font-semibold transition"
+                                  className="px-2 py-1 bg-red-500/15 hover:bg-red-500/25 text-red-300 rounded-md text-[11px] font-semibold transition"
                                 >
                                   Suspender
                                 </button>
                               ) : (
                                 <button
                                   onClick={() => handleOfficeAction(o.id, 'activate')}
-                                  className="px-2.5 py-1 bg-green-500/20 hover:bg-green-500/30 text-green-400 rounded-lg text-xs font-semibold transition"
+                                  className="px-2 py-1 bg-neutral-700/70 hover:bg-neutral-600 text-neutral-100 rounded-md text-[11px] font-semibold transition"
                                 >
                                   Ativar
                                 </button>
@@ -1040,21 +1040,21 @@ export default function AdminMasterPanel() {
                                 <>
                                   <button
                                     onClick={() => setModalPeriodoGratis({ show: true, office: o, dias: 30 })}
-                                    className="p-1.5 bg-purple-500/20 hover:bg-purple-500/30 text-purple-400 rounded-lg transition"
-                                    title="🎁 Liberar período grátis"
+                                    className="p-1.5 bg-neutral-700/70 hover:bg-neutral-600 text-neutral-200 rounded-md transition"
+                                    title="Liberar período grátis"
                                   >
                                     🎁
                                   </button>
                                   <button
                                     onClick={() => setModalPagamento({ show: true, office: o, metodo: 'pix', valor: 99, meses: 1 })}
-                                    className="p-1.5 bg-green-500/20 hover:bg-green-500/30 text-green-400 rounded-lg transition"
-                                    title="💳 Registrar pagamento manual"
+                                    className="p-1.5 bg-neutral-700/70 hover:bg-neutral-600 text-neutral-200 rounded-md transition"
+                                    title="Registrar pagamento manual"
                                   >
                                     💳
                                   </button>
                                   <button
                                     onClick={() => handleOfficeAction(o.id, o.status === 'blocked' ? 'unblock' : 'block')}
-                                    className="p-1.5 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg transition"
+                                    className="p-1.5 bg-red-500/15 hover:bg-red-500/25 text-red-300 rounded-md transition"
                                     title={o.status === 'blocked' ? 'Desbloquear' : 'Bloquear'}
                                   >
                                     {o.status === 'blocked' ? '🔓' : '🔒'}
@@ -1064,7 +1064,7 @@ export default function AdminMasterPanel() {
 
                               <button
                                 onClick={() => handleDeleteOffice(o.id, o.name)}
-                                className="p-1.5 bg-red-600/20 hover:bg-red-600/40 text-red-400 rounded-lg transition"
+                                className="p-1.5 bg-red-600/20 hover:bg-red-600/40 text-red-400 rounded-md transition"
                                 title="Excluir escritório"
                               >
                                 🗑️
@@ -1094,15 +1094,28 @@ export default function AdminMasterPanel() {
                 <h2 className="text-xl font-bold text-white">Gestão de Planos</h2>
                 <p className="text-gray-400 text-xs md:text-sm mt-1">Configure os planos e textos da Landing Page</p>
               </div>
-              <button
-                onClick={() => setModalPlano({
-                  show: true,
-                  data: { tipo: 'novo', nome: '', descricao: '', preco_mensal: 49, preco_anual: 490, preco_referencia_mensal: '', preco_referencia_anual: '', selo_promocional: '', subtitulo_landing: '', descricao_landing: '', tag_destaque: '', texto_botao: 'Assinar plano', ativo: true }
-                })}
-                className="bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition shadow-sm shadow-red-600/20 self-start sm:self-auto"
-              >
-                <span>+</span> Novo Plano
-              </button>
+              <div className="flex items-center gap-3 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setShowInactivePlanos((v) => !v)}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium border transition ${
+                    showInactivePlanos
+                      ? 'bg-neutral-700 text-neutral-100 border-neutral-500'
+                      : 'bg-transparent text-gray-400 border-gray-700 hover:text-neutral-200'
+                  }`}
+                >
+                  {showInactivePlanos ? 'Ocultar inativos' : 'Mostrar inativos'}
+                </button>
+                <button
+                  onClick={() => setModalPlano({
+                    show: true,
+                    data: { tipo: 'novo', nome: '', descricao: '', preco_mensal: 49, preco_anual: 490, preco_referencia_mensal: '', preco_referencia_anual: '', selo_promocional: '', subtitulo_landing: '', descricao_landing: '', tag_destaque: '', texto_botao: 'Assinar plano', ativo: true }
+                  })}
+                  className="bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition shadow-sm shadow-red-600/20"
+                >
+                  <span>+</span> Novo Plano
+                </button>
+              </div>
             </div>
 
             <div className="overflow-x-auto">
@@ -1117,7 +1130,7 @@ export default function AdminMasterPanel() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-700/50">
-                  {planos.map((p) => (
+                  {planos.filter((p) => showInactivePlanos || p.ativo !== false).map((p) => (
                     <tr key={p.id} className="hover:bg-gray-800/30 transition">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
@@ -1127,7 +1140,7 @@ export default function AdminMasterPanel() {
                         <p className="text-xs text-gray-400 mt-1">{p.subtitulo_landing || p.descricao}</p>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <p className="text-green-400 font-bold">
+                        <p className="text-neutral-100 font-bold">
                           {brl(p.preco_mensal)}/mês
                           {Number(p.preco_referencia_mensal) > 0 && (
                             <span className="ml-1 text-[10px] text-gray-500 line-through font-normal">de {brl(p.preco_referencia_mensal)}</span>
@@ -1142,14 +1155,14 @@ export default function AdminMasterPanel() {
                       </td>
                       <td className="px-6 py-4">
                         {p.tag_destaque && (
-                          <span className="inline-block px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-400 text-[10px] font-bold mb-1 border border-yellow-500/30">
+                          <span className="inline-block px-2 py-0.5 rounded bg-red-500/15 text-red-300 text-[10px] font-bold mb-1 border border-red-500/30">
                             {p.tag_destaque}
                           </span>
                         )}
                         <p className="text-xs text-gray-300">{p.texto_botao || 'Começar teste grátis'}</p>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${p.ativo !== false ? 'bg-green-500/20 text-green-400' : 'bg-gray-700 text-gray-400'}`}>
+                        <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${p.ativo !== false ? 'bg-neutral-700/60 text-neutral-200 border border-neutral-600' : 'bg-gray-800 text-gray-500 border border-gray-700'}`}>
                           {p.ativo !== false ? 'Ativo' : 'Inativo'}
                         </span>
                       </td>
@@ -1157,13 +1170,13 @@ export default function AdminMasterPanel() {
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => setModalPlano({ show: true, data: { ...p } })}
-                            className="px-3 py-1 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 rounded-lg text-xs font-semibold transition"
+                            className="px-3 py-1 bg-neutral-700/70 hover:bg-neutral-600 text-neutral-100 rounded-md text-xs font-semibold transition"
                           >
                             Editar
                           </button>
                           <button
                             onClick={() => handleTogglePlano(p)}
-                            className="px-3 py-1 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-lg text-xs font-semibold transition"
+                            className="px-3 py-1 bg-neutral-800 hover:bg-neutral-700 text-gray-300 rounded-md text-xs font-semibold transition"
                           >
                             {p.ativo !== false ? 'Desativar' : 'Ativar'}
                           </button>
@@ -1171,9 +1184,9 @@ export default function AdminMasterPanel() {
                       </td>
                     </tr>
                   ))}
-                  {planos.length === 0 && (
+                  {planos.filter((p) => showInactivePlanos || p.ativo !== false).length === 0 && (
                     <tr>
-                      <td colSpan={5} className="text-center py-8 text-gray-500">Nenhum plano cadastrado.</td>
+                      <td colSpan={5} className="text-center py-8 text-gray-500">Nenhum plano {showInactivePlanos ? 'cadastrado' : 'ativo'}.</td>
                     </tr>
                   )}
                 </tbody>
@@ -1512,7 +1525,7 @@ export default function AdminMasterPanel() {
             <form onSubmit={handleSaveLandingContent} className="space-y-6">
               {/* Card 1: Configurações Gerais & Dias de Teste */}
               <div className="bg-gray-900/60 border border-gray-700/60 rounded-xl p-5 space-y-4">
-                <h3 className="text-sm font-bold text-yellow-500 uppercase tracking-wider flex items-center gap-2">
+                <h3 className="text-sm font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-2">
                   <span>⚙️</span> 1. Configurações Gerais, Dias de Teste & Rodapé
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
@@ -1561,7 +1574,7 @@ export default function AdminMasterPanel() {
 
               {/* Card 2: Hero & Apresentação */}
               <div className="bg-gray-900/60 border border-gray-700/60 rounded-xl p-5 space-y-4">
-                <h3 className="text-sm font-bold text-yellow-500 uppercase tracking-wider flex items-center gap-2">
+                <h3 className="text-sm font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-2">
                   <span>🚀</span> 2. Hero & Apresentação Principal
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1624,7 +1637,7 @@ export default function AdminMasterPanel() {
 
               {/* Card 3: Contatos Oficiais & Foro Jurídico */}
               <div className="bg-gray-900/60 border border-gray-700/60 rounded-xl p-5 space-y-4">
-                <h3 className="text-sm font-bold text-yellow-500 uppercase tracking-wider flex items-center gap-2">
+                <h3 className="text-sm font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-2">
                   <span>🏢</span> 3. Informações de Contato Oficiais & Foro de Eleição
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1673,15 +1686,15 @@ export default function AdminMasterPanel() {
               <div className="bg-gray-900/60 border border-gray-700/60 rounded-xl p-5 space-y-4">
                 <div className="flex items-center justify-between border-b border-gray-800 pb-3">
                   <div>
-                    <h3 className="text-sm font-bold text-yellow-500 uppercase tracking-wider flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-2">
                       <span>✨</span> 4. Recursos da Landing Page (Features)
                     </h3>
-                    <p className="text-gray-400 text-xs mt-0.5">Adicione, edite textos, selecione cores ou exclua recursos exibidos aos clientes</p>
+                    <p className="text-gray-400 text-xs mt-0.5">Adicione, edite textos ou exclua recursos exibidos aos clientes</p>
                   </div>
                   <button
                     type="button"
                     onClick={handleAddRecurso}
-                    className="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-xs font-medium transition flex items-center gap-1 shadow-sm"
+                    className="px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-md text-xs font-medium transition flex items-center gap-1 shadow-sm"
                   >
                     <span>+</span> Novo Recurso
                   </button>
@@ -1722,22 +1735,6 @@ export default function AdminMasterPanel() {
                         />
                       </div>
 
-                      <div>
-                        <label className="text-[10px] text-gray-400 block font-semibold mb-1">Cor do Destaque</label>
-                        <select
-                          value={rec.cor || 'blue'}
-                          onChange={(e) => handleUpdateRecurso(idx, 'cor', e.target.value)}
-                          className="w-full px-2.5 py-1.5 bg-gray-700 border border-gray-600 rounded text-xs text-white"
-                        >
-                          <option value="blue">🔵 Azul</option>
-                          <option value="purple">🟣 Roxo</option>
-                          <option value="green">🟢 Verde</option>
-                          <option value="yellow">🟡 Amarelo</option>
-                          <option value="pink">🌸 Rosa</option>
-                          <option value="cyan">🌊 Ciano</option>
-                          <option value="red">🔴 Vermelho</option>
-                        </select>
-                      </div>
                     </div>
                   ))}
                   {(landingData.recursos || []).length === 0 && (
@@ -1751,7 +1748,7 @@ export default function AdminMasterPanel() {
               {/* Card 5: Planos da Landing Page */}
               <div className="bg-gray-900/60 border border-gray-700/60 rounded-xl p-5 space-y-4">
                 <div className="border-b border-gray-800 pb-3">
-                  <h3 className="text-sm font-bold text-yellow-500 uppercase tracking-wider flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-2">
                     <span>💳</span> 5. Planos da Landing Page
                   </h3>
                   <p className="text-gray-400 text-xs mt-0.5">
@@ -1760,17 +1757,17 @@ export default function AdminMasterPanel() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  {planos.map((plano) => (
+                  {planos.filter((plano) => plano.ativo !== false).map((plano) => (
                     <div key={plano.id} className="p-4 rounded-xl border border-gray-700 bg-gray-800/80">
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <span className="text-xs font-bold text-white">{plano.nome}</span>
                         {plano.tag_destaque && (
-                          <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-full font-bold">
+                          <span className="text-[10px] bg-red-500/15 text-red-300 border border-red-500/40 px-2 py-0.5 rounded-full font-bold">
                             {plano.tag_destaque}
                           </span>
                         )}
                       </div>
-                      <p className="text-green-400 font-bold">
+                      <p className="text-neutral-100 font-bold">
                         {brl(plano.preco_mensal)}/mês
                         {Number(plano.preco_referencia_mensal) > 0 && (
                           <span className="ml-1 text-[10px] text-gray-500 line-through font-normal">de {brl(plano.preco_referencia_mensal)}</span>
@@ -1793,7 +1790,7 @@ export default function AdminMasterPanel() {
 
               {/* Card 6: Documentos Legais com Scroll */}
               <div className="bg-gray-900/60 border border-gray-700/60 rounded-xl p-5 space-y-4">
-                <h3 className="text-sm font-bold text-yellow-500 uppercase tracking-wider flex items-center gap-2">
+                <h3 className="text-sm font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-2">
                   <span>⚖️</span> 6. Documentos Legais Integrados
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
