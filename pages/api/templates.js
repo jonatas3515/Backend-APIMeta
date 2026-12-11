@@ -47,8 +47,28 @@ function canGenerateDocuments(user) {
   return user && GENERATE_ROLES.includes(user.role);
 }
 
+function getUserOfficeId(user) {
+  return user?.office_id || user?.office?.id || null;
+}
+
+function getRequestOfficeId(req) {
+  if (req.user?.is_master && req.headers?.['x-office-id']) {
+    return String(req.headers['x-office-id']).trim();
+  }
+  return getUserOfficeId(req.user);
+}
+
+function canAccessTemplate(template, officeId) {
+  return Boolean(template) && (template.office_id === officeId || template.is_global === true);
+}
+
 async function handleGet(req, res) {
   const { id, legal_area, case_type, action } = req.query;
+  const officeId = getRequestOfficeId(req);
+
+  if (!officeId) {
+    return res.status(403).json({ error: 'Escritório não identificado' });
+  }
 
   try {
     if (action === 'generate') {
@@ -82,18 +102,18 @@ async function handleGet(req, res) {
         .eq('id', template_id)
         .single();
 
-      if (templateError || !template) {
+      if (templateError || !template || !canAccessTemplate(template, officeId)) {
         return res.status(404).json({ error: 'Template não encontrado' });
       }
 
-      // Busca conversa para preencher placeholders
+      // Busca conversa para preencher placeholders (isolada por escritório)
       const { data: conversation, error: convError } = await supabase
         .from('conversations')
         .select('*')
         .eq('id', conversation_id)
         .single();
 
-      if (convError || !conversation) {
+      if (convError || !conversation || !conversation.office_id || conversation.office_id !== officeId) {
         return res.status(404).json({ error: 'Conversa não encontrada' });
       }
 
@@ -155,7 +175,7 @@ async function handleGet(req, res) {
       logger('info', 'GENERATED_DOCUMENTS_GENERATE_SUCCESS', { userId: req.user?.id, caseId: case_id, conversationId: conversation_id, documentId: doc.id, httpStatus: 200, durationMs: Date.now() - start });
       return res.status(200).json(doc);
     } else if (id) {
-      // Retorna template específico
+      // Retorna template específico (somente do próprio escritório ou global)
       const { data, error } = await supabase
         .from('document_templates')
         .select('*')
@@ -163,11 +183,14 @@ async function handleGet(req, res) {
         .single();
 
       if (error) throw error;
+      if (!canAccessTemplate(data, officeId)) {
+        return res.status(404).json({ error: 'Template não encontrado' });
+      }
 
       return res.status(200).json(data);
     } else {
-      // Lista templates com filtros
-      const listKey = `templates:applicable:${legal_area || 'all'}:${case_type || 'all'}`;
+      // Lista templates com filtros (isolada por escritório, com globais da plataforma)
+      const listKey = `templates:applicable:${officeId}:${legal_area || 'all'}:${case_type || 'all'}`;
       const cached = getCache(listKey);
       if (cached) {
         return res.status(200).json(cached);
@@ -178,6 +201,7 @@ async function handleGet(req, res) {
       if (legal_area) query = query.eq('legal_area', legal_area);
       if (case_type) query = query.eq('case_type', case_type);
       query = query.eq('is_active', true);
+      query = query.or(`office_id.eq.${officeId},is_global.eq.true`);
       query = query.order('created_at', { ascending: false });
 
       const { data, error } = await query;
@@ -196,6 +220,11 @@ async function handleGet(req, res) {
 
 async function handlePost(req, res) {
   const { name, description, legal_area, case_type, template_text, placeholders } = req.body;
+  const officeId = getRequestOfficeId(req);
+
+  if (!officeId) {
+    return res.status(403).json({ error: 'Escritório não identificado' });
+  }
 
   if (!name || !template_text) {
     return res.status(400).json({ error: 'name e template_text são obrigatórios' });
@@ -211,7 +240,9 @@ async function handlePost(req, res) {
         case_type: case_type || null,
         template_text,
         placeholders: placeholders || [],
-        is_active: true
+        is_active: true,
+        office_id: officeId,
+        is_global: false
       })
       .select()
       .single();
@@ -230,20 +261,33 @@ async function handlePost(req, res) {
 async function handlePatch(req, res) {
   const { id } = req.query;
   const updates = req.body;
+  const officeId = getRequestOfficeId(req);
+
+  if (!officeId) {
+    return res.status(403).json({ error: 'Escritório não identificado' });
+  }
 
   if (!id) {
     return res.status(400).json({ error: 'ID é obrigatório' });
   }
 
   try {
+    // Impede troca de tenant ou promocao a global via body
+    ['id', 'office_id', 'is_global', 'created_at', 'updated_at'].forEach((key) => {
+      delete updates[key];
+    });
     const { data, error } = await supabase
       .from('document_templates')
       .update(updates)
       .eq('id', id)
+      .eq('office_id', officeId)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data) {
+      return res.status(404).json({ error: 'Template não encontrado' });
+    }
 
     clearCacheByPrefix('templates:applicable:');
     console.log(`[TEMPLATES] Template atualizado: ${id}`);
@@ -256,19 +300,29 @@ async function handlePatch(req, res) {
 
 async function handleDelete(req, res) {
   const { id } = req.query;
+  const officeId = getRequestOfficeId(req);
+
+  if (!officeId) {
+    return res.status(403).json({ error: 'Escritório não identificado' });
+  }
 
   if (!id) {
     return res.status(400).json({ error: 'ID é obrigatório' });
   }
 
   try {
-    // Soft delete: marca como inativo em vez de deletar
-    const { error } = await supabase
+    // Soft delete: marca como inativo em vez de deletar (somente do próprio escritório)
+    const { data, error } = await supabase
       .from('document_templates')
       .update({ is_active: false })
-      .eq('id', id);
+      .eq('id', id)
+      .eq('office_id', officeId)
+      .select('id');
 
     if (error) throw error;
+    if (!data || data.length === 0) {
+      return res.status(404).json({ error: 'Template não encontrado' });
+    }
 
     clearCacheByPrefix('templates:applicable:');
     console.log(`[TEMPLATES] Template desativado: ${id}`);

@@ -82,8 +82,8 @@ describe('API /api/templates - geracao de documentos', () => {
   test('advogado pode gerar documento via action=generate', async () => {
     global.__supabaseQueue = [
       { data: { id: 'case-1', assigned_user_id: 'user-1', office_id: 'office-1', conversations: null }, error: null },
-      { data: { id: 'tpl-1', name: 'Template Teste', template_text: 'Texto {{client_name}}' }, error: null },
-      { data: { id: 'conv-1', client_name: 'Cliente', client_phone: '5511999999999' }, error: null },
+      { data: { id: 'tpl-1', name: 'Template Teste', template_text: 'Texto {{client_name}}', office_id: 'office-1' }, error: null },
+      { data: { id: 'conv-1', client_name: 'Cliente', client_phone: '5511999999999', office_id: 'office-1' }, error: null },
       { data: { id: 'doc-1', status: 'draft' }, error: null }
     ];
     const { req, res } = createMocks({

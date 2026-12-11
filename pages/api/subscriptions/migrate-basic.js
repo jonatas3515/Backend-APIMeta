@@ -41,7 +41,7 @@ async function handler(req, res) {
         .maybeSingle(),
       supabaseAdmin
         .from('subscriptions')
-        .select('id, plan, status')
+        .select('id, plan, status, current_period_start, current_period_end, billing_cycle')
         .eq('office_id', officeId)
         .order('created_at', { ascending: false })
         .limit(1)
@@ -83,14 +83,37 @@ async function handler(req, res) {
       current_period_end: null,
       billing_cycle: 'monthly'
     };
+    const SUBSCRIPTION_SELECT = 'id, office_id, plan, status, current_period_start, current_period_end, billing_cycle';
 
-    const { data: subscription, error: subscriptionError } = await supabaseAdmin
-      .from('subscriptions')
-      .insert(subscriptionPayload)
-      .select('id, office_id, plan, status, current_period_start, current_period_end, billing_cycle')
-      .single();
-
-    if (subscriptionError) throw subscriptionError;
+    // subscriptions possui UNIQUE (office_id): atualiza a linha existente
+    // ou insere quando ainda nao ha nenhuma, com rollback seguro abaixo.
+    let subscription;
+    let previousSubscription = null;
+    if (latestSubscription?.id) {
+      previousSubscription = {
+        plan: latestSubscription.plan,
+        status: latestSubscription.status,
+        current_period_start: latestSubscription.current_period_start || null,
+        current_period_end: latestSubscription.current_period_end || null,
+        billing_cycle: latestSubscription.billing_cycle || null
+      };
+      const { data, error } = await supabaseAdmin
+        .from('subscriptions')
+        .update(subscriptionPayload)
+        .eq('id', latestSubscription.id)
+        .select(SUBSCRIPTION_SELECT)
+        .single();
+      if (error) throw error;
+      subscription = data;
+    } else {
+      const { data, error } = await supabaseAdmin
+        .from('subscriptions')
+        .insert(subscriptionPayload)
+        .select(SUBSCRIPTION_SELECT)
+        .single();
+      if (error) throw error;
+      subscription = data;
+    }
 
     const { data: updatedOffice, error: officeError } = await supabaseAdmin
       .from('offices')
@@ -104,7 +127,14 @@ async function handler(req, res) {
       .single();
 
     if (officeError) {
-      await supabaseAdmin.from('subscriptions').delete().eq('id', subscription.id);
+      if (previousSubscription) {
+        await supabaseAdmin
+          .from('subscriptions')
+          .update(previousSubscription)
+          .eq('id', subscription.id);
+      } else {
+        await supabaseAdmin.from('subscriptions').delete().eq('id', subscription.id);
+      }
       throw officeError;
     }
 

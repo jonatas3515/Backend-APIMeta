@@ -42,19 +42,31 @@ function mockMigrationTables({
     trial_ends_at: '2030-01-01T00:00:00.000Z'
   },
   basicPlan = { tipo: 'basico', preco_mensal: 0, preco_anual: 0, ativo: true },
-  latestSubscription = { id: 'sub-old', plan: 'trial', status: 'trialing' },
-  insertedSubscription = { id: 'sub-new', office_id: OFFICE_ID, plan: 'basico', status: 'active' },
-  updatedOffice = null
+  latestSubscription = {
+    id: 'sub-old',
+    plan: 'trial',
+    status: 'trialing',
+    current_period_start: '2026-01-01T00:00:00.000Z',
+    current_period_end: '2026-02-01T00:00:00.000Z',
+    billing_cycle: 'monthly'
+  },
+  writtenSubscription = { id: 'sub-old', office_id: OFFICE_ID, plan: 'basico', status: 'active' },
+  updatedOffice = null,
+  officeUpdateError = null
 } = {}) {
   const calls = { inserts: [], updates: [], deletes: [] };
 
   supabaseAdmin.from.mockImplementation((table) => {
     if (table === 'offices') {
       const selectQuery = query({ data: office, error: null });
-      const updateQuery = query({
-        data: updatedOffice || { ...office, plan: 'basico', status: 'active', trial_ends_at: null },
-        error: null
-      });
+      const updateQuery = query(
+        officeUpdateError
+          ? { data: null, error: officeUpdateError }
+          : {
+              data: updatedOffice || { ...office, plan: 'basico', status: 'active', trial_ends_at: null },
+              error: null
+            }
+      );
       updateQuery.update = jest.fn((payload) => {
         calls.updates.push({ table, payload });
         return updateQuery;
@@ -76,10 +88,14 @@ function mockMigrationTables({
     }
     if (table === 'subscriptions') {
       const selectQuery = query({ data: latestSubscription, error: null });
-      const insertQuery = query({ data: insertedSubscription, error: null });
-      insertQuery.insert = jest.fn((payload) => {
+      const writeQuery = query({ data: writtenSubscription, error: null });
+      writeQuery.insert = jest.fn((payload) => {
         calls.inserts.push({ table, payload });
-        return insertQuery;
+        return writeQuery;
+      });
+      writeQuery.update = jest.fn((payload) => {
+        calls.updates.push({ table, payload });
+        return writeQuery;
       });
       const deleteQuery = query({ data: null, error: null });
       deleteQuery.delete = jest.fn(() => {
@@ -92,7 +108,8 @@ function mockMigrationTables({
         order: selectQuery.order,
         limit: selectQuery.limit,
         maybeSingle: selectQuery.maybeSingle,
-        insert: insertQuery.insert,
+        insert: writeQuery.insert,
+        update: writeQuery.update,
         delete: deleteQuery.delete
       };
     }
@@ -141,14 +158,46 @@ describe('POST /api/subscriptions/migrate-basic', () => {
       table: 'offices',
       payload: { plan: 'basico', status: 'active', trial_ends_at: null }
     });
-    expect(calls.inserts).toContainEqual(expect.objectContaining({
+    expect(calls.updates).toContainEqual(expect.objectContaining({
       table: 'subscriptions',
       payload: expect.objectContaining({ office_id: OFFICE_ID, plan: 'basico', status: 'active', billing_cycle: 'monthly' })
     }));
+    expect(calls.inserts).not.toContainEqual(expect.objectContaining({ table: 'subscriptions' }));
     expect(calls.inserts).toContainEqual(expect.objectContaining({
       table: 'audit_logs',
       payload: expect.objectContaining({ entity_type: 'offices', entity_id: OFFICE_ID, action: 'migrate_trial_to_basic_beta' })
     }));
+  });
+
+  test('insere assinatura quando o escritório em trial ainda não possui linha em subscriptions', async () => {
+    const calls = mockMigrationTables({ latestSubscription: null });
+    const { req, res } = request({ user: adminUser });
+
+    await migrateHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(calls.inserts).toContainEqual(expect.objectContaining({
+      table: 'subscriptions',
+      payload: expect.objectContaining({ office_id: OFFICE_ID, plan: 'basico', status: 'active' })
+    }));
+    expect(calls.updates).not.toContainEqual(expect.objectContaining({ table: 'subscriptions' }));
+  });
+
+  test('restaura a assinatura anterior se a atualização do escritório falhar', async () => {
+    const calls = mockMigrationTables({ officeUpdateError: { message: 'db exploded' } });
+    const { req, res } = request({ user: adminUser });
+
+    await migrateHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(500);
+    const subscriptionUpdates = calls.updates.filter((call) => call.table === 'subscriptions');
+    expect(subscriptionUpdates).toHaveLength(2);
+    expect(subscriptionUpdates[1].payload).toMatchObject({
+      plan: 'trial',
+      status: 'trialing',
+      billing_cycle: 'monthly'
+    });
+    expect(calls.inserts).not.toContainEqual(expect.objectContaining({ table: 'audit_logs' }));
   });
 
   test('bloqueia usuário não admin, spoofing de office_id, master e matriz', async () => {

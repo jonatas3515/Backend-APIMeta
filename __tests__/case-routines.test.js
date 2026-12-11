@@ -7,7 +7,7 @@ const routinesHandler = require('../pages/api/routines').default;
 
 jest.mock('../lib/auth', () => ({
   withAuth: (fn) => (req, res) => {
-    req.user = req.__testUser || { role: 'advogado', id: 'user-1' };
+    req.user = req.__testUser || { role: 'advogado', id: 'user-1', office_id: 'office-1' };
     return fn(req, res);
   },
   hasMinimumRole: () => true
@@ -19,11 +19,13 @@ function supabaseBuilder() {
     select: jest.fn(() => self),
     order: jest.fn(() => self),
     eq: jest.fn(() => self),
+    or: jest.fn(() => self),
     is: jest.fn(() => self),
     update: jest.fn(() => self),
     delete: jest.fn(() => self),
     insert: jest.fn(() => self),
     single: jest.fn(() => self),
+    maybeSingle: jest.fn(() => self),
     then: (onFulfilled) => {
       const next = global.__supabaseQueue ? global.__supabaseQueue.shift() : { data: null, error: null };
       return onFulfilled ? onFulfilled(next) : Promise.resolve(next);
@@ -55,7 +57,7 @@ describe('API /api/routines - execucoes em casos', () => {
         conversation_id: 'conv-1',
         confirmed: 'true'
       },
-      __testUser: { role: 'estagiario', id: 'user-2' }
+      __testUser: { role: 'estagiario', id: 'user-2', office_id: 'office-1' }
     });
     await routinesHandler(req, res);
     expect(res._getStatusCode()).toBe(403);
@@ -92,8 +94,9 @@ describe('API /api/routines - execucoes em casos', () => {
 
   test('execucao confirmada retorna documentos e lembretes criados', async () => {
     global.__supabaseQueue = [
-      { data: { id: 'conv-1' }, error: null },
-      { data: { id: 'rt-1', name: 'Rotina Teste', documents_to_generate: ['tpl-1'], reminders_to_create: [{ type: 'prazo', title: 'Prazo', message: 'Prazo', days_from_now: 3 }] }, error: null },
+      { data: { id: 'conv-1', office_id: 'office-1' }, error: null },
+      { data: { id: 'case-1', assigned_user_id: 'user-1', office_id: 'office-1', conversations: null }, error: null },
+      { data: { id: 'rt-1', name: 'Rotina Teste', office_id: 'office-1', documents_to_generate: ['tpl-1'], reminders_to_create: [{ type: 'prazo', title: 'Prazo', message: 'Prazo', days_from_now: 3 }] }, error: null },
       { data: { id: 'exec-1' }, error: null },
       { data: { id: 'rem-1' }, error: null },
       { data: { id: 'exec-1', documents_generated: ['doc-1'], reminders_created: ['rem-1'] }, error: null }
@@ -126,8 +129,8 @@ describe('API /api/routines - execucoes em casos', () => {
 
   test('execucao nao envia WhatsApp, nao cria agenda e nao altera status do caso', async () => {
     global.__supabaseQueue = [
-      { data: { id: 'conv-1' }, error: null },
-      { data: { id: 'rt-1', name: 'Rotina Teste', documents_to_generate: [], reminders_to_create: [] }, error: null },
+      { data: { id: 'conv-1', office_id: 'office-1' }, error: null },
+      { data: { id: 'rt-1', name: 'Rotina Teste', office_id: 'office-1', documents_to_generate: [], reminders_to_create: [] }, error: null },
       { data: { id: 'exec-1' }, error: null },
       { data: { id: 'exec-1', documents_generated: [], reminders_created: [] }, error: null }
     ];

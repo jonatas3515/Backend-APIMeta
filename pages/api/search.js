@@ -50,7 +50,7 @@ async function handler(req, res) {
     const results = await Promise.allSettled([
       searchWithTimeout(searchConversations(pattern, officeId, req.user)),
       searchWithTimeout(searchCases(pattern, officeId, req.user)),
-      searchWithTimeout(searchDocuments(pattern)),
+      searchWithTimeout(searchDocuments(pattern, officeId)),
       searchWithTimeout(searchInsights(pattern))
     ]);
 
@@ -171,7 +171,7 @@ async function searchCases(pattern, officeId, user) {
   }));
 }
 
-async function searchDocuments(pattern) {
+async function searchDocuments(pattern, officeId) {
   let templateRows = [];
   let routineRows = [];
 
@@ -180,6 +180,7 @@ async function searchDocuments(pattern) {
       .from('document_templates')
       .select('id, name, description, legal_area, case_type')
       .or(`name.ilike.${pattern}, description.ilike.${pattern}, legal_area.ilike.${pattern}`)
+      .or(`office_id.eq.${officeId},is_global.eq.true`)
       .eq('is_active', true)
       .limit(MAX_PER_CATEGORY);
     if (error) throw error;
@@ -193,6 +194,7 @@ async function searchDocuments(pattern) {
       .from('legal_routines')
       .select('id, name, description, legal_area, case_type, funnel_stage')
       .or(`name.ilike.${pattern}, description.ilike.${pattern}`)
+      .or(`office_id.eq.${officeId},is_global.eq.true`)
       .eq('is_active', true)
       .limit(MAX_PER_CATEGORY);
     if (error) throw error;

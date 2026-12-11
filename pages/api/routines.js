@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth } from '@/lib/auth';
+import { verifyCaseAccess } from '@/lib/caseAuth';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -41,9 +42,39 @@ function canExecute(profile) {
   return profile && EXECUTION_ROLES.includes(profile.role);
 }
 
+function getUserOfficeId(user) {
+  return user?.office_id || user?.office?.id || null;
+}
+
+function getRequestOfficeId(req) {
+  if (req.user?.is_master && req.headers?.['x-office-id']) {
+    return String(req.headers['x-office-id']).trim();
+  }
+  return getUserOfficeId(req.user);
+}
+
+function canAccessRoutine(routine, officeId) {
+  return Boolean(routine) && (routine.office_id === officeId || routine.is_global === true);
+}
+
+async function getConversationOfficeId(conversationId) {
+  const { data, error } = await supabase
+    .from('conversations')
+    .select('id, office_id')
+    .eq('id', conversationId)
+    .maybeSingle();
+  if (error || !data || !data.office_id) return null;
+  return data.office_id;
+}
+
 async function handleGet(req, res) {
   const { id, legal_area, case_type, funnel_stage, action, conversation_id } = req.query;
   const { user } = req;
+  const officeId = getRequestOfficeId(req);
+
+  if (!officeId) {
+    return res.status(403).json({ error: 'Escritório não identificado' });
+  }
 
   try {
     if (action === 'execute' && !canExecute(user)) {
@@ -58,15 +89,16 @@ async function handleGet(req, res) {
 
       const { data: conversation, error: convError } = await supabase
         .from('conversations')
-        .select('legal_area, case_type, funnel_stage')
+        .select('legal_area, case_type, funnel_stage, office_id')
         .eq('id', conversation_id)
         .single();
 
-      if (convError || !conversation) {
+      if (convError || !conversation || conversation.office_id !== officeId) {
         return res.status(404).json({ error: 'Conversa não encontrada' });
       }
 
-      let query = supabase.from('legal_routines').select('*').eq('is_active', true);
+      let query = supabase.from('legal_routines').select('*').eq('is_active', true)
+        .or(`office_id.eq.${officeId},is_global.eq.true`);
 
       if (conversation.legal_area) {
         query = query.eq('legal_area', conversation.legal_area);
@@ -84,9 +116,14 @@ async function handleGet(req, res) {
 
       return res.status(200).json(data || []);
     } else if (action === 'executions') {
-      // Busca execuções de rotinas para uma conversa
+      // Busca execuções de rotinas para uma conversa (somente do próprio escritório)
       if (!conversation_id) {
         return res.status(400).json({ error: 'conversation_id é obrigatório' });
+      }
+
+      const conversationOfficeId = await getConversationOfficeId(conversation_id);
+      if (conversationOfficeId !== officeId) {
+        return res.status(404).json({ error: 'Conversa não encontrada' });
       }
 
       const { data, error } = await supabase
@@ -115,25 +152,32 @@ async function handleGet(req, res) {
         return res.status(400).json({ error: 'Execucao de rotina requer confirmacao explicita (confirmed=true)' });
       }
 
-      // Valida conversa antes de qualquer escrita
+      // Valida conversa antes de qualquer escrita (isolada por escritório)
       const { data: conversation, error: convError } = await supabase
         .from('conversations')
-        .select('id')
+        .select('id, office_id')
         .eq('id', convId)
         .single();
 
-      if (convError || !conversation) {
+      if (convError || !conversation || conversation.office_id !== officeId) {
         return res.status(400).json({ error: 'Vincule uma conversa ao caso antes de executar uma rotina.' });
       }
 
-      // Busca rotina
+      if (case_id) {
+        const { allowed } = await verifyCaseAccess({ supabase, caseId: case_id, user });
+        if (!allowed) {
+          return res.status(403).json({ error: 'Acesso não autorizado ao caso' });
+        }
+      }
+
+      // Busca rotina (somente do próprio escritório ou global)
       const { data: routine, error: routineError } = await supabase
         .from('legal_routines')
         .select('*')
         .eq('id', routine_id)
         .single();
 
-      if (routineError || !routine) {
+      if (routineError || !routine || !canAccessRoutine(routine, officeId)) {
         return res.status(404).json({ error: 'Rotina não encontrada' });
       }
 
@@ -227,7 +271,7 @@ async function handleGet(req, res) {
         remindersCreated
       });
     } else if (id) {
-      // Retorna rotina específica
+      // Retorna rotina específica (somente do próprio escritório ou global)
       const { data, error } = await supabase
         .from('legal_routines')
         .select('*')
@@ -235,11 +279,15 @@ async function handleGet(req, res) {
         .single();
 
       if (error) throw error;
+      if (!canAccessRoutine(data, officeId)) {
+        return res.status(404).json({ error: 'Rotina não encontrada' });
+      }
 
       return res.status(200).json(data);
     } else {
-      // Lista rotinas com filtros
-      let query = supabase.from('legal_routines').select('*').eq('is_active', true);
+      // Lista rotinas com filtros (isolada por escritório, com globais da plataforma)
+      let query = supabase.from('legal_routines').select('*').eq('is_active', true)
+        .or(`office_id.eq.${officeId},is_global.eq.true`);
 
       if (legal_area) query = query.eq('legal_area', legal_area);
       if (case_type) query = query.eq('case_type', case_type);
@@ -270,6 +318,11 @@ async function handlePost(req, res) {
     documents_to_generate,
     reminders_to_create
   } = req.body;
+  const officeId = getRequestOfficeId(req);
+
+  if (!officeId) {
+    return res.status(403).json({ error: 'Escritório não identificado' });
+  }
 
   if (!name || !legal_area) {
     return res.status(400).json({ error: 'name e legal_area são obrigatórios' });
@@ -287,7 +340,9 @@ async function handlePost(req, res) {
         steps: steps || [],
         documents_to_generate: documents_to_generate || [],
         reminders_to_create: reminders_to_create || [],
-        is_active: true
+        is_active: true,
+        office_id: officeId,
+        is_global: false
       })
       .select()
       .single();
@@ -305,20 +360,33 @@ async function handlePost(req, res) {
 async function handlePatch(req, res) {
   const { id } = req.query;
   const updates = req.body;
+  const officeId = getRequestOfficeId(req);
+
+  if (!officeId) {
+    return res.status(403).json({ error: 'Escritório não identificado' });
+  }
 
   if (!id) {
     return res.status(400).json({ error: 'ID é obrigatório' });
   }
 
   try {
+    // Impede troca de tenant ou promocao a global via body
+    ['id', 'office_id', 'is_global', 'created_at', 'updated_at'].forEach((key) => {
+      delete updates[key];
+    });
     const { data, error } = await supabase
       .from('legal_routines')
       .update(updates)
       .eq('id', id)
+      .eq('office_id', officeId)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data) {
+      return res.status(404).json({ error: 'Rotina não encontrada' });
+    }
 
     console.log(`[ROUTINES] Rotina atualizada: ${id}`);
     return res.status(200).json(data);
@@ -330,19 +398,29 @@ async function handlePatch(req, res) {
 
 async function handleDelete(req, res) {
   const { id } = req.query;
+  const officeId = getRequestOfficeId(req);
+
+  if (!officeId) {
+    return res.status(403).json({ error: 'Escritório não identificado' });
+  }
 
   if (!id) {
     return res.status(400).json({ error: 'ID é obrigatório' });
   }
 
   try {
-    // Soft delete: marca como inativo
-    const { error } = await supabase
+    // Soft delete: marca como inativo (somente do próprio escritório)
+    const { data, error } = await supabase
       .from('legal_routines')
       .update({ is_active: false })
-      .eq('id', id);
+      .eq('id', id)
+      .eq('office_id', officeId)
+      .select('id');
 
     if (error) throw error;
+    if (!data || data.length === 0) {
+      return res.status(404).json({ error: 'Rotina não encontrada' });
+    }
 
     console.log(`[ROUTINES] Rotina desativada: ${id}`);
     return res.status(200).json({ success: true, message: 'Rotina desativada' });
