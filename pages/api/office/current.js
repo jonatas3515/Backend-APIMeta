@@ -1,5 +1,8 @@
 import { withAuth, supabaseAdmin, getTenantOfficeId } from '@/lib/auth';
 import logger from '@/lib/logger';
+import { canManageOfficeConfiguration, insertConfigurationAuditLog } from '@/lib/officeAdminConfig';
+
+const ALLOWED_THEME_COLORS = ['red', 'yellow', 'gold', 'blue', 'green'];
 
 async function handler(req, res) {
   const userId = req.user?.id;
@@ -14,7 +17,7 @@ async function handler(req, res) {
     try {
       const { data, error } = await supabaseAdmin
         .from('offices')
-        .select('id, name, cnpj, email, phone, logo_url, plan, status, trial_ends_at, created_at, birthday_message, birthday_message_weekly, notify_hour, notify_timezone')
+        .select('id, name, cnpj, email, phone, logo_url, plan, status, trial_ends_at, theme_color, created_at, birthday_message, birthday_message_weekly, notify_hour, notify_timezone')
         .eq('id', officeId)
         .maybeSingle();
 
@@ -47,7 +50,8 @@ async function handler(req, res) {
       birthday_message,
       birthday_message_weekly,
       notify_hour,
-      notify_timezone
+      notify_timezone,
+      theme_color
     } = req.body || {};
 
     const updates = { updated_at: new Date().toISOString() };
@@ -60,16 +64,38 @@ async function handler(req, res) {
     if (birthday_message_weekly !== undefined) updates.birthday_message_weekly = birthday_message_weekly;
     if (notify_hour !== undefined) updates.notify_hour = Number(notify_hour);
     if (notify_timezone !== undefined) updates.notify_timezone = notify_timezone;
+    let themeColorUpdated = null;
+    if (theme_color !== undefined) {
+      const color = String(theme_color).trim().toLowerCase();
+      if (!ALLOWED_THEME_COLORS.includes(color)) {
+        return res.status(400).json({ error: 'theme_color inválido' });
+      }
+      if (!canManageOfficeConfiguration(req.user, officeId)) {
+        return res.status(403).json({ error: 'Sem permissão para alterar a cor deste escritório' });
+      }
+      themeColorUpdated = color;
+      updates.theme_color = color;
+    }
 
     try {
       const { data, error } = await supabaseAdmin
         .from('offices')
         .update(updates)
         .eq('id', officeId)
-        .select('id, name, cnpj, email, phone, logo_url, plan, status, trial_ends_at, created_at, birthday_message, birthday_message_weekly, notify_hour, notify_timezone')
+        .select('id, name, cnpj, email, phone, logo_url, plan, status, trial_ends_at, theme_color, created_at, birthday_message, birthday_message_weekly, notify_hour, notify_timezone')
         .single();
 
       if (error) throw error;
+
+      if (themeColorUpdated) {
+        await insertConfigurationAuditLog(supabaseAdmin, {
+          user: req.user,
+          entityType: 'office',
+          entityId: officeId,
+          action: 'update_theme_color',
+          details: { theme_color: themeColorUpdated }
+        });
+      }
 
       logger('info', 'OFFICE_UPDATE_SUCCESS', { userId, officeId, httpStatus: 200 });
       return res.status(200).json({ success: true, office: data });

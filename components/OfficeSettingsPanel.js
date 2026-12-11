@@ -3,6 +3,7 @@ import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
 import { useAuth } from '../lib/useAuth';
+import { OFFICE_THEME_COLORS, OFFICE_THEMES } from '../lib/officeTheme';
 
 const BIRTHDAY_DEFAULT = `Prezado(a) {nome},
 
@@ -22,6 +23,7 @@ export default function OfficeSettingsPanel() {
   const officeId = profile?.office_id;
   const [form, setForm] = useState({
     logo_url: '',
+    theme_color: 'yellow',
     birthday_message: '',
     birthday_message_weekly: '',
     notify_hour: 9,
@@ -56,6 +58,7 @@ export default function OfficeSettingsPanel() {
         if (!mounted || !data) return;
         setForm({
           logo_url: data.logo_url || '',
+          theme_color: data.theme_color || 'yellow',
           birthday_message: data.birthday_message || BIRTHDAY_DEFAULT,
           birthday_message_weekly: data.birthday_message_weekly || BIRTHDAY_WEEKLY_DEFAULT,
           notify_hour: data.notify_hour ?? 9,
@@ -69,6 +72,7 @@ export default function OfficeSettingsPanel() {
             if (!mounted || !data) return;
             setForm({
               logo_url: data.logo_url || '',
+              theme_color: data.theme_color || 'yellow',
               birthday_message: data.birthday_message || BIRTHDAY_DEFAULT,
               birthday_message_weekly: data.birthday_message_weekly || BIRTHDAY_WEEKLY_DEFAULT,
               notify_hour: data.notify_hour ?? 9,
@@ -269,6 +273,50 @@ export default function OfficeSettingsPanel() {
               </button>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Cor principal do escritório */}
+      <section className="bg-[#1B1D1E] rounded-lg shadow p-4" data-testid="office-theme-section">
+        <h3 className="font-bold text-sm text-gray-100 mb-1">🎨 Cor Principal do Escritório</h3>
+        <p className="text-xs text-gray-500 mb-3">
+          Escolha a cor de destaque aplicada em botões, abas ativas e badges da área logada do seu escritório.
+        </p>
+        <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Cor principal do escritório">
+          {OFFICE_THEME_COLORS.map((color) => {
+            const theme = OFFICE_THEMES[color];
+            const selected = form.theme_color === color;
+            return (
+              <button
+                key={color}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => setForm((f) => ({ ...f, theme_color: color }))}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold transition ${
+                  selected
+                    ? 'border-neutral-400 bg-neutral-800 text-white shadow-sm'
+                    : 'border-[#2A2D2F] bg-[#181A1B] text-gray-400 hover:text-gray-200 hover:border-neutral-600'
+                }`}
+                data-testid={`theme-option-${color}`}
+              >
+                <span
+                  className="inline-block w-4 h-4 rounded-full border border-white/20"
+                  style={{ backgroundColor: theme.accent }}
+                />
+                {theme.label}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => save({ theme_color: form.theme_color }, 'theme')}
+            disabled={saving === 'theme'}
+            className="px-4 py-2 rounded bg-nc-yellow text-nc-black text-sm font-bold hover:bg-yellow-400 disabled:opacity-60 transition shadow-xs"
+            data-testid="save-theme-color"
+          >
+            {saving === 'theme' ? 'Salvando...' : 'Salvar Cor'}
+          </button>
         </div>
       </section>
 

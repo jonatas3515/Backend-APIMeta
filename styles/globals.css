@@ -28,6 +28,7 @@ body {
   --office-accent: #E6B21A;
   --office-accent-soft: rgba(230, 178, 26, 0.12);
   --office-accent-border: rgba(230, 178, 26, 0.35);
+  --office-accent-text: #000000;
 }
 
 @layer base {

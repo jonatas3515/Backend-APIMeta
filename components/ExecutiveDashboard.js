@@ -26,7 +26,7 @@ function shortDate(value) {
 
 export default function ExecutiveDashboard({ onNavigateTab }) {
   const navigate = (tab, extra = '') => {
-    if (onNavigateTab) return onNavigateTab(tab);
+    if (onNavigateTab) return onNavigateTab(tab, extra);
     if (typeof window !== 'undefined') window.location.href = `/?tab=${tab}${extra}`;
   };
   const { profile } = useAuth();
@@ -189,7 +189,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           onClick={() => setView('executive')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm flex items-center gap-2 ${
             view === 'executive'
-              ? 'bg-[var(--office-accent)] text-nc-black'
+              ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)]'
               : 'bg-[#1B1D1E] text-gray-400 hover:text-white border border-gray-800 hover:border-gray-700'
           }`}
         >
@@ -199,7 +199,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           onClick={() => setView('funil')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm flex items-center gap-2 ${
             view === 'funil'
-              ? 'bg-[var(--office-accent)] text-nc-black'
+              ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)]'
               : 'bg-[#1B1D1E] text-gray-400 hover:text-white border border-gray-800 hover:border-gray-700'
           }`}
         >
@@ -260,7 +260,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           {/* Ação Primária na cor de destaque do escritório */}
           <button
             onClick={() => navigate('cases', '&new=1')}
-            className="p-2.5 rounded-md bg-[var(--office-accent)] hover:brightness-110 text-black font-semibold text-xs shadow-sm transition flex items-center justify-center gap-1.5"
+            className="p-2.5 rounded-md bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] font-semibold text-xs shadow-sm transition flex items-center justify-center gap-1.5"
             data-testid="action-new-case"
           >
             <NavIcon name="plus" size={14} /> Novo Caso
@@ -279,7 +279,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
             <NavIcon name="calendar" size={14} /> Agenda de Prazos
           </button>
           <button
-            onClick={() => navigate('cases')}
+            onClick={() => navigate('fee-services', '&view=simulations')}
             className="p-2.5 rounded-md bg-[#1E2022] hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-800 hover:border-gray-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
           >
             <NavIcon name="money" size={14} /> Simular Honorários

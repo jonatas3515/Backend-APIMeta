@@ -142,7 +142,7 @@ export default function TasksQuickPanel() {
           className={`text-xs px-2.5 py-1.5 rounded-md font-semibold transition shadow-sm ${
             showForm
               ? 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'
-              : 'bg-[var(--office-accent)] text-nc-black hover:brightness-110'
+              : 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] hover:brightness-110'
           }`}
           data-testid="tasks-add-btn"
         >
@@ -200,7 +200,7 @@ export default function TasksQuickPanel() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full py-2.5 rounded-xl bg-[var(--office-accent)] hover:brightness-110 text-nc-black font-extrabold text-xs sm:text-sm transition shadow disabled:brightness-75 disabled:opacity-60"
+            className="w-full py-2.5 rounded-xl bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] font-extrabold text-xs sm:text-sm transition shadow disabled:brightness-75 disabled:opacity-60"
           >
             {saving ? 'Salvando...' : 'Adicionar Tarefa'}
           </button>

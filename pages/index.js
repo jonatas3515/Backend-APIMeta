@@ -16,6 +16,7 @@ import FeeAdminPanel from '../components/FeeAdminPanel';
 import OfficeAIAssistant from '../components/OfficeAIAssistant';
 import KnowledgeBaseManager from '../components/KnowledgeBaseManager';
 import { resolveLegacyQuery, buildInternalUrl } from '../lib/router';
+import { officeThemeVars, normalizeThemeColor } from '../lib/officeTheme';
 import { NAV_ITEMS } from '../lib/tabResolver';
 import Login from '../components/Login';
 import LandingPage from '../components/LandingPage';
@@ -202,16 +203,31 @@ export default function Home() {
     };
   }, [authUser, profile, notifPrefs]);
 
-  const handleTabChange = (newTab) => {
+  const handleTabChange = (newTab, extra = '') => {
     setActiveTab(newTab);
+    const viewMatch = /[?&]view=([^&]+)/.exec(extra || '');
+    if (newTab === 'fee-services' && viewMatch) setFeeView(viewMatch[1]);
     try {
       localStorage.setItem('jusjnc_active_tab', newTab);
     } catch (e) {}
     if (typeof window !== 'undefined') {
-      const newUrl = buildInternalUrl({ tab: newTab });
+      const newUrl = buildInternalUrl({ tab: newTab }) + (extra || '');
       window.history.pushState(null, '', newUrl);
     }
   };
+
+  const [officeThemeColor, setOfficeThemeColor] = useState('yellow');
+  useEffect(() => {
+    setOfficeThemeColor(normalizeThemeColor(profile?.office?.theme_color));
+  }, [profile?.office?.theme_color]);
+  useEffect(() => {
+    const handler = (event) => {
+      const office = event?.detail?.office || event?.detail;
+      if (office?.theme_color) setOfficeThemeColor(normalizeThemeColor(office.theme_color));
+    };
+    window.addEventListener('nc:office-updated', handler);
+    return () => window.removeEventListener('nc:office-updated', handler);
+  }, []);
 
   const isTabAllowed = (tab, view) => {
     if (authLoading || (authUser && !profile)) return true;
@@ -523,7 +539,7 @@ export default function Home() {
         <link rel="icon" href="/Logo transparente.png" />
       </Head>
       
-      <div className="nc-internal flex flex-col md:flex-row h-screen bg-[#181A1B] text-gray-100 overflow-hidden">
+      <div className="nc-internal flex flex-col md:flex-row h-screen bg-[#181A1B] text-gray-100 overflow-hidden" style={officeThemeVars(officeThemeColor)}>
         <Sidebar activeTab={activeTab} onChangeTab={handleTabChange} />
 
         {/* Conteúdo principal */}
@@ -668,7 +684,7 @@ export default function Home() {
               )}
             </>
           ) : activeTab === 'dashboard' ? (
-            <ExecutiveDashboard onNavigateTab={(tab) => handleTabChange(tab)} />
+            <ExecutiveDashboard onNavigateTab={(tab, extra) => handleTabChange(tab, extra)} />
           ) : activeTab === 'priorities' ? (
             <PrioridadesPanel />
           ) : activeTab === 'tasks' ? (

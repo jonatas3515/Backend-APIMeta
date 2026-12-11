@@ -57,13 +57,18 @@ export default function OfficeBadge({ layout = 'footer' }) {
   const showUpgradeButton = canUpgrade && (inTrial || !isEnterprise);
 
   if (layout === 'header') {
+    const nameWords = String(current.name || '').trim().split(/\s+/).filter(Boolean);
+    const nameLine1 = nameWords.length > 1 ? nameWords.slice(0, -1).join(' ') : (nameWords[0] || '');
+    const nameLine2 = nameWords.length > 1 ? nameWords[nameWords.length - 1] : null;
     return (
       <div className="flex flex-col min-w-0 gap-1" data-testid="office-badge">
         <span
-          className="text-[11px] font-semibold text-neutral-200 leading-tight line-clamp-2 break-words"
+          className="text-[11px] font-semibold text-neutral-200 leading-tight"
           title={current.name}
+          data-testid="office-name-lines"
         >
-          {current.name}
+          <span className="block break-words">{nameLine1}</span>
+          {nameLine2 && <span className="block break-words">{nameLine2}</span>}
         </span>
         <span
           className={`self-start text-[9px] px-1.5 py-0.5 rounded font-bold whitespace-nowrap ${
