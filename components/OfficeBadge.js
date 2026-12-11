@@ -16,7 +16,7 @@ const PLAN_LABELS = {
   enterprise: 'ENTERPRISE'
 };
 
-export default function OfficeBadge() {
+export default function OfficeBadge({ layout = 'footer' }) {
   const { profile } = useAuth();
   const [office, setOffice] = useState(null);
   const [showPlans, setShowPlans] = useState(false);
@@ -54,57 +54,50 @@ export default function OfficeBadge() {
   const inTrial = isTrialActive(current);
   const trialDays = calculateTrialDaysRemaining(current.trial_ends_at);
   const isEnterprise = planKey === 'enterprise';
+  const showUpgradeButton = canUpgrade && (inTrial || !isEnterprise);
+
+  if (layout === 'header') {
+    return (
+      <div className="flex flex-col min-w-0 gap-1" data-testid="office-badge">
+        <span
+          className="text-[11px] font-semibold text-neutral-200 leading-tight line-clamp-2 break-words"
+          title={current.name}
+        >
+          {current.name}
+        </span>
+        <span
+          className={`self-start text-[9px] px-1.5 py-0.5 rounded font-bold whitespace-nowrap ${
+            inTrial
+              ? 'bg-red-500/10 text-red-300 border border-red-500/30'
+              : isEnterprise
+                ? 'bg-red-950/40 text-red-300 border border-red-500/30'
+                : 'bg-neutral-800 text-neutral-200 border border-neutral-700'
+          }`}
+          data-testid="office-plan-badge"
+          title={inTrial ? `${trialDays} dias restantes de teste grátis` : `Plano ${planLabel}`}
+        >
+          {inTrial ? `${trialDays} dias restantes` : planLabel}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <>
-      <div className="w-full flex flex-col items-center gap-1.5 px-1 py-2 text-center" data-testid="office-badge">
-        <span className="text-[10px] font-semibold text-nc-gray-300 leading-tight w-full line-clamp-2 break-words" title={current.name}>
-          {current.name}
-        </span>
-
-        {inTrial ? (
-          <div className="w-full flex flex-col items-center gap-1">
-            <span
-              className="text-[9px] px-1.5 py-0.5 rounded font-bold bg-red-500/10 text-red-300 border border-red-500/30 w-full truncate text-center"
-              data-testid="office-plan-badge"
-              title={`${trialDays} dias restantes de teste grátis`}
-            >
-              {trialDays} dias restantes
-            </span>
-            {canUpgrade && (
-              <button
-                type="button"
-                onClick={() => setShowPlans(true)}
-                className="w-full text-[9px] py-1 px-1 bg-red-600 hover:bg-red-700 text-white font-extrabold rounded shadow-sm transition"
-              >
-                Fazer Upgrade
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="w-full flex flex-col items-center gap-1">
-            <span
-              className={`text-[8px] px-1.5 py-0.5 rounded font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap max-w-full ${
-                isEnterprise
-                  ? 'bg-red-950/40 text-red-300 border border-red-500/30'
-                  : 'bg-neutral-800 text-neutral-200 border border-neutral-700'
-              }`}
-              data-testid="office-plan-badge"
-            >
-              {planLabel}
-            </span>
-            {!isEnterprise && canUpgrade && (
-              <button
-                type="button"
-                onClick={() => setShowPlans(true)}
-                className="text-[9px] text-red-300 hover:text-red-200 underline font-semibold transition"
-              >
-                Solicitar Upgrade
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+      {showUpgradeButton && (
+        <button
+          type="button"
+          onClick={() => setShowPlans(true)}
+          className={`w-full rounded-md transition font-extrabold ${
+            inTrial
+              ? 'text-[10px] py-1.5 px-2 bg-red-600 hover:bg-red-700 text-white shadow-sm'
+              : 'text-[10px] py-1 px-2 bg-neutral-800 hover:bg-neutral-700 text-red-300 border border-neutral-700'
+          }`}
+          data-testid="office-upgrade-btn"
+        >
+          {inTrial ? 'Fazer Upgrade' : 'Solicitar Upgrade'}
+        </button>
+      )}
       <SubscriptionModal open={showPlans} onClose={() => setShowPlans(false)} />
     </>
   );

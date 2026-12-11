@@ -70,16 +70,17 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
       <div
         className={`hidden md:flex ${widthClass} bg-nc-black flex-col items-stretch py-4 border-r border-nc-gray-800 flex-shrink-0`}
       >
-        <div className="px-4 flex items-center" title={officeName}>
+        <div className="px-3 flex items-start gap-2.5" title={officeName}>
           {officeLogo ? (
             <img
               src={officeLogo}
               alt={officeName}
-              className="h-10 w-auto max-w-[168px] object-contain"
+              className="w-11 h-11 object-contain shrink-0"
             />
           ) : (
-            <img src="/JNC.png" alt="JNC Logo" className="h-10 w-10 object-contain" />
+            <img src="/JNC.png" alt="JNC Logo" className="w-11 h-11 object-contain shrink-0" />
           )}
+          <OfficeBadge layout="header" />
         </div>
 
         <nav className="flex-1 flex flex-col space-y-1 mt-5 w-full px-3 overflow-y-auto scrollbar-thin">

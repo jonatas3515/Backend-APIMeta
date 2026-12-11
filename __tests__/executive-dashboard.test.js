@@ -77,8 +77,10 @@ describe('ExecutiveDashboard', () => {
 
     await waitFor(() => expect(screen.getByTestId('kpi-cases')).toHaveTextContent('12'));
     expect(screen.getByTestId('kpi-patrimony')).toHaveTextContent('250.000');
-    expect(screen.getByTestId('kpi-urgent')).toHaveTextContent('1');
-    expect(screen.getByTestId('kpi-conversations')).toHaveTextContent('1');
+    expect(screen.getByTestId('kpi-court')).toHaveTextContent('TRT');
+    expect(screen.getByTestId('kpi-step')).toHaveTextContent('Instrução');
+    expect(screen.getByTestId('today-upcoming')).toHaveTextContent('1');
+    expect(screen.getByTestId('today-whatsapp')).toHaveTextContent('1');
     expect(screen.getByTestId('dashboard-greeting')).toHaveTextContent('Jonatas');
     expect(screen.getByText('Caso Urgente')).toBeInTheDocument();
     expect(screen.getByTestId('kpi-new-month')).toBeInTheDocument();

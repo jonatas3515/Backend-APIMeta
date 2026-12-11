@@ -42,7 +42,7 @@ function BarRow({ label, count, total, isMax = false }) {
   );
 }
 
-export default function ProcessAnalyticsPanel() {
+export default function ProcessAnalyticsPanel({ hideSummaryCards = false }) {
   const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -73,7 +73,8 @@ export default function ProcessAnalyticsPanel() {
 
   return (
     <div className="space-y-4" data-testid="process-analytics">
-      {/* KPIs */}
+      {/* KPIs resumidos — ocultos quando embutido em outra visão (ex.: Dashboard) */}
+      {!hideSummaryCards && (
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="p-3.5 bg-[#1E2022] rounded-xl border border-gray-800 hover:border-gray-700 transition">
           <p className="text-xs text-gray-400">Processos Ativos</p>
@@ -94,6 +95,7 @@ export default function ProcessAnalyticsPanel() {
           </p>
         </div>
       </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Por Tribunal */}
