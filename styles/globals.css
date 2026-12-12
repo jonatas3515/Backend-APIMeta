@@ -603,3 +603,9 @@ html[data-theme="light"] .nc-internal .bg-rose-600.text-white {
 html[data-theme="light"] .nc-internal .nc-kpi-value {
   color: #18181B;
 }
+
+/* Barrinha lateral accent (cards KPI, paineis): manter a cor do escritorio
+   mesmo quando o elemento tambem tem borda generica clara */
+html[data-theme="light"] .nc-internal .border-l-\[var\(--office-accent\)\] {
+  border-left-color: var(--office-accent);
+}
