@@ -68,7 +68,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
     <>
       {/* Desktop sidebar */}
       <div
-        className={`nc-accentbar hidden md:flex ${widthClass} bg-nc-black flex-col items-stretch py-4 border-r border-white/[0.06] flex-shrink-0`}
+        className={`nc-keep-dark hidden md:flex ${widthClass} bg-nc-black flex-col items-stretch py-4 border-r border-white/[0.06] flex-shrink-0`}
       >
         <div className="px-3 flex items-center justify-center gap-2.5" title={officeName}>
           {officeLogo ? (
@@ -90,7 +90,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
               onClick={() => handleClick(item)}
               className={`w-full h-11 min-h-[44px] rounded-lg transition relative flex items-center gap-2.5 px-3 ${
                 activeTab === item.key
-                  ? 'text-white bg-white/[0.04] border-l-[3px] border-l-[var(--office-accent)]'
+                  ? 'text-white bg-white/[0.06] border-l-[3px] border-l-[var(--office-accent)]'
                   : 'text-nc-gray-400 hover:text-nc-white hover:bg-nc-gray-800/40'
               }`}
               title={item.label}
@@ -120,7 +120,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
       </div>
 
       {/* Mobile bottom nav */}
-      <div className="nc-accentbar md:hidden fixed bottom-0 left-0 right-0 h-16 bg-nc-black border-t border-white/[0.06] z-50 flex items-stretch justify-around px-1">
+      <div className="nc-keep-dark md:hidden fixed bottom-0 left-0 right-0 h-16 bg-nc-black border-t border-white/[0.06] z-50 flex items-stretch justify-around px-1">
         {primaryItems.map((item) => (
           <button
             key={item.key}
@@ -162,7 +162,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
       {/* Drawer "Mais" — desliza acima da barra inferior */}
       {moreOpen && (
         <nav
-          className="nc-accentbar md:hidden fixed bottom-16 left-0 right-0 bg-nc-black border-t border-white/[0.06] z-50 max-h-[60vh] overflow-y-auto"
+          className="nc-keep-dark md:hidden fixed bottom-16 left-0 right-0 bg-nc-black border-t border-white/[0.06] z-50 max-h-[60vh] overflow-y-auto"
           aria-label="Mais opções"
         >
           {overflowItems.map((item) => (
@@ -171,7 +171,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
               onClick={() => handleClick(item)}
               className={`w-full flex items-center gap-3 px-4 min-h-[44px] py-2 text-left transition border-b border-white/[0.04] ${
                 activeTab === item.key
-                  ? 'text-white bg-white/[0.04] border-l-[3px] border-l-[var(--office-accent)]'
+                  ? 'text-white bg-white/[0.06] border-l-[3px] border-l-[var(--office-accent)]'
                   : 'text-nc-gray-300 hover:bg-nc-gray-800/30'
               }`}
             >

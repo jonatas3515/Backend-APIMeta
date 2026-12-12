@@ -226,7 +226,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
         </div>
         <div className="p-4 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-sm border-l-4 border-l-[var(--office-accent)]">
           <p className="text-xs text-gray-400 flex items-center gap-1.5"><NavIcon name="money" size={14} /> Patrimônio Sob Gestão</p>
-          <p className="text-2xl font-black text-[var(--office-accent-fg)] mt-1" data-testid="kpi-patrimony">{loading ? '…' : brl(metrics?.case_value?.total)}</p>
+          <p className="text-2xl font-black text-[var(--office-accent-fg)] nc-kpi-value mt-1" data-testid="kpi-patrimony">{loading ? '…' : brl(metrics?.case_value?.total)}</p>
           <span className="text-[10px] text-gray-500">Ativo circulante</span>
         </div>
         <div className="p-4 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-sm border-l-4 border-l-white/[0.10]">
