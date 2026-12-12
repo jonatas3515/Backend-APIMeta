@@ -90,7 +90,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
               onClick={() => handleClick(item)}
               className={`w-full h-11 min-h-[44px] rounded-lg transition relative flex items-center gap-2.5 px-3 ${
                 activeTab === item.key
-                  ? 'text-white bg-neutral-800/80 border border-white/[0.10] shadow-sm'
+                  ? 'text-white bg-white/[0.04] border-l-[3px] border-l-[var(--office-accent)]'
                   : 'text-nc-gray-400 hover:text-nc-white hover:bg-nc-gray-800/40'
               }`}
               title={item.label}
@@ -101,7 +101,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
           ))}
         </nav>
 
-        <div className="w-full px-3 pb-2 mt-2 border-t border-white/[0.06] pt-2 flex flex-col items-stretch gap-1.5">
+        <div className="w-full px-3 pb-2 mt-2 border-t-0 pt-2 flex flex-col items-stretch gap-1.5">
           {!profile?.is_master && (
             <div className="px-1">
               <UserRoleBadge role={profile?.role} isMaster={false} compact className="text-[9px] px-1.5 py-0.5" />
@@ -171,7 +171,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
               onClick={() => handleClick(item)}
               className={`w-full flex items-center gap-3 px-4 min-h-[44px] py-2 text-left transition border-b border-white/[0.04] ${
                 activeTab === item.key
-                  ? 'text-white bg-neutral-800/80'
+                  ? 'text-white bg-white/[0.04] border-l-[3px] border-l-[var(--office-accent)]'
                   : 'text-nc-gray-300 hover:bg-nc-gray-800/30'
               }`}
             >

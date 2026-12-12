@@ -47,8 +47,10 @@ describe('Sidebar - navegacao mobile e desktop', () => {
     const activeButton = Array.from(desktopNav.querySelectorAll('button')).find((button) => button.title === 'Chat');
 
     expect(activeButton).toHaveClass('text-white');
-    expect(activeButton).toHaveClass('bg-neutral-800/80');
-    expect(activeButton).toHaveClass('border-white/[0.10]');
+    expect(activeButton).toHaveClass('bg-white/[0.04]');
+    expect(activeButton).toHaveClass('border-l-[3px]');
+    expect(activeButton).toHaveClass('border-l-[var(--office-accent)]');
+    expect(activeButton).not.toHaveClass('border');
     expect(activeButton).not.toHaveClass('text-nc-yellow');
     expect(activeButton).not.toHaveClass('border-nc-yellow/30');
     expect(activeButton).toHaveClass('min-h-[44px]');

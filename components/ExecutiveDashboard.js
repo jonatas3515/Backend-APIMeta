@@ -132,7 +132,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       </div>
 
       {/* Card de Destaque: Resumo de Hoje (absorvido do legado) */}
-      <div className="bg-[#1B1D1E] border border-white/[0.06] rounded-2xl p-5 shadow-lg relative overflow-hidden">
+      <div className="bg-transparent border-0 p-0">
         <div className="flex items-center gap-3 mb-4">
           <NavIcon name="calendar" size={20} className="text-neutral-200" />
           <div>
@@ -244,7 +244,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       </div>
 
       {/* Graficos */}
-      <section className="bg-[#1B1D1E] border border-white/[0.06] rounded-2xl shadow-lg p-5">
+      <section className="bg-transparent border-0 p-0">
         <h2 className="font-bold text-sm text-white mb-4 flex items-center gap-2">
           <NavIcon name="chart" size={16} className="text-white" /> Distribuição Processual
         </h2>

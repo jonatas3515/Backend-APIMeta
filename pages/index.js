@@ -545,7 +545,7 @@ export default function Home() {
 
         {/* Conteúdo principal */}
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#181A1B]">
-          <header className="flex items-center px-2 sm:px-3 py-2 bg-[#1B1D1E] border-b border-white/[0.06] z-10 gap-1.5 sm:gap-2 relative overflow-x-auto scrollbar-none text-white">
+          <header className="flex items-center px-2 sm:px-3 py-2 bg-[#1B1D1E] border-b-0 z-10 gap-1.5 sm:gap-2 relative overflow-x-auto scrollbar-none text-white">
             {profile?.office?.logo_url ? (
               <img src={profile.office.logo_url} alt={profile.office.name || 'Logo'} className="md:hidden h-7 w-auto max-w-[100px] object-contain flex-shrink-0 rounded" />
             ) : (
