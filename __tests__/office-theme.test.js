@@ -82,13 +82,18 @@ describe('officeTheme helper', () => {
     expect(normalizeThemeColor(null)).toBe('yellow');
   });
 
-  test('officeThemeVars retorna os 4 tokens com contraste legível', () => {
+  test('officeThemeVars retorna os 6 tokens com contraste legível', () => {
     const vars = officeThemeVars('red');
     expect(vars['--office-accent']).toBe('#DC2626');
     expect(vars['--office-accent-soft']).toMatch(/rgba/);
     expect(vars['--office-accent-border']).toMatch(/rgba/);
     expect(vars['--office-accent-text']).toBe('#FFFFFF');
+    expect(vars['--office-accent-fg']).toBe('#DC2626');
+    expect(vars['--office-accent-fg-light']).toBe('#B91C1C');
     expect(officeThemeVars('gold')['--office-accent-text']).toBe('#000000');
+    // Amarelo/dourado precisam de tom mais fechado para texto sobre fundo branco
+    expect(officeThemeVars('yellow')['--office-accent-fg-light']).toBe('#92600A');
+    expect(officeThemeVars('gold')['--office-accent-fg-light']).toBe('#7A5510');
   });
 });
 

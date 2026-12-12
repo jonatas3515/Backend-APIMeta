@@ -28,6 +28,7 @@ import MonthlyCalendarPanel from '../components/MonthlyCalendarPanel';
 import RelatoriosPanel from '../components/RelatoriosPanel';
 import Setup from './setup';
 import { useAuth } from '../lib/useAuth';
+import { useThemeMode, applyThemeMode } from '../lib/themeMode';
 import useAreaFilter from '../hooks/useAreaFilter';
 import { normalizeLegalArea } from '../lib/legalAreas';
 import Head from 'next/head';
@@ -70,6 +71,12 @@ export default function Home() {
   const lastProcessedAsPath = useRef('');
   const lastConversationQuery = useRef(null);
   const { authUser, profile, loading: authLoading, signOut, canAccess, isMaster } = useAuth();
+  const { themeMode, toggleThemeMode } = useThemeMode();
+
+  // Landing/login permanecem sempre no tema escuro
+  useEffect(() => {
+    if (!authUser && !authLoading) applyThemeMode('dark');
+  }, [authUser, authLoading]);
   const { selectedArea, setSelectedArea } = useAreaFilter();
   const [showNewConvModal, setShowNewConvModal] = useState(false);
   const [newPhone, setNewPhone] = useState('');
@@ -597,6 +604,15 @@ export default function Home() {
                 title="Buscar"
               >
                 <NavIcon name="search" size={16} />
+              </button>
+              <button
+                onClick={toggleThemeMode}
+                className="p-2 text-gray-400 hover:text-white rounded-full hover:bg-white/[0.08] transition"
+                title={themeMode === 'dark' ? 'Tema claro' : 'Tema escuro'}
+                aria-label={themeMode === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}
+                data-testid="theme-toggle"
+              >
+                <NavIcon name={themeMode === 'dark' ? 'sun' : 'moon'} size={16} />
               </button>
               <AreaFilterSelector compact />
               <NotificationProvider>

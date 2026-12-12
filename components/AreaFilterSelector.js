@@ -37,7 +37,7 @@ export default function AreaFilterSelector({ compact = false, showClear = true }
       </select>
       {isActive && (
         <>
-          <span className="hidden sm:inline text-xs font-semibold text-[var(--office-accent)] truncate max-w-[120px]">
+          <span className="hidden sm:inline text-xs font-semibold text-[var(--office-accent-fg)] truncate max-w-[120px]">
             {getLegalAreaLabel(selectedArea)}
           </span>
           {showClear && (

@@ -161,7 +161,7 @@ export default function LegalClassification({ conversation, onUpdate }) {
           <h3 className="font-bold text-white flex items-center gap-1.5"><NavIcon name="file" size={15} /> Classificação Jurídica</h3>
           <button
             onClick={() => setEditing(true)}
-            className="text-sm text-[var(--office-accent)] hover:hover:brightness-125 font-medium transition"
+            className="text-sm text-[var(--office-accent-fg)] hover:hover:brightness-125 font-medium transition"
           >
             <NavIcon name="pencil" size={13} className="inline-block mr-1 -mt-0.5" /> Editar
           </button>

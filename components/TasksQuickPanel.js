@@ -7,7 +7,7 @@ import NavIcon from './NavIcons';
 
 const PRIORITIES = {
   alta: { label: 'Alta', dot: 'bg-red-500', badge: 'bg-red-500/20 text-red-400 border-red-500/30' },
-  media: { label: 'Média', dot: 'bg-[var(--office-accent)]', badge: 'bg-[var(--office-accent-soft)] text-[var(--office-accent)] border-[var(--office-accent-border)]' },
+  media: { label: 'Média', dot: 'bg-[var(--office-accent)]', badge: 'bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border-[var(--office-accent-border)]' },
   baixa: { label: 'Baixa', dot: 'bg-neutral-500', badge: 'bg-neutral-800/80 text-neutral-300 border-white/[0.10]' }
 };
 
@@ -132,7 +132,7 @@ export default function TasksQuickPanel() {
         <h2 className="font-bold text-sm text-white flex items-center gap-2">
           <NavIcon name="tasks" size={16} className="text-white" /> Tarefas Jurídicas
           {pending > 0 && (
-            <span className="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-[var(--office-accent-soft)] text-[var(--office-accent)] border border-[var(--office-accent-border)] font-bold" data-testid="tasks-pending-count">
+            <span className="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border border-[var(--office-accent-border)] font-bold" data-testid="tasks-pending-count">
               {pending} pendente(s)
             </span>
           )}
@@ -162,7 +162,7 @@ export default function TasksQuickPanel() {
           <button
             type="button"
             onClick={handleUndo}
-            className="font-bold text-[var(--office-accent)] hover:underline shrink-0"
+            className="font-bold text-[var(--office-accent-fg)] hover:underline shrink-0"
           >
             Desfazer
           </button>

@@ -16,8 +16,9 @@ describe('Internal visual polish', () => {
     expect(adminPanel).toContain('nc-internal min-h-screen');
     expect(changePassword).toContain('nc-internal min-h-screen');
     expect(globals).toContain('.nc-internal input:not([type="checkbox"])');
-    expect(globals).toContain('@apply bg-neutral-900 text-neutral-100 border-white/[0.10];');
-    expect(globals).toContain('@apply border-neutral-500 outline-none ring-1 ring-neutral-500;');
+    expect(globals).toContain('background-color: #171717;');
+    expect(globals).toContain('border-color: rgba(255, 255, 255, 0.10);');
+    expect(globals).toContain('border-color: #737373;');
     expect(globals).toContain('.nc-internal select option');
   });
 

@@ -219,14 +219,14 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           <p className="text-xs text-gray-400 flex items-center gap-1.5"><NavIcon name="cases" size={14} /> Casos Ativos</p>
           <p className="text-2xl font-bold text-white mt-1" data-testid="kpi-cases">{loading ? '…' : (metrics?.total ?? cases.length)}</p>
           {newThisMonth > 0 && (
-            <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full bg-[var(--office-accent-soft)] text-[var(--office-accent)] border border-[var(--office-accent-border)] font-semibold" data-testid="kpi-new-month">
+            <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border border-[var(--office-accent-border)] font-semibold" data-testid="kpi-new-month">
               +{newThisMonth} este mês
             </span>
           )}
         </div>
         <div className="p-4 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-sm border-l-4 border-l-[var(--office-accent)]">
           <p className="text-xs text-gray-400 flex items-center gap-1.5"><NavIcon name="money" size={14} /> Patrimônio Sob Gestão</p>
-          <p className="text-2xl font-black text-[var(--office-accent)] mt-1" data-testid="kpi-patrimony">{loading ? '…' : brl(metrics?.case_value?.total)}</p>
+          <p className="text-2xl font-black text-[var(--office-accent-fg)] mt-1" data-testid="kpi-patrimony">{loading ? '…' : brl(metrics?.case_value?.total)}</p>
           <span className="text-[10px] text-gray-500">Ativo circulante</span>
         </div>
         <div className="p-4 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-sm border-l-4 border-l-white/[0.10]">
@@ -311,7 +311,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
               <tbody className="divide-y divide-gray-800/80">
                 {upcoming.map((c) => (
                   <tr key={c.id} className="hover:bg-white/[0.08]/40 transition">
-                    <td className={`py-3 font-semibold ${compareDateOnly(c.deadline_date, todayDateOnly()) < 0 ? 'text-red-400' : 'text-[var(--office-accent)]'}`}>
+                    <td className={`py-3 font-semibold ${compareDateOnly(c.deadline_date, todayDateOnly()) < 0 ? 'text-red-400' : 'text-[var(--office-accent-fg)]'}`}>
                       {shortDate(c.deadline_date)}
                     </td>
                     <td className="py-3 text-white font-medium">{c.title}</td>
@@ -319,7 +319,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
                     <td className="py-3 text-right">
                       <button
                         onClick={() => navigate('cases', `&caseId=${c.id}`)}
-                        className="text-xs text-[var(--office-accent)] hover:brightness-110 hover:underline font-semibold"
+                        className="text-xs text-[var(--office-accent-fg)] hover:brightness-110 hover:underline font-semibold"
                       >
                         Abrir →
                       </button>

@@ -21,10 +21,10 @@ function BarRow({ label, count, total, isMax = false }) {
   return (
     <div className="mb-2.5">
       <div className="flex justify-between text-xs mb-1 font-medium">
-        <span className={isMax ? 'text-[var(--office-accent)] font-bold flex items-center gap-1.5' : 'text-gray-300'}>
+        <span className={isMax ? 'text-[var(--office-accent-fg)] font-bold flex items-center gap-1.5' : 'text-gray-300'}>
           {label}
         </span>
-        <span className={isMax ? 'text-[var(--office-accent)] font-bold' : 'text-gray-400'}>
+        <span className={isMax ? 'text-[var(--office-accent-fg)] font-bold' : 'text-gray-400'}>
           {count} ({pct}%)
         </span>
       </div>
@@ -82,15 +82,15 @@ export default function ProcessAnalyticsPanel({ hideSummaryCards = false }) {
         </div>
         <div className="p-3.5 bg-[#1E2022] rounded-xl border border-white/[0.06] hover:border-[var(--office-accent-border)] transition">
           <p className="text-xs text-gray-400 font-medium">Valor em Causas</p>
-          <p className="text-xl font-black text-[var(--office-accent)] mt-0.5" data-testid="kpi-value">{formatBRL(metrics.case_value?.total)}</p>
+          <p className="text-xl font-black text-[var(--office-accent-fg)] mt-0.5" data-testid="kpi-value">{formatBRL(metrics.case_value?.total)}</p>
         </div>
         <div className="p-3.5 bg-[#1E2022] rounded-xl border border-white/[0.06] hover:border-[var(--office-accent-border)] transition">
           <p className="text-xs text-gray-400">Tribunal Principal</p>
-          <p className="text-xl font-bold text-[var(--office-accent)] mt-0.5 truncate" data-testid="kpi-court">{topCourt && topCourt[1] > 0 ? topCourt[0] : '-'}</p>
+          <p className="text-xl font-bold text-[var(--office-accent-fg)] mt-0.5 truncate" data-testid="kpi-court">{topCourt && topCourt[1] > 0 ? topCourt[0] : '-'}</p>
         </div>
         <div className="p-3.5 bg-[#1E2022] rounded-xl border border-white/[0.06] hover:border-[var(--office-accent-border)] transition">
           <p className="text-xs text-gray-400">Fase com Maior Volume</p>
-          <p className="text-xl font-bold text-[var(--office-accent)] mt-0.5 truncate" data-testid="kpi-step">
+          <p className="text-xl font-bold text-[var(--office-accent-fg)] mt-0.5 truncate" data-testid="kpi-step">
             {topStep && topStep[1] > 0 ? (STEP_LABELS[topStep[0]] || topStep[0]) : '-'}
           </p>
         </div>

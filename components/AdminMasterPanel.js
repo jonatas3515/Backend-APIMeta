@@ -3,6 +3,8 @@ import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { apiJson } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
+import { useThemeMode } from '../lib/themeMode';
+import NavIcon from './NavIcons';
 import { safeError } from '../lib/safeLogger';
 import { calculateTrialDaysRemaining } from '../lib/plans';
 
@@ -46,6 +48,7 @@ const formatarData = (d) => {
 export default function AdminMasterPanel() {
   const router = useRouter();
   const { profile, authUser, loading: authLoading, signOut, isMaster } = useAuth();
+  const { themeMode, toggleThemeMode } = useThemeMode();
   const [tab, setTab] = useState('dashboard');
   const [offices, setOffices] = useState([]);
   const [metrics, setMetrics] = useState(null);
@@ -440,6 +443,15 @@ export default function AdminMasterPanel() {
             >
               Meu Escritório
             </a>
+            <button
+              onClick={toggleThemeMode}
+              className="p-2 text-gray-400 hover:text-white rounded-full hover:bg-white/[0.08] transition"
+              title={themeMode === 'dark' ? 'Tema claro' : 'Tema escuro'}
+              aria-label={themeMode === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}
+              data-testid="admin-theme-toggle"
+            >
+              <NavIcon name={themeMode === 'dark' ? 'sun' : 'moon'} size={16} />
+            </button>
             <button
               onClick={() => signOut && signOut()}
               className="bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white text-xs font-medium px-2.5 py-1.5 rounded-md transition border border-gray-700"

@@ -1438,7 +1438,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                             target="_blank"
                             rel="noopener noreferrer"
                             download
-                            className="text-[11px] text-gray-400 hover:text-[var(--office-accent)] transition inline-flex items-center gap-1"
+                            className="text-[11px] text-gray-400 hover:text-[var(--office-accent-fg)] transition inline-flex items-center gap-1"
                           >
                             <NavIcon name="download" size={11} /> Baixar áudio
                           </a>
@@ -1468,7 +1468,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                           download
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-gray-100 hover:text-[var(--office-accent)] hover:underline transition mt-1"
+                          className="inline-flex items-center gap-1 text-xs text-gray-100 hover:text-[var(--office-accent-fg)] hover:underline transition mt-1"
                         >
                           <NavIcon name="download" size={11} /> Baixar vídeo
                         </a>
@@ -1491,7 +1491,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                       <div className="flex items-center gap-3 mt-2">
                         <button
                           onClick={() => setExpandedMedia(msg.media_url)}
-                          className="inline-flex items-center gap-1 text-sm text-gray-100 hover:text-[var(--office-accent)] transition"
+                          className="inline-flex items-center gap-1 text-sm text-gray-100 hover:text-[var(--office-accent-fg)] transition"
                         >
                           <NavIcon name="eye" size={13} /> Ver
                         </button>
@@ -1500,7 +1500,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                           download
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-sm text-gray-100 hover:text-[var(--office-accent)] hover:underline transition"
+                          className="inline-flex items-center gap-1 text-sm text-gray-100 hover:text-[var(--office-accent-fg)] hover:underline transition"
                         >
                           <NavIcon name="download" size={13} /> Baixar
                         </a>
@@ -1512,7 +1512,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                       download
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 text-gray-100 hover:text-[var(--office-accent)] hover:underline transition"
+                      className="flex items-center gap-2 text-gray-100 hover:text-[var(--office-accent-fg)] hover:underline transition"
                     >
                       <NavIcon name="paperclip" size={13} /> {msg.text || 'Baixar arquivo'}
                     </a>
@@ -1539,7 +1539,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                     </span>
                   )}
                   {msg.media_status === 'needs_review' && (
-                    <span className="text-xs text-[var(--office-accent)] flex items-center gap-1">
+                    <span className="text-xs text-[var(--office-accent-fg)] flex items-center gap-1">
                       <NavIcon name="warning" size={12} /> Revisão necessária — resposta não pôde ser associada com segurança
                     </span>
                   )}
@@ -1551,7 +1551,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                   {msg.media_status === 'processed' && msg.media_transcript && (
                     <button
                       onClick={() => setExpandedTranscript(expandedTranscript === msg.id ? null : msg.id)}
-                      className="text-xs text-[var(--office-accent)] hover:brightness-110 font-medium mt-1 transition"
+                      className="text-xs text-[var(--office-accent-fg)] hover:brightness-110 font-medium mt-1 transition"
                     >
                       {expandedTranscript === msg.id ? 'Ocultar transcrição' : 'Ver transcrição'}
                     </button>
@@ -1575,7 +1575,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                         msg.status === 'failed'
                           ? 'text-red-600'
                           : msg.status === 'read'
-                          ? 'text-[var(--office-accent)]'
+                          ? 'text-[var(--office-accent-fg)]'
                           : msg.status === 'delivered'
                           ? 'text-gray-300'
                           : 'text-gray-400'
@@ -1700,7 +1700,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
             )}
             <button
               onClick={() => setExpandedMedia(null)}
-              className="text-white text-2xl hover:text-[var(--office-accent)] p-1"
+              className="text-white text-2xl hover:text-[var(--office-accent-fg)] p-1"
               title="Fechar"
             >
               <NavIcon name="x" size={22} />
@@ -1774,7 +1774,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
               <div className="flex items-center gap-2 flex-shrink-0">
                 <button
                   onClick={handleReplaceFile}
-                  className="text-gray-400 hover:text-[var(--office-accent)] transition"
+                  className="text-gray-400 hover:text-[var(--office-accent-fg)] transition"
                   title="Substituir"
                 >
                   <NavIcon name="refresh" size={15} />
@@ -1795,7 +1795,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
             <div className="hidden sm:flex gap-1 items-end">
             <button
               onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-              className="p-2 text-gray-400 hover:text-[var(--office-accent)] hover:bg-white/[0.08] rounded-nc transition"
+              className="p-2 text-gray-400 hover:text-[var(--office-accent-fg)] hover:bg-white/[0.08] rounded-nc transition"
               title="Emojis"
             >
               <NavIcon name="smile" size={18} />
@@ -1806,7 +1806,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
             <label
               htmlFor="chat-file-input"
               onClick={() => chatLog('media_select_started', { conversation_id_hash: hashId(conversation.id) })}
-              className="hidden sm:flex p-2 text-gray-400 hover:text-[var(--office-accent)] hover:bg-white/[0.08] rounded-nc transition cursor-pointer"
+              className="hidden sm:flex p-2 text-gray-400 hover:text-[var(--office-accent-fg)] hover:bg-white/[0.08] rounded-nc transition cursor-pointer"
               title="Enviar arquivo"
             >
               <NavIcon name="paperclip" size={18} />
@@ -1826,7 +1826,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
               className={`p-2 rounded-nc transition ${
                 isRecording
                   ? 'bg-red-500 text-white'
-                  : 'text-gray-400 hover:text-[var(--office-accent)] hover:bg-white/[0.08]'
+                  : 'text-gray-400 hover:text-[var(--office-accent-fg)] hover:bg-white/[0.08]'
               }`}
               title={isRecording ? 'Parar gravação' : 'Gravar áudio'}
               onClick={isRecording ? stopRecording : startRecording}
@@ -1851,7 +1851,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                 <>
                   <button
                     onClick={() => setShowAttachMenu(!showAttachMenu)}
-                    className="p-2 text-gray-400 hover:text-[var(--office-accent)] hover:bg-white/[0.08] rounded-nc transition"
+                    className="p-2 text-gray-400 hover:text-[var(--office-accent-fg)] hover:bg-white/[0.08] rounded-nc transition"
                     title="Anexar ou gravar"
                     data-testid="mobile-attach-btn"
                   >

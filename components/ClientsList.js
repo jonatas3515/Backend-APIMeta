@@ -330,7 +330,7 @@ export default function ClientsList({ onSelectClient }) {
                 </div>
 
                 <div className="hidden md:col-span-1 md:block text-center">
-                  <span className="inline-block bg-[var(--office-accent-soft)] text-[var(--office-accent)] border border-[var(--office-accent-border)] px-2 py-0.5 rounded text-xs font-medium">
+                  <span className="inline-block bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border border-[var(--office-accent-border)] px-2 py-0.5 rounded text-xs font-medium">
                     {client.messages?.length || 0}
                   </span>
                 </div>
@@ -343,7 +343,7 @@ export default function ClientsList({ onSelectClient }) {
                       setEditingName(client.client_name || '');
                       setEditingBirthDate(client.birth_or_foundation_date ? client.birth_or_foundation_date.slice(0, 10) : '');
                     }}
-                    className="text-gray-400 hover:text-[var(--office-accent)] text-xs font-medium p-1.5 hover:bg-white/[0.08] rounded transition inline-flex"
+                    className="text-gray-400 hover:text-[var(--office-accent-fg)] text-xs font-medium p-1.5 hover:bg-white/[0.08] rounded transition inline-flex"
                     title="Editar nome e data de nascimento"
                   >
                     <NavIcon name="pencil" size={14} />
@@ -366,7 +366,7 @@ export default function ClientsList({ onSelectClient }) {
                       </div>
                       <div>
                         <span className="block text-gray-400 text-[10px]">Mensagens</span>
-                        <span className="inline-block bg-[var(--office-accent-soft)] text-[var(--office-accent)] border border-[var(--office-accent-border)] px-2 py-0.5 rounded text-xs font-medium">
+                        <span className="inline-block bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border border-[var(--office-accent-border)] px-2 py-0.5 rounded text-xs font-medium">
                           {client.messages?.length || 0}
                         </span>
                       </div>

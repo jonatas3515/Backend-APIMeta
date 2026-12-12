@@ -273,7 +273,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
                 <div className="flex items-center gap-1 flex-shrink-0">
                   {/* Status de leitura: sutil = lido, destaque = não lido */}
                   <span
-                    className={`inline-flex items-center ${conv.unread ? 'text-[var(--office-accent)]' : 'text-gray-500'}`}
+                    className={`inline-flex items-center ${conv.unread ? 'text-[var(--office-accent-fg)]' : 'text-gray-500'}`}
                     title={conv.unread ? 'Não lido' : 'Lido'}
                   >
                     <NavIcon name="check-double" size={12} />

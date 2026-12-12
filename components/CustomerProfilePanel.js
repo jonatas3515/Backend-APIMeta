@@ -26,17 +26,17 @@ const PRIORITY_COLORS = {
 };
 
 const STATUS_BADGES = {
-  open: { text: 'Conversa Ativa', class: 'bg-[var(--office-accent-soft)] text-[var(--office-accent)] border-[var(--office-accent-border)]' },
+  open: { text: 'Conversa Ativa', class: 'bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border-[var(--office-accent-border)]' },
   closed: { text: 'Conversa Encerrada', class: 'bg-neutral-800/80 text-neutral-400 border-white/[0.10]' },
   lead: { text: 'Lead', class: 'bg-neutral-800/80 text-neutral-200 border-white/[0.10]' },
-  client: { text: 'Cliente Ativo', class: 'bg-[var(--office-accent-soft)] text-[var(--office-accent)] border-[var(--office-accent-border)]' },
+  client: { text: 'Cliente Ativo', class: 'bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border-[var(--office-accent-border)]' },
   prospect: { text: 'Prospect', class: 'bg-neutral-800/80 text-neutral-300 border-white/[0.10]' }
 };
 
 const getConsentStatus = (consents) => {
   if (!consents || consents.length === 0) return { text: 'Pendente', class: 'bg-neutral-800/80 text-neutral-300 border border-white/[0.10]' };
   const latest = consents[0];
-  if (latest.value) return { text: 'Ativo', class: 'bg-[var(--office-accent-soft)] text-[var(--office-accent)] border border-[var(--office-accent-border)]' };
+  if (latest.value) return { text: 'Ativo', class: 'bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border border-[var(--office-accent-border)]' };
   return { text: 'Revogado', class: 'bg-red-950/50 text-red-300 border border-red-800/60' };
 };
 
@@ -431,7 +431,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
                             href={d.media_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[var(--office-accent)] hover:underline text-xs"
+                            className="text-[var(--office-accent-fg)] hover:underline text-xs"
                           >
                             Visualizar
                           </a>
