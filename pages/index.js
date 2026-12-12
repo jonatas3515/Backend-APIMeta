@@ -17,6 +17,7 @@ import OfficeAIAssistant from '../components/OfficeAIAssistant';
 import KnowledgeBaseManager from '../components/KnowledgeBaseManager';
 import { resolveLegacyQuery, buildInternalUrl } from '../lib/router';
 import { officeThemeVars, normalizeThemeColor } from '../lib/officeTheme';
+import NavIcon from '../components/NavIcons';
 import { NAV_ITEMS } from '../lib/tabResolver';
 import Login from '../components/Login';
 import LandingPage from '../components/LandingPage';
@@ -544,33 +545,33 @@ export default function Home() {
 
         {/* Conteúdo principal */}
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#181A1B]">
-          <header className="flex items-center px-2 sm:px-3 py-2 bg-[#1B1D1E] border-b border-gray-800 z-10 gap-1.5 sm:gap-2 relative overflow-x-auto scrollbar-none text-white">
+          <header className="flex items-center px-2 sm:px-3 py-2 bg-[#1B1D1E] border-b border-white/[0.06] z-10 gap-1.5 sm:gap-2 relative overflow-x-auto scrollbar-none text-white">
             {profile?.office?.logo_url ? (
               <img src={profile.office.logo_url} alt={profile.office.name || 'Logo'} className="md:hidden h-7 w-auto max-w-[100px] object-contain flex-shrink-0 rounded" />
             ) : (
               <h1 className="md:hidden text-base font-bold flex-shrink-0 text-white">{profile?.office?.name?.slice(0, 15) || 'JusJNC'}</h1>
             )}
             {activeTab === 'chat' && (
-              <div className="flex gap-1 bg-gray-900/60 p-1 rounded-lg text-xs font-medium border border-gray-800">
+              <div className="flex gap-1 bg-gray-900/60 p-1 rounded-lg text-xs font-medium border border-white/[0.06]">
                 <button
                   onClick={() => setChatView('conversas')}
-                  className={`px-3 py-1 rounded transition ${
+                  className={`px-3 py-1 rounded transition inline-flex items-center gap-1.5 ${
                     chatView === 'conversas'
-                      ? 'bg-nc-yellow text-nc-black font-bold shadow-sm'
+                      ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] font-bold shadow-sm'
                       : 'text-gray-400 hover:text-white'
                   }`}
                 >
-                  💬 Conversas
+                  <NavIcon name="chat" size={14} /> Conversas
                 </button>
                 <button
                   onClick={() => setChatView('clientes')}
-                  className={`px-3 py-1 rounded transition ${
+                  className={`px-3 py-1 rounded transition inline-flex items-center gap-1.5 ${
                     chatView === 'clientes'
-                      ? 'bg-nc-yellow text-nc-black font-bold shadow-sm'
+                      ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] font-bold shadow-sm'
                       : 'text-gray-400 hover:text-white'
                   }`}
                 >
-                  👥 Clientes
+                  <NavIcon name="people" size={14} /> Clientes
                 </button>
               </div>
             )}
@@ -592,10 +593,10 @@ export default function Home() {
                     window.dispatchEvent(new CustomEvent('nc:open-global-search'));
                   }
                 }}
-                className="md:hidden p-2 text-gray-400 hover:text-white rounded-full hover:bg-gray-800 transition"
+                className="md:hidden p-2 text-gray-400 hover:text-white rounded-full hover:bg-white/[0.08] transition"
                 title="Buscar"
               >
-                🔍
+                <NavIcon name="search" size={16} />
               </button>
               <AreaFilterSelector compact />
               <NotificationProvider>
@@ -749,7 +750,7 @@ export default function Home() {
 
         {showNewConvModal && (
           <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-            <div className="bg-[#1B1D1E] rounded-xl p-6 w-full max-w-md shadow-2xl border border-gray-800 text-gray-100">
+            <div className="bg-[#1B1D1E] rounded-xl p-6 w-full max-w-md shadow-2xl border border-white/[0.06] text-gray-100">
               <h2 className="text-lg font-bold mb-4 text-white">Iniciar conversa</h2>
               <form onSubmit={handleStartConversation} className="space-y-3">
                 <div>

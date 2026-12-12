@@ -250,8 +250,8 @@ describe('ChatWindow conversation isolation', () => {
       { id: 'mU1', conversation_id: 'cA', text: 'Resposta incerta', direction: 'outbound', sender_type: 'bot', content_type: 'text', status: 'unconfirmed', created_at: '2026-09-24T10:01:00.000Z' }
     ];
     await setup({ messages, conversation: conversationA });
-    await waitFor(() => expect(screen.getByText('⛔ Não enviado — revisão necessária')).toBeInTheDocument());
-    expect(screen.getByText('⚠️ Confirmação pendente')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Não enviado — revisão necessária')).toBeInTheDocument());
+    expect(screen.getByText('Confirmação pendente')).toBeInTheDocument();
   });
 
   test('realtime sem conversation_id é descartado com segurança', async () => {

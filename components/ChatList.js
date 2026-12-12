@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { formatPhone, getFirstName } from '../lib/formatters';
 import { FUNNEL_STAGES, getFunnelStageShortLabel, getFunnelStageLabel, normalizeFunnelStage } from '../lib/funnelStages';
+import NavIcon from './NavIcons';
 
 function getFilterCounts(conversations) {
   const counts = { all: 0, unread: 0, archived: 0 };
@@ -49,7 +50,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
 
   if (loading) {
     return (
-      <div className="w-full h-full bg-[#181A1B] border-r border-gray-800 flex items-center justify-center">
+      <div className="w-full h-full bg-[#181A1B] border-r border-white/[0.06] flex items-center justify-center">
         <p className="text-gray-400">Carregando conversas...</p>
       </div>
     );
@@ -90,8 +91,8 @@ export default function ChatList({ conversations, selectedConversation, onSelect
     });
 
   return (
-    <div className="w-full h-full bg-[#181A1B] border-r border-gray-800 flex flex-col text-gray-100">
-      <div className="p-4 border-b border-gray-800 bg-[#1B1D1E]">
+    <div className="w-full h-full bg-[#181A1B] border-r border-white/[0.06] flex flex-col text-gray-100">
+      <div className="p-4 border-b border-white/[0.06] bg-[#1B1D1E]">
         <div className="flex justify-between items-center mb-3">
           <h1 className="text-xl font-bold text-white">Conversas</h1>
           <div className="flex items-center gap-1.5">
@@ -104,17 +105,17 @@ export default function ChatList({ conversations, selectedConversation, onSelect
                   console.error('Erro ao marcar lidas:', e);
                 }
               }}
-              className="px-2 py-1 bg-[#1E2022] hover:bg-gray-700 text-gray-300 border border-[#2A2D2F] rounded text-[11px] font-medium transition"
+              className="px-2 py-1 bg-[#1E2022] hover:bg-white/[0.08] text-gray-300 border border-white/[0.10] rounded text-[11px] font-medium transition inline-flex items-center gap-1"
               title="Marcar todas as conversas como lidas"
             >
-              ✓✓ Lidas
+              <NavIcon name="check-double" size={12} /> Lidas
             </button>
             <button
               onClick={onNewConversation}
-              className="w-8 h-8 bg-nc-yellow text-nc-black rounded-lg hover:bg-yellow-400 flex items-center justify-center text-xl font-bold transition shadow-sm"
+              className="w-8 h-8 bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] rounded-lg hover:brightness-110 flex items-center justify-center text-xl font-bold transition shadow-sm"
               title="Nova conversa"
             >
-              +
+              <NavIcon name="plus" size={16} />
             </button>
           </div>
         </div>
@@ -132,8 +133,8 @@ export default function ChatList({ conversations, selectedConversation, onSelect
               onClick={() => setActiveFilter(filter.key)}
               className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition border ${
                 activeFilter === filter.key
-                  ? 'bg-nc-yellow text-nc-black border-nc-yellow shadow-sm'
-                  : 'bg-[#1E2022] text-gray-300 border-[#2A2D2F] hover:border-nc-yellow hover:text-white'
+                  ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] border-[var(--office-accent)] shadow-sm'
+                  : 'bg-[#1E2022] text-gray-300 border-white/[0.10] hover:border-[var(--office-accent-border)] hover:text-white'
               }`}
               aria-label={`${filter.label} (${filterCounts[filter.key] || 0})`}
             >
@@ -150,7 +151,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
           <select
             value={triageFilters.legal_area}
             onChange={(e) => setTriageFilters({ ...triageFilters, legal_area: e.target.value })}
-            className="w-full px-2 py-1.5 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-nc-yellow"
+            className="w-full px-2 py-1.5 bg-[#1E2022] border border-white/[0.10] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
           >
             {LEGAL_AREA_OPTIONS.map(opt => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -160,7 +161,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
           <select
             value={triageFilters.municipality}
             onChange={(e) => setTriageFilters({ ...triageFilters, municipality: e.target.value })}
-            className="w-full px-2 py-1.5 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-nc-yellow"
+            className="w-full px-2 py-1.5 bg-[#1E2022] border border-white/[0.10] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
           >
             <option value="">Município</option>
             {uniqueValues('municipality').map(v => (
@@ -171,7 +172,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
           <select
             value={triageFilters.agency}
             onChange={(e) => setTriageFilters({ ...triageFilters, agency: e.target.value })}
-            className="w-full px-2 py-1.5 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-nc-yellow"
+            className="w-full px-2 py-1.5 bg-[#1E2022] border border-white/[0.10] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
           >
             <option value="">Órgão</option>
             {uniqueValues('agency').map(v => (
@@ -182,7 +183,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
           <select
             value={triageFilters.client_role}
             onChange={(e) => setTriageFilters({ ...triageFilters, client_role: e.target.value })}
-            className="w-full px-2 py-1.5 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-nc-yellow"
+            className="w-full px-2 py-1.5 bg-[#1E2022] border border-white/[0.10] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
           >
             <option value="">Papel</option>
             {uniqueValues('client_role').map(v => (
@@ -193,7 +194,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
           <select
             value={triageFilters.funnel_stage}
             onChange={(e) => setTriageFilters({ ...triageFilters, funnel_stage: e.target.value })}
-            className="w-full px-2 py-1.5 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-nc-yellow"
+            className="w-full px-2 py-1.5 bg-[#1E2022] border border-white/[0.10] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
             title="Filtrar por etapa do funil"
             data-testid="funnel-stage-filter"
           >
@@ -214,9 +215,9 @@ export default function ChatList({ conversations, selectedConversation, onSelect
             <div
               key={conv.id}
               onClick={() => onSelectConversation(conv)}
-              className={`px-3 py-2.5 border-b border-[#2A2D2F] cursor-pointer transition relative ${
+              className={`px-3 py-2.5 border-b border-white/[0.04] cursor-pointer transition relative ${
                 selectedConversation?.id === conv.id
-                  ? 'bg-[#1E2022] before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-nc-yellow shadow-sm'
+                  ? 'bg-[#1E2022] before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-[var(--office-accent)] shadow-sm'
                   : `hover:bg-[#1E2022]/60 ${conv.client_status === 'spam' ? 'bg-red-950/20' : ''}`
               }`}
             >
@@ -243,24 +244,24 @@ export default function ChatList({ conversations, selectedConversation, onSelect
                   </div>
                   <div className="flex flex-wrap gap-0.5 mb-1">
                     {conv.client_status === 'spam' && (
-                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-red-950/50 text-red-300 border border-red-800/60 font-semibold" data-testid="spam-badge">
-                        🚫 Telemarketing
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-red-950/50 text-red-300 border border-red-800/60 font-semibold inline-flex items-center gap-1" data-testid="spam-badge">
+                        <NavIcon name="ban" size={10} /> Telemarketing
                       </span>
                     )}
                     <span
-                      className="text-[9px] px-1 py-0.5 rounded bg-[#181A1B] text-gray-300 border border-gray-700"
+                      className="text-[9px] px-1 py-0.5 rounded bg-[#181A1B] text-gray-300 border border-white/[0.06]"
                       title={getFunnelStageLabel(conv.funnel_stage)}
                       data-testid="funnel-stage-badge"
                     >
                       {getFunnelStageShortLabel(conv.funnel_stage)}
                     </span>
                     {conv.legal_area && (
-                      <span className="text-[9px] px-1 py-0.5 rounded bg-[#181A1B] text-gray-300 border border-gray-700">
+                      <span className="text-[9px] px-1 py-0.5 rounded bg-[#181A1B] text-gray-300 border border-white/[0.06]">
                         {conv.legal_area}
                       </span>
                     )}
                     {conv.case_type && (
-                      <span className="text-[9px] px-1 py-0.5 rounded bg-[#181A1B] text-gray-300 border border-gray-700">
+                      <span className="text-[9px] px-1 py-0.5 rounded bg-[#181A1B] text-gray-300 border border-white/[0.06]">
                         {conv.case_type}
                       </span>
                     )}
@@ -270,12 +271,12 @@ export default function ChatList({ conversations, selectedConversation, onSelect
                   </p>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  {/* Status de leitura: ✓✓ azul = lido, ✓✓ verde = não lido */}
+                  {/* Status de leitura: sutil = lido, destaque = não lido */}
                   <span
-                    className={`text-xs font-bold ${conv.unread ? 'text-green-500' : 'text-blue-500'}`}
+                    className={`inline-flex items-center ${conv.unread ? 'text-[var(--office-accent)]' : 'text-gray-500'}`}
                     title={conv.unread ? 'Não lido' : 'Lido'}
                   >
-                    ✓✓
+                    <NavIcon name="check-double" size={12} />
                   </span>
                   <button
                     onClick={(e) => {
@@ -283,10 +284,10 @@ export default function ChatList({ conversations, selectedConversation, onSelect
                       onDeleteConversation(conv);
                     }}
                     disabled={deletingId === conv.id}
-                    className="text-gray-400 hover:text-red-600 text-xs transition"
+                    className="text-gray-400 hover:text-red-500 text-xs transition inline-flex items-center"
                     title="Excluir conversa"
                   >
-                    {deletingId === conv.id ? '...' : '🗑️'}
+                    {deletingId === conv.id ? '...' : <NavIcon name="trash" size={13} />}
                   </button>
                 </div>
               </div>

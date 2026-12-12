@@ -11,6 +11,7 @@ import CustomerProfilePanel from './CustomerProfilePanel';
 import SignaturePanel from './SignaturePanel';
 import FeatureGate from './FeatureGate';
 import CaseSuggestionBanner from './CaseSuggestionBanner';
+import NavIcon from './NavIcons';
 import CaseCreationModal from './CaseCreationModal';
 import CaseLinkModal from './CaseLinkModal';
 import { navigateToCase, buildInternalUrl } from '../lib/router';
@@ -974,7 +975,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
         />
       )}
       <div ref={topBarRef} className="flex-shrink-0">
-        <div className="bg-[#1B1D1E] border-b border-gray-800 p-3 md:p-4">
+        <div className="bg-[#1B1D1E] border-b border-white/[0.06] p-3 md:p-4">
         <div className="flex justify-between items-start mb-2 md:mb-3 gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
@@ -984,7 +985,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                   className="md:hidden p-1 -ml-1 text-gray-400 hover:text-gray-100"
                   title="Voltar"
                 >
-                  ←
+                  <NavIcon name="back" size={18} />
                 </button>
               )}
               <h2 className="text-base md:text-xl font-bold text-white truncate">
@@ -1002,7 +1003,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
               disabled={savingStage}
               title="Etapa do funil de atendimento"
               data-testid="funnel-stage-select"
-              className="text-xs font-medium border border-[#2A2D2F] rounded-full px-2 py-1 md:px-2.5 md:py-1.5 bg-[#1E2022] text-gray-200 max-w-[130px] md:max-w-[180px] cursor-pointer disabled:opacity-50"
+              className="text-xs font-medium border border-white/[0.10] rounded-full px-2 py-1 md:px-2.5 md:py-1.5 bg-[#1E2022] text-gray-200 max-w-[130px] md:max-w-[180px] cursor-pointer disabled:opacity-50"
             >
               {FUNNEL_STAGES.map(stage => (
                 <option key={stage.id} value={stage.id}>{stage.label}</option>
@@ -1013,37 +1014,37 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
             </select>
             <button
               onClick={handleOpenFunnel}
-              className="nc-btn text-xs px-2 py-1"
+              className="nc-btn gap-1.5 text-xs px-2 py-1"
               title="Ver no Funil"
             >
-              📊 <span className="hidden sm:inline">Funil</span>
+              <NavIcon name="funnel" size={14} /> <span className="hidden sm:inline">Funil</span>
             </button>
             </>
             )}
             <div className={`flex items-center gap-1.5 px-2 py-1 md:px-2.5 md:py-1.5 rounded-full text-xs font-medium border ${
               mode === 'bot'
-                ? 'bg-[#1E2022] text-gray-200 border-[#2A2D2F]'
-                : 'bg-[#1E2022] text-gray-200 border-[#2A2D2F]'
+                ? 'bg-[#1E2022] text-gray-200 border-white/[0.06]'
+                : 'bg-[#1E2022] text-gray-200 border-white/[0.06]'
             }`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${mode === 'bot' ? 'bg-green-500' : 'bg-nc-yellow'}`}></span>
+              <span className={`w-1.5 h-1.5 rounded-full ${mode === 'bot' ? 'bg-[var(--office-accent)]' : 'bg-gray-400'}`}></span>
               <span className="hidden sm:inline">{mode === 'bot' ? 'Bot Ativo' : 'Modo Humano'}</span>
               <span className="sm:hidden">{mode === 'bot' ? 'Bot' : 'Humano'}</span>
             </div>
             {mode === 'bot' ? (
               <button
                 onClick={() => setShowPauseMenu(!showPauseMenu)}
-                className="nc-btn text-xs px-2 py-1"
+                className="nc-btn gap-1.5 text-xs px-2 py-1"
                 title="Pausar Bot"
               >
-                ⏸️ <span className="hidden sm:inline">Pausar</span>
+                <NavIcon name="pause" size={14} /> <span className="hidden sm:inline">Pausar</span>
               </button>
             ) : (
               <button
                 onClick={handleResumeBot}
-                className="nc-btn text-xs px-2 py-1"
+                className="nc-btn gap-1.5 text-xs px-2 py-1"
                 title="Reativar Bot"
               >
-                ▶️ <span className="hidden sm:inline">Reativar</span>
+                <NavIcon name="play" size={14} /> <span className="hidden sm:inline">Reativar</span>
               </button>
             )}
           </div>
@@ -1056,10 +1057,10 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
           {!selectionMode ? (
             <button
               onClick={() => setSelectionMode(true)}
-              className="nc-btn"
+              className="nc-btn gap-1.5"
               title="Selecionar mensagens"
             >
-              ✓ Selecionar
+              <NavIcon name="check" size={14} /> Selecionar
             </button>
           ) : (
             <>
@@ -1068,18 +1069,18 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                   setSelectionMode(false);
                   setSelectedMessages(new Set());
                 }}
-                className="nc-btn"
+                className="nc-btn gap-1.5"
                 title="Cancelar seleção"
               >
-                ✗ Cancelar
+                <NavIcon name="x" size={14} /> Cancelar
               </button>
               {selectedMessages.size > 0 && (
                 <button
                   onClick={deleteSelectedMessages}
-                  className="nc-btn bg-red-100 text-red-700 border-red-200 hover:bg-red-200"
+                  className="nc-btn bg-red-500/15 text-red-400 border-red-500/30 hover:bg-red-500/25"
                   title="Excluir mensagens selecionadas"
                 >
-                  🗑️ Excluir ({selectedMessages.size})
+                  <NavIcon name="trash" size={14} /> Excluir ({selectedMessages.size})
                 </button>
               )}
             </>
@@ -1087,59 +1088,59 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
           
           <button
             onClick={() => setActivePanel(activePanel === 'classification' ? '' : 'classification')}
-            className={`nc-btn ${activePanel === 'classification' ? 'nc-btn-active' : ''}`}
+            className={`nc-btn gap-1.5 ${activePanel === 'classification' ? 'nc-btn-active' : ''}`}
             title="Classificação Jurídica"
           >
-            ⚖️ Classificar
+            <NavIcon name="cases" size={14} /> Classificar
           </button>
           
           <button
             onClick={() => setActivePanel(activePanel === 'reminders' ? '' : 'reminders')}
-            className={`nc-btn ${activePanel === 'reminders' ? 'nc-btn-active' : ''}`}
+            className={`nc-btn gap-1.5 ${activePanel === 'reminders' ? 'nc-btn-active' : ''}`}
             title="Lembretes"
           >
-            ⏰ Lembretes
+            <NavIcon name="clock" size={14} /> Lembretes
           </button>
           
           <button
             onClick={() => setActivePanel(activePanel === 'documents' ? '' : 'documents')}
-            className={`nc-btn ${activePanel === 'documents' ? 'nc-btn-active' : ''}`}
+            className={`nc-btn gap-1.5 ${activePanel === 'documents' ? 'nc-btn-active' : ''}`}
             title="Gerar Documento"
           >
-            � Documentos
+            <NavIcon name="file" size={14} /> Documentos
           </button>
           
           <button
             onClick={() => setActivePanel(activePanel === 'notes' ? '' : 'notes')}
-            className={`nc-btn ${activePanel === 'notes' ? 'nc-btn-active' : ''}`}
+            className={`nc-btn gap-1.5 ${activePanel === 'notes' ? 'nc-btn-active' : ''}`}
             title="Notas Internas"
           >
-            📝 Notas
+            <NavIcon name="note" size={14} /> Notas
           </button>
           
           <button
             onClick={toggleConfidential}
             disabled={savingConfidential}
-            className={`nc-btn ${confidential ? 'nc-btn-active' : ''}`}
+            className={`nc-btn gap-1.5 ${confidential ? 'nc-btn-active' : ''}`}
             title={confidential ? 'Conversa sigilosa' : 'Marcar como sigilosa'}
           >
-            {confidential ? '🔒 Sigiloso' : '🔓 Sigiloso'}
+            {confidential ? <NavIcon name='lock' size={14} /> : <NavIcon name='unlock' size={14} />} Sigiloso
           </button>
 
           <button
             onClick={() => setShowProfile(!showProfile)}
-            className={`nc-btn ${showProfile ? 'nc-btn-active' : ''}`}
+            className={`nc-btn gap-1.5 ${showProfile ? 'nc-btn-active' : ''}`}
             title="Perfil do Cliente"
           >
-            👤 Perfil
+            <NavIcon name="user" size={14} /> Perfil
           </button>
 
           <button
             onClick={() => setActivePanel(activePanel === 'signatures' ? '' : 'signatures')}
-            className={`nc-btn ${activePanel === 'signatures' ? 'nc-btn-active' : ''}`}
+            className={`nc-btn gap-1.5 ${activePanel === 'signatures' ? 'nc-btn-active' : ''}`}
             title="Assinatura Eletrônica"
           >
-            ✍️ Assinatura
+            <NavIcon name="signature" size={14} /> Assinatura
           </button>
           </div>
 
@@ -1155,15 +1156,15 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                   className="nc-btn text-xs px-3 py-1.5"
                   title="Cancelar seleção"
                 >
-                  ✗ Cancelar
+                  <NavIcon name="x" size={14} /> Cancelar
                 </button>
                 {selectedMessages.size > 0 && (
                   <button
                     onClick={deleteSelectedMessages}
-                    className="nc-btn text-xs px-3 py-1.5 bg-red-100 text-red-700 border-red-200 hover:bg-red-200"
+                    className="nc-btn text-xs px-3 py-1.5 bg-red-500/15 text-red-400 border-red-500/30 hover:bg-red-500/25"
                     title="Excluir mensagens selecionadas"
                   >
-                    🗑️ Excluir ({selectedMessages.size})
+                    <NavIcon name="trash" size={14} /> Excluir ({selectedMessages.size})
                   </button>
                 )}
               </>
@@ -1175,61 +1176,61 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                   title="Ações da conversa"
                   data-testid="mobile-actions-btn"
                 >
-                  ⚡ Ações ▼
+                  <NavIcon name="bolt" size={14} /> Ações <NavIcon name="chevron-down" size={12} />
                 </button>
                 {showActionsMenu && (
                   <div
                     data-testid="mobile-actions-menu"
-                    className="absolute left-0 top-10 bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-2xl p-1.5 z-20 w-56 text-gray-200"
+                    className="absolute left-0 top-10 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-2xl p-1.5 z-20 w-56 text-gray-200"
                   >
                     <button
                       onClick={() => { setSelectionMode(true); setShowActionsMenu(false); }}
-                      className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition"
+                      className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"
                     >
-                      ✓ Selecionar mensagens
+                      <NavIcon name="check" size={14} /> Selecionar mensagens
                     </button>
                     <button
                       onClick={() => { setActivePanel(activePanel === 'classification' ? '' : 'classification'); setShowActionsMenu(false); }}
-                      className={`w-full text-left px-3 py-2 text-sm rounded transition ${activePanel === 'classification' ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
+                      className={`w-full text-left px-3 py-2 text-sm rounded transition flex items-center gap-2 ${activePanel === 'classification' ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
                     >
-                      ⚖️ Classificar
+                      <NavIcon name="cases" size={14} /> Classificar
                     </button>
                     <button
                       onClick={() => { setActivePanel(activePanel === 'reminders' ? '' : 'reminders'); setShowActionsMenu(false); }}
-                      className={`w-full text-left px-3 py-2 text-sm rounded transition ${activePanel === 'reminders' ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
+                      className={`w-full text-left px-3 py-2 text-sm rounded transition flex items-center gap-2 ${activePanel === 'reminders' ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
                     >
-                      ⏰ Lembretes
+                      <NavIcon name="clock" size={14} /> Lembretes
                     </button>
                     <button
                       onClick={() => { setActivePanel(activePanel === 'documents' ? '' : 'documents'); setShowActionsMenu(false); }}
-                      className={`w-full text-left px-3 py-2 text-sm rounded transition ${activePanel === 'documents' ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
+                      className={`w-full text-left px-3 py-2 text-sm rounded transition flex items-center gap-2 ${activePanel === 'documents' ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
                     >
-                      📄 Documentos
+                      <NavIcon name="file" size={14} /> Documentos
                     </button>
                     <button
                       onClick={() => { setActivePanel(activePanel === 'notes' ? '' : 'notes'); setShowActionsMenu(false); }}
-                      className={`w-full text-left px-3 py-2 text-sm rounded transition ${activePanel === 'notes' ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
+                      className={`w-full text-left px-3 py-2 text-sm rounded transition flex items-center gap-2 ${activePanel === 'notes' ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
                     >
-                      📝 Notas
+                      <NavIcon name="note" size={14} /> Notas
                     </button>
                     <button
                       onClick={() => { toggleConfidential(); setShowActionsMenu(false); }}
                       disabled={savingConfidential}
-                      className={`w-full text-left px-3 py-2 text-sm rounded transition ${confidential ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
+                      className={`w-full text-left px-3 py-2 text-sm rounded transition flex items-center gap-2 ${confidential ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
                     >
-                      {confidential ? '🔒 Sigiloso' : '🔓 Sigiloso'}
+                      {confidential ? <NavIcon name='lock' size={14} /> : <NavIcon name='unlock' size={14} />} Sigiloso
                     </button>
                     <button
                       onClick={() => { setShowProfile(!showProfile); setShowActionsMenu(false); }}
-                      className={`w-full text-left px-3 py-2 text-sm rounded transition ${showProfile ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
+                      className={`w-full text-left px-3 py-2 text-sm rounded transition flex items-center gap-2 ${showProfile ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
                     >
-                      👤 Perfil
+                      <NavIcon name="user" size={14} /> Perfil
                     </button>
                     <button
                       onClick={() => { setActivePanel(activePanel === 'signatures' ? '' : 'signatures'); setShowActionsMenu(false); }}
-                      className={`w-full text-left px-3 py-2 text-sm rounded transition ${activePanel === 'signatures' ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
+                      className={`w-full text-left px-3 py-2 text-sm rounded transition flex items-center gap-2 ${activePanel === 'signatures' ? 'bg-[#1E2022] font-semibold text-white' : 'text-gray-200 hover:bg-[#1E2022] hover:text-white'}`}
                     >
-                      ✍️ Assinatura
+                      <NavIcon name="signature" size={14} /> Assinatura
                     </button>
                   </div>
                 )}
@@ -1238,19 +1239,19 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
           </div>
 
           {showPauseMenu && (
-            <div className="absolute left-0 top-12 bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-2xl p-2 z-10 w-48 text-gray-200">
-              <button onClick={() => handlePauseBot('15')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition">⏱️ 15 minutos</button>
-              <button onClick={() => handlePauseBot('30')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition">⏱️ 30 minutos</button>
-              <button onClick={() => handlePauseBot('60')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition">⏱️ 1 hora</button>
-              <button onClick={() => handlePauseBot('180')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition">⏱️ 3 horas</button>
-              <button onClick={() => handlePauseBot('1440')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition">📅 1 dia</button>
-              <button onClick={() => handlePauseBot('forever')} className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition">⏹️ Pausar sempre</button>
+            <div className="absolute left-0 top-12 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-2xl p-2 z-10 w-48 text-gray-200">
+              <button onClick={() => handlePauseBot('15')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="clock" size={14} /> 15 minutos</button>
+              <button onClick={() => handlePauseBot('30')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="clock" size={14} /> 30 minutos</button>
+              <button onClick={() => handlePauseBot('60')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="clock" size={14} /> 1 hora</button>
+              <button onClick={() => handlePauseBot('180')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="clock" size={14} /> 3 horas</button>
+              <button onClick={() => handlePauseBot('1440')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="calendar" size={14} /> 1 dia</button>
+              <button onClick={() => handlePauseBot('forever')} className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-white/[0.06] rounded transition"><NavIcon name="stop" size={14} /> Pausar sempre</button>
               <button
                 onClick={handleBlockSpam}
-                className="w-full text-left px-3 py-2 text-sm text-red-700 bg-red-50 hover:bg-red-100 rounded transition font-medium flex items-center gap-1.5"
+                className="w-full text-left px-3 py-2 text-sm text-red-400 bg-red-500/10 hover:bg-red-500/20 rounded transition font-medium flex items-center gap-1.5"
                 data-testid="block-spam-btn"
               >
-                🚫 Bloquear Telemarketing
+                <NavIcon name="ban" size={14} /> Bloquear Telemarketing
               </button>
             </div>
           )}
@@ -1270,17 +1271,17 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
         </div>
 
       {isSpam && (
-        <div className="bg-red-50 border-b border-red-200 p-2.5 px-4 flex items-center justify-between text-xs sm:text-sm text-red-800" data-testid="spam-banner">
+        <div className="bg-red-50 border-b border-red-500/20 p-2.5 px-4 flex items-center justify-between text-xs sm:text-sm text-red-800" data-testid="spam-banner">
           <div className="flex items-center gap-2">
-            <span className="text-base">🚫</span>
+            <NavIcon name="ban" size={15} className="text-red-500 shrink-0" />
             <span><strong>Telemarketing / Spam:</strong> A IA está silenciada permanentemente para este número.</span>
           </div>
           <button
             onClick={handleUnblockSpam}
-            className="ml-3 px-2.5 py-1 bg-[#1B1D1E] border border-red-300 text-red-700 rounded hover:bg-red-100 transition text-xs whitespace-nowrap font-medium"
+            className="ml-3 px-2.5 py-1 bg-[#1B1D1E] border border-red-500/30 text-red-700 rounded hover:bg-red-100 transition text-xs whitespace-nowrap font-medium"
             data-testid="unblock-spam-btn"
           >
-            ↩ Desbloquear
+            <NavIcon name="reply" size={13} /> Desbloquear
           </button>
         </div>
       )}
@@ -1311,8 +1312,8 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
 
       {/* Painel de Notas Internas */}
       {activePanel === 'notes' && (
-        <div className="bg-[#1E2022] border-b border-gray-800 p-4 max-h-80 overflow-y-auto">
-          <h3 className="text-sm font-bold text-white mb-2">📝 Notas Internas</h3>
+        <div className="bg-[#1E2022] border-b border-white/[0.06] p-4 max-h-80 overflow-y-auto">
+          <h3 className="text-sm font-bold text-white mb-2"><span className="inline-flex items-center gap-1.5"><NavIcon name="note" size={14} /> Notas Internas</span></h3>
           <textarea
             value={internalNotes}
             onChange={(e) => setInternalNotes(e.target.value)}
@@ -1371,7 +1372,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
           >
             {msg.showDate && (
               <div className="flex justify-center my-2">
-                <span className="text-xs px-3 py-1 rounded-full bg-[#1E2022] text-gray-300 border border-[#2A2D2F]">
+                <span className="text-xs px-3 py-1 rounded-full bg-[#1E2022] text-gray-300 border border-white/[0.06]">
                   {formatDateLabel(msg.date)}
                 </span>
               </div>
@@ -1392,16 +1393,16 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
             <div
               className={`max-w-md px-4 py-2.5 rounded-2xl shadow-sm ${
                 msg.direction === 'inbound'
-                  ? 'bg-[#1E2022] text-gray-100 border border-[#2A2D2F]'
+                  ? 'bg-[#1E2022] text-gray-100 border border-white/[0.06]'
                   : msg.sender_type === 'bot'
-                  ? 'bg-[#192333] text-gray-100 border border-blue-500/40'
-                  : 'bg-[#2D2814] text-gray-100 border border-yellow-500/40'
+                  ? 'bg-[#1E2022] text-gray-100 border border-white/[0.10]'
+                  : 'bg-[var(--office-accent-soft)] text-gray-100 border border-[var(--office-accent-border)]'
               }`}
             >
               {/* Se for áudio sem media_url */}
               {!msg.media_url && (msg.content_type === 'audio' || msg.media_type?.startsWith('audio/')) && (
-                <div className="mb-2 p-2 bg-yellow-500/10 border border-yellow-500/30 rounded text-xs text-yellow-400 flex items-center gap-1.5">
-                  <span>⚠️</span>
+                <div className="mb-2 p-2 bg-white/[0.04] border border-white/[0.10] rounded text-xs text-gray-300 flex items-center gap-1.5">
+                  <NavIcon name="warning" size={14} className="shrink-0" />
                   <span>Áudio não disponível para reprodução</span>
                 </div>
               )}
@@ -1413,13 +1414,13 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                     <img
                       src={msg.media_url}
                       alt="Imagem"
-                      className="max-w-40 max-h-40 object-cover rounded cursor-pointer hover:opacity-90 border border-gray-800"
+                      className="max-w-40 max-h-40 object-cover rounded cursor-pointer hover:opacity-90 border border-white/[0.06]"
                       onClick={() => setExpandedMedia(msg.media_url)}
                     />
                   ) : msg.content_type === 'audio' || msg.media_type?.startsWith('audio/') ? (
                     msg.status === 'failed' || msg.media_status === 'failed' ? (
                       <div className="p-2 bg-red-500/10 border border-red-500/30 rounded text-xs text-red-400">
-                        ❌ Áudio não disponível (falha no envio/download)
+                        <span className="inline-flex items-center gap-1"><NavIcon name="warning" size={13} /> Áudio não disponível (falha no envio/download)</span>
                       </div>
                     ) : (
                       <div className="w-full min-w-[240px]">
@@ -1437,29 +1438,29 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                             target="_blank"
                             rel="noopener noreferrer"
                             download
-                            className="text-[11px] text-gray-400 hover:text-nc-yellow transition inline-flex items-center gap-1"
+                            className="text-[11px] text-gray-400 hover:text-[var(--office-accent)] transition inline-flex items-center gap-1"
                           >
-                            ⬇ Baixar áudio
+                            <NavIcon name="download" size={11} /> Baixar áudio
                           </a>
                         </div>
                       </div>
                     )
                   ) : msg.content_type === 'video' || msg.media_type?.startsWith('video/') ? (
                     msg.status === 'failed' || msg.media_status === 'failed' ? (
-                      <div className="p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700">
-                        ❌ Vídeo não disponível (falha no processamento)
+                      <div className="p-2 bg-red-500/10 border border-red-500/30 rounded text-xs text-red-400">
+                        <span className="inline-flex items-center gap-1"><NavIcon name="warning" size={13} /> Vídeo não disponível (falha no processamento)</span>
                       </div>
                     ) : (
                       <div className="w-full">
                         <video
                           controls
                           preload="metadata"
-                          className="max-w-60 max-h-40 rounded border border-gray-800 bg-black"
+                          className="max-w-60 max-h-40 rounded border border-white/[0.06] bg-black"
                           src={msg.media_url}
                           onError={(e) => {
                             console.warn('[CHAT] Erro ao carregar vídeo');
                             e.target.style.display = 'none';
-                            e.target.parentElement.innerHTML = '<div class="p-2 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-700">⚠️ Prévia de vídeo indisponível</div>';
+                            e.target.parentElement.innerHTML = '<div class="p-2 bg-white/5 border border-white/10 rounded text-xs text-gray-300">Prévia de vídeo indisponível</div>';
                           }}
                         />
                         <a
@@ -1467,17 +1468,17 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                           download
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-gray-100 hover:text-nc-yellow hover:underline transition mt-1"
+                          className="inline-flex items-center gap-1 text-xs text-gray-100 hover:text-[var(--office-accent)] hover:underline transition mt-1"
                         >
-                          ⬇ Baixar vídeo
+                          <NavIcon name="download" size={11} /> Baixar vídeo
                         </a>
                       </div>
                     )
                   ) : msg.content_type === 'document' || msg.media_type === 'application/pdf' || msg.media_url?.toLowerCase().match(/\.pdf(\?.*)?$/) ? (
-                    <div className="w-full rounded border border-gray-800 overflow-hidden bg-[#181A1B] p-2">
+                    <div className="w-full rounded border border-white/[0.06] overflow-hidden bg-[#181A1B] p-2">
                       {msg.text && (
                         <p className="text-sm font-medium text-gray-100 mb-2 truncate" title={msg.text}>
-                          📄 {msg.text}
+                          <NavIcon name="file" size={13} className="inline-block mr-1 -mt-0.5" /> {msg.text}
                         </p>
                       )}
                       <object
@@ -1490,18 +1491,18 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                       <div className="flex items-center gap-3 mt-2">
                         <button
                           onClick={() => setExpandedMedia(msg.media_url)}
-                          className="inline-flex items-center gap-1 text-sm text-gray-100 hover:text-nc-yellow transition"
+                          className="inline-flex items-center gap-1 text-sm text-gray-100 hover:text-[var(--office-accent)] transition"
                         >
-                          👁 Ver
+                          <NavIcon name="eye" size={13} /> Ver
                         </button>
                         <a
                           href={msg.media_url}
                           download
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-sm text-gray-100 hover:text-nc-yellow hover:underline transition"
+                          className="inline-flex items-center gap-1 text-sm text-gray-100 hover:text-[var(--office-accent)] hover:underline transition"
                         >
-                          ⬇ Baixar
+                          <NavIcon name="download" size={13} /> Baixar
                         </a>
                       </div>
                     </div>
@@ -1511,9 +1512,9 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                       download
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 text-gray-100 hover:text-nc-yellow hover:underline transition"
+                      className="flex items-center gap-2 text-gray-100 hover:text-[var(--office-accent)] hover:underline transition"
                     >
-                      📎 {msg.text || 'Baixar arquivo'}
+                      <NavIcon name="paperclip" size={13} /> {msg.text || 'Baixar arquivo'}
                     </a>
                   )}
                 </div>
@@ -1525,32 +1526,32 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
 
               {/* Status e resumo de mídia (apenas para mídias recebidas) */}
               {(msg.direction === 'inbound') && (msg.content_type === 'audio' || msg.content_type === 'video' || msg.content_type === 'image' || msg.content_type === 'document') && (
-                <div className="mt-2 pt-2 border-t border-gray-800/50">
+                <div className="mt-2 pt-2 border-t border-white/[0.04]">
                   {msg.media_url && (msg.media_status === 'pending' || msg.media_status === 'processing') && (
                     <span className="text-xs text-gray-400 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-nc-yellow animate-pulse"></span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-pulse"></span>
                       Processando {msg.content_type === 'audio' ? 'áudio' : msg.content_type === 'video' ? 'vídeo' : 'mídia'}...
                     </span>
                   )}
                   {msg.media_status === 'failed' && (
                     <span className="text-xs text-red-500 flex items-center gap-1">
-                      ❌ Falha no processamento
+                      <NavIcon name="x" size={12} /> Falha no processamento
                     </span>
                   )}
                   {msg.media_status === 'needs_review' && (
-                    <span className="text-xs text-nc-yellow flex items-center gap-1">
-                      ⚠️ Revisão necessária — resposta não pôde ser associada com segurança
+                    <span className="text-xs text-[var(--office-accent)] flex items-center gap-1">
+                      <NavIcon name="warning" size={12} /> Revisão necessária — resposta não pôde ser associada com segurança
                     </span>
                   )}
                   {msg.media_status === 'processed' && msg.media_summary && (
-                    <p className="text-xs text-gray-400 bg-nc-yellow-50/50 p-1.5 rounded mt-1">
-                      📝 {msg.media_summary}
+                    <p className="text-xs text-gray-400 bg-white/[0.04] p-1.5 rounded mt-1">
+                      <NavIcon name="note" size={11} className="inline-block mr-1" /> {msg.media_summary}
                     </p>
                   )}
                   {msg.media_status === 'processed' && msg.media_transcript && (
                     <button
                       onClick={() => setExpandedTranscript(expandedTranscript === msg.id ? null : msg.id)}
-                      className="text-xs text-nc-yellow hover:text-nc-yellow-700 font-medium mt-1 transition"
+                      className="text-xs text-[var(--office-accent)] hover:brightness-110 font-medium mt-1 transition"
                     >
                       {expandedTranscript === msg.id ? 'Ocultar transcrição' : 'Ver transcrição'}
                     </button>
@@ -1574,9 +1575,9 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                         msg.status === 'failed'
                           ? 'text-red-600'
                           : msg.status === 'read'
-                          ? 'text-green-600'
+                          ? 'text-[var(--office-accent)]'
                           : msg.status === 'delivered'
-                          ? 'text-blue-600'
+                          ? 'text-gray-300'
                           : 'text-gray-400'
                       }`}
                       title={
@@ -1593,15 +1594,15 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                           : 'Enviando mensagem...'
                       }
                     >
-                      {msg.status === 'failed' && '❌ Não entregue'}
-                      {msg.status === 'not_sent' && '⛔ Não enviado — revisão necessária'}
-                      {msg.status === 'read' && '✓✓ Lida'}
-                      {msg.status === 'delivered' && '✓✓ Entregue'}
-                      {msg.status === 'sent' && '✓ Enviado'}
-                      {msg.status === 'pending' && '⏳ Enviando...'}
-                      {msg.status === 'unconfirmed' && '⚠️ Confirmação pendente'}
-                      {!msg.status && msg.wa_message_id && '✓ Enviado'}
-                      {!msg.status && !msg.wa_message_id && '⏳ Enviando...'}
+                      {msg.status === 'failed' && <span className="inline-flex items-center gap-1"><NavIcon name="x" size={11} /> Não entregue</span>}
+                      {msg.status === 'not_sent' && <span className="inline-flex items-center gap-1"><NavIcon name="ban" size={11} /> Não enviado — revisão necessária</span>}
+                      {msg.status === 'read' && <span className="inline-flex items-center gap-1"><NavIcon name="check-double" size={12} /> Lida</span>}
+                      {msg.status === 'delivered' && <span className="inline-flex items-center gap-1"><NavIcon name="check-double" size={12} /> Entregue</span>}
+                      {msg.status === 'sent' && <span className="inline-flex items-center gap-1"><NavIcon name="check" size={11} /> Enviado</span>}
+                      {msg.status === 'pending' && <span className="inline-flex items-center gap-1"><NavIcon name="hourglass" size={11} /> Enviando...</span>}
+                      {msg.status === 'unconfirmed' && <span className="inline-flex items-center gap-1"><NavIcon name="warning" size={11} /> Confirmação pendente</span>}
+                      {!msg.status && msg.wa_message_id && <span className="inline-flex items-center gap-1"><NavIcon name="check" size={11} /> Enviado</span>}
+                      {!msg.status && !msg.wa_message_id && <span className="inline-flex items-center gap-1"><NavIcon name="hourglass" size={11} /> Enviando...</span>}
                     </span>
                   )}
                 </div>
@@ -1615,7 +1616,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                       className="text-xs text-gray-400 hover:text-gray-100 transition"
                       title="Copiar mensagem"
                     >
-                      📋
+                      <NavIcon name="copy" size={13} />
                     </button>
                   )}
                   {msg.media_url && (
@@ -1625,17 +1626,17 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                       className="text-xs text-gray-400 hover:text-gray-100 transition"
                       title="Baixar"
                     >
-                      ⬇️
+                      <NavIcon name="download" size={13} />
                     </a>
                   )}
                 </div>
               </div>
               
               {msg.sender_type === 'bot' && (
-                <p className="text-[10px] font-semibold uppercase tracking-wide mt-1.5 text-gray-400">🤖 Bot</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide mt-1.5 text-gray-400"><NavIcon name="ai_assistant" size={11} className="inline-block mr-1 -mt-0.5" /> Bot</p>
               )}
               {msg.sender_type === 'human' && (
-                <p className="text-[10px] font-semibold uppercase tracking-wide mt-1.5 text-gray-400">👤 Você</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide mt-1.5 text-gray-400"><NavIcon name="user" size={11} className="inline-block mr-1 -mt-0.5" /> Você</p>
               )}
             </div>
             </div>
@@ -1649,7 +1650,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
       {showScrollButton && (
         <button
           onClick={scrollToBottom}
-          className="fixed bottom-24 right-6 w-10 h-10 bg-[#1B1D1E]/90 backdrop-blur-sm text-gray-400 border border-[#2A2D2F] rounded-full shadow-sm hover:bg-[#1B1D1E] hover:text-gray-100 transition z-10 flex items-center justify-center"
+          className="fixed bottom-24 right-6 w-10 h-10 bg-[#1B1D1E]/90 backdrop-blur-sm text-gray-400 border border-white/[0.06] rounded-full shadow-sm hover:bg-[#1B1D1E] hover:text-gray-100 transition z-10 flex items-center justify-center"
           title="Ir ao final"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
@@ -1691,27 +1692,27 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                 download
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-sm text-nc-black bg-nc-yellow-200 hover:bg-nc-yellow-300 px-3 py-1.5 rounded"
+                className="inline-flex items-center gap-1 text-sm text-nc-black bg-gray-400-200 hover:bg-gray-400-300 px-3 py-1.5 rounded"
                 onClick={(e) => e.stopPropagation()}
               >
-                ⬇ Baixar
+                <NavIcon name="download" size={13} /> Baixar
               </a>
             )}
             <button
               onClick={() => setExpandedMedia(null)}
-              className="text-white text-2xl hover:text-nc-yellow p-1"
+              className="text-white text-2xl hover:text-[var(--office-accent)] p-1"
               title="Fechar"
             >
-              ✕
+              <NavIcon name="x" size={22} />
             </button>
           </div>
         </div>
       )}
 
-      <div className="bg-[#1B1D1E] border-t border-gray-800 p-4">
+      <div className="bg-[#1B1D1E] border-t border-white/[0.06] p-4">
         <div className="relative">
           {showEmojiPicker && (
-            <div className="absolute bottom-16 left-0 bg-[#1B1D1E] border border-[#2A2D2F] rounded-nc shadow-card p-3 z-10 max-h-80 overflow-y-auto w-96">
+            <div className="absolute bottom-16 left-0 bg-[#1B1D1E] border border-white/[0.06] rounded-nc shadow-card p-3 z-10 max-h-80 overflow-y-auto w-96">
               <div className="grid grid-cols-8 gap-1">
                 {emojis.map((emoji, idx) => (
                   <button
@@ -1732,7 +1733,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
           
           {/* Preview de arquivo pendente */}
           {(pendingFile || pendingAudio) && (
-            <div className="mb-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-nc-yellow-50 border border-nc-yellow-200 rounded-nc p-2">
+            <div className="mb-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-white/[0.04] border border-white/[0.10] rounded-nc p-2">
               <div className="flex items-center gap-2 min-w-0 w-full">
                 {(() => {
                   const previewFile = pendingFile || pendingAudio;
@@ -1743,7 +1744,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                         src={pendingFilePreview}
                         alt="Prévia"
                         onError={() => setPendingFilePreviewError(true)}
-                        className="max-h-32 max-w-full w-full rounded border border-gray-800 object-contain"
+                        className="max-h-32 max-w-full w-full rounded border border-white/[0.06] object-contain"
                       />
                     );
                   }
@@ -1754,7 +1755,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                         controls
                         preload="metadata"
                         onError={() => setPendingFilePreviewError(true)}
-                        className="max-h-40 max-w-full w-full rounded border border-gray-800 bg-black"
+                        className="max-h-40 max-w-full w-full rounded border border-white/[0.06] bg-black"
                       />
                     );
                   }
@@ -1765,7 +1766,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                   const sizeLabel = previewFile?.size ? ` (${(previewFile.size / 1024 / 1024).toFixed(1)} MB)` : '';
                   return (
                     <span className="text-sm text-gray-100 truncate">
-                      {pendingAudio ? '🎤 Áudio gravado' : `📎 ${previewFile?.name || kindLabel || 'Arquivo selecionado'}${sizeLabel}`}
+                      {pendingAudio ? 'Áudio gravado' : `${previewFile?.name || kindLabel || 'Arquivo selecionado'}${sizeLabel}`}
                     </span>
                   );
                 })()}
@@ -1773,31 +1774,31 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
               <div className="flex items-center gap-2 flex-shrink-0">
                 <button
                   onClick={handleReplaceFile}
-                  className="text-gray-400 hover:text-nc-yellow transition"
+                  className="text-gray-400 hover:text-[var(--office-accent)] transition"
                   title="Substituir"
                 >
-                  🔄
+                  <NavIcon name="refresh" size={15} />
                 </button>
                 <button
                   onClick={removePendingFile}
                   className="text-gray-400 hover:text-red-600 transition"
                   title="Remover"
                 >
-                  ❌
+                  <NavIcon name="x" size={15} />
                 </button>
               </div>
             </div>
           )}
 
-          <div className="flex gap-2 items-end bg-[#1E2022] rounded-xl p-2.5 border border-[#2A2D2F] focus-within:border-nc-yellow transition-all text-gray-100">
+          <div className="flex gap-2 items-end bg-[#1E2022] rounded-xl p-2.5 border border-white/[0.10] focus-within:border-[var(--office-accent-border)] transition-all text-gray-100">
             {/* Desktop: botoes individuais */}
             <div className="hidden sm:flex gap-1 items-end">
             <button
               onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-              className="p-2 text-gray-400 hover:text-nc-yellow hover:bg-gray-800 rounded-nc transition"
+              className="p-2 text-gray-400 hover:text-[var(--office-accent)] hover:bg-white/[0.08] rounded-nc transition"
               title="Emojis"
             >
-              😊
+              <NavIcon name="smile" size={18} />
             </button>
             </div>
 
@@ -1805,10 +1806,10 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
             <label
               htmlFor="chat-file-input"
               onClick={() => chatLog('media_select_started', { conversation_id_hash: hashId(conversation.id) })}
-              className="hidden sm:flex p-2 text-gray-400 hover:text-nc-yellow hover:bg-gray-800 rounded-nc transition cursor-pointer"
+              className="hidden sm:flex p-2 text-gray-400 hover:text-[var(--office-accent)] hover:bg-white/[0.08] rounded-nc transition cursor-pointer"
               title="Enviar arquivo"
             >
-              📎
+              <NavIcon name="paperclip" size={18} />
               <input
                 id="chat-file-input"
                 ref={fileInputRef}
@@ -1825,13 +1826,13 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
               className={`p-2 rounded-nc transition ${
                 isRecording
                   ? 'bg-red-500 text-white'
-                  : 'text-gray-400 hover:text-nc-yellow hover:bg-gray-800'
+                  : 'text-gray-400 hover:text-[var(--office-accent)] hover:bg-white/[0.08]'
               }`}
               title={isRecording ? 'Parar gravação' : 'Gravar áudio'}
               onClick={isRecording ? stopRecording : startRecording}
               disabled={sending}
             >
-              {isRecording ? '⏹️' : '🎤'}
+              {isRecording ? <NavIcon name="stop" size={16} /> : <NavIcon name="mic" size={18} />}
             </button>
             </div>
 
@@ -1844,28 +1845,28 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                   onClick={stopRecording}
                   disabled={sending}
                 >
-                  ⏹️
+                  <NavIcon name="stop" size={16} />
                 </button>
               ) : (
                 <>
                   <button
                     onClick={() => setShowAttachMenu(!showAttachMenu)}
-                    className="p-2 text-gray-400 hover:text-nc-yellow hover:bg-gray-800 rounded-nc transition"
+                    className="p-2 text-gray-400 hover:text-[var(--office-accent)] hover:bg-white/[0.08] rounded-nc transition"
                     title="Anexar ou gravar"
                     data-testid="mobile-attach-btn"
                   >
-                    ➕
+                    <NavIcon name="plus" size={18} />
                   </button>
                   {showAttachMenu && (
                     <div
                       data-testid="mobile-attach-menu"
-                      className="absolute bottom-12 left-0 bg-[#1B1D1E] border border-[#2A2D2F] rounded-nc shadow-card p-1.5 z-20 w-44"
+                      className="absolute bottom-12 left-0 bg-[#1B1D1E] border border-white/[0.06] rounded-nc shadow-card p-1.5 z-20 w-44"
                     >
                       <button
                         onClick={() => { setShowAttachMenu(false); setShowEmojiPicker(true); }}
-                        className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition"
+                        className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"
                       >
-                        😊 Emojis
+<span className="inline-flex items-center gap-2"><NavIcon name="smile" size={14} /> Emojis</span>
                       </button>
                       <button
                         onClick={() => {
@@ -1873,16 +1874,16 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                           chatLog('media_select_started', { conversation_id_hash: hashId(conversation.id) });
                           fileInputRef.current?.click();
                         }}
-                        className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition"
+                        className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"
                       >
-                        📎 Arquivo
+<span className="inline-flex items-center gap-2"><NavIcon name="paperclip" size={14} /> Arquivo</span>
                       </button>
                       <button
                         onClick={() => { setShowAttachMenu(false); startRecording(); }}
                         disabled={sending}
                         className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition disabled:opacity-50"
                       >
-                        🎤 Áudio
+<span className="inline-flex items-center gap-2"><NavIcon name="mic" size={14} /> Áudio</span>
                       </button>
                     </div>
                   )}
@@ -1920,13 +1921,13 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                   ? 'Enviando...'
                   : pendingFile
                     ? ({
-                        image: '📷 Enviar imagem',
-                        video: '🎬 Enviar vídeo',
-                        audio: '🎤 Enviar áudio',
-                        document: '� Enviar arquivo'
-                      }[resolveMediaKind(pendingFile.type, pendingFile.name)] || '📎 Enviar arquivo')
+                        image: 'Enviar imagem',
+                        video: 'Enviar vídeo',
+                        audio: 'Enviar áudio',
+                        document: 'Enviar arquivo'
+                      }[resolveMediaKind(pendingFile.type, pendingFile.name)] || 'Enviar arquivo')
                     : pendingAudio
-                      ? '🎤 Enviar áudio'
+                      ? 'Enviar áudio'
                       : 'Enviar'}
               </button>
               {newMessage && (

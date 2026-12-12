@@ -4,6 +4,7 @@ import useAreaFilter from '../hooks/useAreaFilter';
 import ExportButtons from './ExportButtons';
 import { exportMetricsPdf, exportMetricsExcel } from '../lib/export';
 import { normalizeFunnelStage, getFunnelStageLabel } from '../lib/funnelStages';
+import NavIcon from './NavIcons';
 
 export default function MetricsDashboard({ conversations }) {
   const { selectedArea } = useAreaFilter();
@@ -74,11 +75,11 @@ export default function MetricsDashboard({ conversations }) {
   };
 
   const areaLabels = {
-    trabalhista: '⚖️ Trabalhista',
-    previdenciario: '🏛️ Previdenciário',
-    civel: '📄 Cível',
-    consumidor: '🛒 Consumidor',
-    administrativo: '🏢 Administrativo'
+    trabalhista: 'Trabalhista',
+    previdenciario: 'Previdenciário',
+    civel: 'Cível',
+    consumidor: 'Consumidor',
+    administrativo: 'Administrativo'
   };
 
   const handleExportPdf = () => {
@@ -127,7 +128,7 @@ export default function MetricsDashboard({ conversations }) {
   return (
     <div className="w-full p-4 md:p-6 bg-nc-surface">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
-        <h2 className="text-2xl font-bold text-white">📊 Métricas do Escritório</h2>
+        <h2 className="text-2xl font-bold text-white flex items-center gap-2"><NavIcon name="chart" size={20} /> Métricas do Escritório</h2>
         <div className="w-full sm:w-auto flex justify-start sm:justify-end">
           <ExportButtons
             onPdf={handleExportPdf}
@@ -153,7 +154,7 @@ export default function MetricsDashboard({ conversations }) {
         </div>
         <div className="nc-card p-4">
           <p className="text-sm text-gray-400">Taxa de Conversão</p>
-          <p className="text-2xl font-bold text-nc-yellow">{metrics.conversionRate}%</p>
+          <p className="text-2xl font-bold text-[var(--office-accent)]">{metrics.conversionRate}%</p>
         </div>
       </div>
 
@@ -164,8 +165,8 @@ export default function MetricsDashboard({ conversations }) {
           <div className="space-y-2">
             {Object.entries(metrics.byArea).map(([area, count]) => (
               <div key={area} className="flex justify-between items-center">
-                <span className="text-sm text-gray-100">{areaLabels[area] || area}</span>
-                <span className="bg-[#1E2022] text-gray-100 border border-gray-800 text-xs px-2 py-1 rounded-full font-medium">
+                <span className="text-sm text-gray-100"><span className="inline-flex items-center gap-1.5"><NavIcon name={{trabalhista:'gavel',previdenciario:'landmark',civel:'file',consumidor:'cart',administrativo:'building'}[area] || 'file'} size={13} className="text-gray-500" />{areaLabels[area] || area}</span></span>
+                <span className="bg-[#1E2022] text-gray-100 border border-white/[0.06] text-xs px-2 py-1 rounded-full font-medium">
                   {count}
                 </span>
               </div>
@@ -179,7 +180,7 @@ export default function MetricsDashboard({ conversations }) {
             {Object.entries(metrics.byFunnel).map(([funnel, count]) => (
               <div key={funnel} className="flex justify-between items-center">
                 <span className="text-sm text-gray-100">{getFunnelStageLabel(funnel)}</span>
-                <span className="bg-[#1E2022] text-gray-100 border border-gray-800 text-xs px-2 py-1 rounded-full font-medium">
+                <span className="bg-[#1E2022] text-gray-100 border border-white/[0.06] text-xs px-2 py-1 rounded-full font-medium">
                   {count}
                 </span>
               </div>
@@ -193,7 +194,7 @@ export default function MetricsDashboard({ conversations }) {
             {Object.entries(metrics.byMunicipality).map(([municipality, count]) => (
               <div key={municipality} className="flex justify-between items-center p-2 bg-[#181A1B] rounded">
                 <span className="text-sm text-gray-100">{municipality}</span>
-                <span className="bg-[#1B1D1E] text-gray-100 border border-[#2A2D2F] text-xs px-2 py-1 rounded-full font-medium">
+                <span className="bg-[#1B1D1E] text-gray-100 border border-white/[0.06] text-xs px-2 py-1 rounded-full font-medium">
                   {count}
                 </span>
               </div>

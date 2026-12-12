@@ -61,9 +61,9 @@ export default function OfficeBadge({ layout = 'footer' }) {
     const nameLine1 = nameWords.length > 1 ? nameWords.slice(0, -1).join(' ') : (nameWords[0] || '');
     const nameLine2 = nameWords.length > 1 ? nameWords[nameWords.length - 1] : null;
     return (
-      <div className="flex flex-col min-w-0 gap-1" data-testid="office-badge">
+      <div className="flex flex-col items-center text-center min-w-0 gap-1" data-testid="office-badge">
         <span
-          className="text-[11px] font-semibold text-neutral-200 leading-tight"
+          className="text-[11px] font-semibold text-neutral-200 leading-tight text-center"
           title={current.name}
           data-testid="office-name-lines"
         >
@@ -71,12 +71,12 @@ export default function OfficeBadge({ layout = 'footer' }) {
           {nameLine2 && <span className="block break-words">{nameLine2}</span>}
         </span>
         <span
-          className={`self-start text-[9px] px-1.5 py-0.5 rounded font-bold whitespace-nowrap ${
+          className={`self-center text-[9px] px-1.5 py-0.5 rounded font-bold whitespace-nowrap ${
             inTrial
               ? 'bg-red-500/10 text-red-300 border border-red-500/30'
               : isEnterprise
                 ? 'bg-red-950/40 text-red-300 border border-red-500/30'
-                : 'bg-neutral-800 text-neutral-200 border border-neutral-700'
+                : 'bg-neutral-800 text-neutral-200 border border-white/[0.10]'
           }`}
           data-testid="office-plan-badge"
           title={inTrial ? `${trialDays} dias restantes de teste grátis` : `Plano ${planLabel}`}
@@ -96,7 +96,7 @@ export default function OfficeBadge({ layout = 'footer' }) {
           className={`w-full rounded-md transition font-extrabold ${
             inTrial
               ? 'text-[10px] py-1.5 px-2 bg-red-600 hover:bg-red-700 text-white shadow-sm'
-              : 'text-[10px] py-1 px-2 bg-neutral-800 hover:bg-neutral-700 text-red-300 border border-neutral-700'
+              : 'text-[10px] py-1 px-2 bg-neutral-800 hover:bg-neutral-700 text-red-300 border border-white/[0.10]'
           }`}
           data-testid="office-upgrade-btn"
         >

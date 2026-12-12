@@ -16,7 +16,7 @@ describe('Internal visual polish', () => {
     expect(adminPanel).toContain('nc-internal min-h-screen');
     expect(changePassword).toContain('nc-internal min-h-screen');
     expect(globals).toContain('.nc-internal input:not([type="checkbox"])');
-    expect(globals).toContain('@apply bg-neutral-900 text-neutral-100 border-neutral-700;');
+    expect(globals).toContain('@apply bg-neutral-900 text-neutral-100 border-white/[0.10];');
     expect(globals).toContain('@apply border-neutral-500 outline-none ring-1 ring-neutral-500;');
     expect(globals).toContain('.nc-internal select option');
   });
@@ -25,7 +25,7 @@ describe('Internal visual polish', () => {
     expect(readSource('components/ExportButtons.js')).toContain('px-2.5 py-1.5 bg-red-600');
     expect(readSource('components/ExportButtons.js')).toContain('px-2.5 py-1.5 bg-green-600');
     expect(readSource('components/CasesPanel.js')).toContain('+ Novo Caso');
-    expect(readSource('components/ClientsList.js')).toContain('px-2.5 py-1.5 rounded-md bg-nc-yellow');
+    expect(readSource('components/ClientsList.js')).toContain('px-2.5 py-1.5 rounded-md bg-[var(--office-accent)]');
     expect(readSource('components/TarefasPanel.js')).toContain('px-2.5 py-1.5 rounded-md bg-nc-yellow');
     expect(readSource('components/UserManagement.js')).toContain('px-2.5 py-1.5 bg-blue-600');
     expect(readSource('components/DocumentTemplatesManager.js')).toContain('px-2.5 py-1.5 bg-[#1E2022]');

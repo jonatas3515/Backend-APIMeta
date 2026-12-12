@@ -4,38 +4,39 @@ import { formatPhone, formatDocument } from '../lib/formatters';
 import LgpdExportButton from './LgpdExportButton';
 import LgpdDeletionRequestButton from './LgpdDeletionRequestButton';
 import ConsentManager from './ConsentManager';
+import NavIcon from './NavIcons';
 
 const LEGAL_AREA_ICONS = {
-  'Direito Trabalhista': '⚖️',
-  'Trabalhista': '⚖️',
-  'Direito Previdenciário': '👴',
-  'Previdenciário': '👴',
-  'Direito Civil': '🏠',
-  'Civil': '🏠',
-  'Direito do Consumidor': '🛒',
-  'Consumidor': '🛒',
-  'Direito Administrativo': '🏛️',
-  'Administrativo': '🏛️'
+  'Direito Trabalhista': 'cases',
+  'Trabalhista': 'cases',
+  'Direito Previdenciário': 'landmark',
+  'Previdenciário': 'landmark',
+  'Direito Civil': 'home',
+  'Civil': 'home',
+  'Direito do Consumidor': 'cart',
+  'Consumidor': 'cart',
+  'Direito Administrativo': 'landmark',
+  'Administrativo': 'landmark'
 };
 
 const PRIORITY_COLORS = {
   alta: 'bg-red-950/50 text-red-300 border-red-800/60',
-  media: 'bg-yellow-950/50 text-yellow-300 border-yellow-800/60',
-  baixa: 'bg-blue-950/50 text-blue-300 border-blue-800/60'
+  media: 'bg-neutral-800/80 text-neutral-200 border-white/[0.10]',
+  baixa: 'bg-neutral-800/80 text-neutral-300 border-white/[0.10]'
 };
 
 const STATUS_BADGES = {
-  open: { text: 'Conversa Ativa', class: 'bg-emerald-950/50 text-emerald-300 border-emerald-800/60' },
-  closed: { text: 'Conversa Encerrada', class: 'bg-gray-800 text-gray-400 border-gray-700' },
-  lead: { text: 'Lead', class: 'bg-blue-950/50 text-blue-300 border-blue-800/60' },
-  client: { text: 'Cliente Ativo', class: 'bg-emerald-950/50 text-emerald-300 border-emerald-800/60' },
-  prospect: { text: 'Prospect', class: 'bg-blue-950/50 text-blue-300 border-blue-800/60' }
+  open: { text: 'Conversa Ativa', class: 'bg-[var(--office-accent-soft)] text-[var(--office-accent)] border-[var(--office-accent-border)]' },
+  closed: { text: 'Conversa Encerrada', class: 'bg-neutral-800/80 text-neutral-400 border-white/[0.10]' },
+  lead: { text: 'Lead', class: 'bg-neutral-800/80 text-neutral-200 border-white/[0.10]' },
+  client: { text: 'Cliente Ativo', class: 'bg-[var(--office-accent-soft)] text-[var(--office-accent)] border-[var(--office-accent-border)]' },
+  prospect: { text: 'Prospect', class: 'bg-neutral-800/80 text-neutral-300 border-white/[0.10]' }
 };
 
 const getConsentStatus = (consents) => {
-  if (!consents || consents.length === 0) return { text: 'Pendente', class: 'bg-yellow-950/50 text-yellow-300 border border-yellow-800/60' };
+  if (!consents || consents.length === 0) return { text: 'Pendente', class: 'bg-neutral-800/80 text-neutral-300 border border-white/[0.10]' };
   const latest = consents[0];
-  if (latest.value) return { text: 'Ativo', class: 'bg-emerald-950/50 text-emerald-300 border border-emerald-800/60' };
+  if (latest.value) return { text: 'Ativo', class: 'bg-[var(--office-accent-soft)] text-[var(--office-accent)] border border-[var(--office-accent-border)]' };
   return { text: 'Revogado', class: 'bg-red-950/50 text-red-300 border border-red-800/60' };
 };
 
@@ -213,7 +214,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
   if (!isOpen) return null;
 
   const customer = data?.customer || {};
-  const statusBadge = STATUS_BADGES[customer.client_status] || STATUS_BADGES[customer.status] || { text: 'Conversa', class: 'bg-[#181A1B] text-gray-300 border border-gray-700' };
+  const statusBadge = STATUS_BADGES[customer.client_status] || STATUS_BADGES[customer.status] || { text: 'Conversa', class: 'bg-[#181A1B] text-gray-300 border border-white/[0.06]' };
 
   return (
     <>
@@ -222,11 +223,11 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
         className="fixed inset-0 bg-black/30 z-30 md:hidden"
         onClick={onClose}
       />
-      <div className="fixed inset-y-0 right-0 z-40 w-full md:w-[30%] min-w-[320px] bg-[#1B1D1E] border-l border-gray-800 shadow-2xl flex flex-col">
+      <div className="fixed inset-y-0 right-0 z-40 w-full md:w-[30%] min-w-[320px] bg-[#1B1D1E] border-l border-white/[0.06] shadow-2xl flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-800 bg-nc-surface">
+        <div className="flex items-center justify-between p-4 border-b border-white/[0.06] bg-nc-surface">
           <div>
-            <h2 className="text-lg font-bold text-white">👤 Perfil do Cliente</h2>
+            <h2 className="text-lg font-bold text-white flex items-center gap-2"><NavIcon name="user" size={18} /> Perfil do Cliente</h2>
             <p className="text-xs text-gray-400">Dados consolidados do atendimento</p>
           </div>
           <button
@@ -234,7 +235,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
             className="p-2 rounded-full hover:bg-[#1E2022] text-gray-400 transition"
             title="Fechar"
           >
-            ✕
+            <NavIcon name="x" size={16} />
           </button>
         </div>
 
@@ -242,7 +243,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
         <div className="flex-1 overflow-y-auto p-4 space-y-6">
           {loading && (
             <div className="flex flex-col items-center justify-center h-32 text-gray-400">
-              <span className="text-2xl animate-spin">⏳</span>
+              <NavIcon name="hourglass" size={22} className="animate-pulse" />
               <p className="text-sm mt-2">Carregando perfil...</p>
             </div>
           )}
@@ -254,7 +255,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
           )}
 
           {data?.anonymized && (
-            <div className="bg-[#181A1B] border border-[#2A2D2F] rounded p-3 text-sm text-gray-300">
+            <div className="bg-[#181A1B] border border-white/[0.06] rounded p-3 text-sm text-gray-300">
               Cliente anonimizado. Dados pessoais não estão disponíveis.
             </div>
           )}
@@ -262,7 +263,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
           {!loading && !error && data && !data.anonymized && (
             <>
               {/* Dados Básicos */}
-              <section className="bg-[#1E2022] rounded-xl border border-[#2A2D2F] p-4 text-gray-100">
+              <section className="bg-[#1E2022] rounded-xl border border-white/[0.06] p-4 text-gray-100">
                 <div className="flex items-start justify-between mb-3">
                   <h3 className="font-bold text-sm text-white">Dados Básicos</h3>
                   <span className={`text-xs px-2 py-1 rounded border ${statusBadge.class}`}>
@@ -276,8 +277,8 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
                     <span
                       className={`ml-2 text-[10px] px-1.5 py-0.5 rounded font-semibold ${
                         customer.person_type === 'juridica'
-                          ? 'bg-indigo-100 text-indigo-700'
-                          : 'bg-blue-100 text-blue-700'
+                          ? 'bg-neutral-800/80 text-neutral-200 border border-white/[0.10]'
+                          : 'bg-neutral-800/80 text-neutral-300 border border-white/[0.10]'
                       }`}
                     >
                       {customer.person_type === 'juridica' ? 'PJ' : 'PF'}
@@ -308,13 +309,13 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
               </section>
 
               {/* Seção CRM Follow-up (Legado) */}
-              <section className="bg-[#1E2022] rounded-xl border border-[#2A2D2F] p-4 text-gray-100">
+              <section className="bg-[#1E2022] rounded-xl border border-white/[0.06] p-4 text-gray-100">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="font-bold text-sm text-white flex items-center gap-1.5">
-                    <span>⚡</span> CRM & Follow-Up
+                    <NavIcon name="bolt" size={14} /> CRM & Follow-Up
                   </h3>
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                    followUpInfo?.isNeeded ? 'bg-orange-100 text-orange-700 animate-pulse' : 'bg-green-100 text-green-700'
+                    followUpInfo?.isNeeded ? 'bg-red-500/15 text-red-400 animate-pulse' : 'bg-neutral-800/80 text-neutral-300'
                   }`}>
                     {followUpInfo?.daysSince ? `${followUpInfo.daysSince} dias sem contato` : 'Contato recente'}
                   </span>
@@ -325,7 +326,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
                     : 'Atendimento atualizado nos últimos 7 dias.'}
                 </p>
                 {followUpInfo && (
-                  <div className="bg-[#181A1B] rounded-lg p-2.5 border border-gray-800 text-xs text-gray-300 mb-2 italic">
+                  <div className="bg-[#181A1B] rounded-lg p-2.5 border border-white/[0.06] text-xs text-gray-300 mb-2 italic">
                     "{followUpInfo.suggestedMessage}"
                   </div>
                 )}
@@ -339,26 +340,26 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
                         setTimeout(() => setCopiedFollowUp(false), 2000);
                       }
                     }}
-                    className="flex-1 py-1.5 rounded bg-[#181A1B] hover:bg-gray-800 text-gray-200 border border-[#2A2D2F] text-xs font-semibold transition"
+                    className="flex-1 py-1.5 rounded bg-[#181A1B] hover:bg-white/[0.08] text-gray-200 border border-white/[0.06] text-xs font-semibold transition"
                   >
-                    {copiedFollowUp ? '✓ Mensagem Copiada!' : '📋 Copiar Mensagem'}
+                    {copiedFollowUp ? <span className="inline-flex items-center gap-1"><NavIcon name="check" size={12} /> Mensagem Copiada!</span> : <span className="inline-flex items-center gap-1"><NavIcon name="copy" size={12} /> Copiar Mensagem</span>}
                   </button>
                   {customer.phone && !String(customer.phone).startsWith('sem-tel') && (
                     <a
                       href={`https://wa.me/${String(customer.phone).replace(/\D/g, '')}?text=${encodeURIComponent(followUpInfo?.suggestedMessage || '')}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded bg-green-600 hover:bg-green-700 text-white text-xs font-bold transition flex items-center gap-1"
+                      className="px-3 py-1.5 rounded bg-[#181A1B] border border-white/[0.10] hover:bg-white/[0.08] text-gray-200 text-xs font-bold transition flex items-center gap-1"
                     >
-                      <span>💬</span> WhatsApp
+                      <NavIcon name="chat" size={13} /> WhatsApp
                     </a>
                   )}
                 </div>
               </section>
 
               {/* Preferências de Comunicação */}
-              <section className="bg-[#1E2022] rounded-xl border border-[#2A2D2F] p-4 text-gray-100">
-                <h3 className="font-bold text-sm text-white mb-3">📞 Preferências de Comunicação</h3>
+              <section className="bg-[#1E2022] rounded-xl border border-white/[0.06] p-4 text-gray-100">
+                <h3 className="font-bold text-sm text-white mb-3"><span className="inline-flex items-center gap-1.5"><NavIcon name="phone" size={14} /> Preferências de Comunicação</span></h3>
                 <div className="space-y-2 text-sm">
                   <p><span className="text-gray-400">Canal:</span> {customer.preferences?.preferred_channel || 'WhatsApp'}</p>
                   <p><span className="text-gray-400">Melhor horário:</span> {customer.preferences?.best_time || 'Não informado'}</p>
@@ -370,8 +371,8 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
               <ConsentManager clientId={conversationId} />
 
               {/* Histórico de Casos */}
-              <section className="bg-[#1E2022] rounded-xl border border-[#2A2D2F] p-4 text-gray-100">
-                <h3 className="font-bold text-sm text-white mb-3">📋 Histórico de Casos</h3>
+              <section className="bg-[#1E2022] rounded-xl border border-white/[0.06] p-4 text-gray-100">
+                <h3 className="font-bold text-sm text-white mb-3"><span className="inline-flex items-center gap-1.5"><NavIcon name="file" size={14} /> Histórico de Casos</span></h3>
 
                 <div className="flex gap-2 mb-3">
                   <input
@@ -394,12 +395,12 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
 
                 <div className="space-y-2 max-h-64 overflow-y-auto">
                   {filteredCases.length > 0 ? filteredCases.map(c => (
-                    <div key={c.id} className="border border-[#2A2D2F] rounded-lg p-2.5 bg-[#181A1B] text-gray-100">
+                    <div key={c.id} className="border border-white/[0.06] rounded-lg p-2.5 bg-[#181A1B] text-gray-100">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="font-semibold text-sm text-gray-100 truncate">{c.title}</p>
                           <p className="text-xs text-gray-400">
-                            {LEGAL_AREA_ICONS[c.legal_area] || '📁'} {c.legal_area || 'Sem área'} • {c.case_type || 'Sem tipo'}
+                            <NavIcon name={LEGAL_AREA_ICONS[c.legal_area] || 'file'} size={12} className="inline-block mr-1 text-gray-500 -mt-0.5" /> {c.legal_area || 'Sem área'} • {c.case_type || 'Sem tipo'}
                           </p>
                         </div>
                         <span className={`text-[10px] px-1.5 py-0.5 rounded border ${PRIORITY_COLORS[c.priority] || PRIORITY_COLORS.media}`}>
@@ -415,12 +416,12 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
               </section>
 
               {/* Documentos Recebidos */}
-              <section className="bg-[#1E2022] rounded-xl border border-[#2A2D2F] p-4 text-gray-100">
-                <h3 className="font-bold text-sm text-white mb-3">📄 Documentos Recebidos</h3>
+              <section className="bg-[#1E2022] rounded-xl border border-white/[0.06] p-4 text-gray-100">
+                <h3 className="font-bold text-sm text-white mb-3"><span className="inline-flex items-center gap-1.5"><NavIcon name="file" size={14} /> Documentos Recebidos</span></h3>
                 {data.documents && data.documents.length > 0 ? (
                   <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
                     {data.documents.map(d => (
-                      <li key={d.id} className="flex items-center justify-between border-b border-gray-800 pb-2 last:border-0 last:pb-0">
+                      <li key={d.id} className="flex items-center justify-between border-b border-white/[0.06] pb-2 last:border-0 last:pb-0">
                         <div className="min-w-0">
                           <p className="font-medium text-gray-100 truncate">{d.document_name}</p>
                           <p className="text-xs text-gray-400">{shortDate(d.received_at)}</p>
@@ -430,7 +431,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
                             href={d.media_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-nc-yellow hover:underline text-xs"
+                            className="text-[var(--office-accent)] hover:underline text-xs"
                           >
                             Visualizar
                           </a>
@@ -446,8 +447,8 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
               </section>
 
               {/* Últimas Interações */}
-              <section className="bg-[#1E2022] rounded-xl border border-[#2A2D2F] p-4 text-gray-100">
-                <h3 className="font-bold text-sm text-white mb-3">💬 Últimas Interações</h3>
+              <section className="bg-[#1E2022] rounded-xl border border-white/[0.06] p-4 text-gray-100">
+                <h3 className="font-bold text-sm text-white mb-3"><span className="inline-flex items-center gap-1.5"><NavIcon name="chat" size={14} /> Últimas Interações</span></h3>
                 {data.recent_messages && data.recent_messages.length > 0 ? (
                   <div className="space-y-2 text-sm">
                     {data.recent_messages.map(msg => (
@@ -457,10 +458,10 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
                         </span>
                         <div className="flex-1 min-w-0">
                           <p className="text-xs text-gray-400">
-                            {msg.direction === 'inbound' ? '⬅️ Recebida' : '➡️ Enviada'} {msg.sender_type === 'bot' && '(bot)'}
+                            {msg.direction === 'inbound' ? <span className="inline-flex items-center gap-1"><NavIcon name="arrow-in" size={11} /> Recebida</span> : <span className="inline-flex items-center gap-1"><NavIcon name="arrow-out" size={11} /> Enviada</span>} {msg.sender_type === 'bot' && '(bot)'}
                           </p>
                           <p className="text-gray-100 truncate">
-                            {msg.content_type === 'text' ? (msg.text || 'Mensagem de texto') : `📎 ${msg.content_type}`}
+                            {msg.content_type === 'text' ? (msg.text || 'Mensagem de texto') : msg.content_type}
                           </p>
                         </div>
                       </div>
@@ -475,19 +476,19 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
         </div>
 
         {/* Ações Rápidas */}
-        <div className="border-t border-gray-800 p-4 bg-nc-surface space-y-3">
+        <div className="border-t border-white/[0.06] p-4 bg-nc-surface space-y-3">
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => setShowNewCase(!showNewCase)}
               className="nc-btn px-2.5 py-1.5 text-xs font-medium rounded-md"
             >
-              ➕ Novo Caso
+              <NavIcon name="plus" size={13} /> Novo Caso
             </button>
             <button
               onClick={() => setShowEdit(!showEdit)}
               className="nc-btn px-2.5 py-1.5 text-xs font-medium rounded-md"
             >
-              ✏️ Atualizar Dados
+              <NavIcon name="pencil" size={13} /> Atualizar Dados
             </button>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -495,14 +496,14 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
               onClick={() => alert('Use o botão de arquivo no chat para enviar documentos.')}
               className="nc-btn px-2.5 py-1.5 text-xs font-medium rounded-md"
             >
-              📤 Enviar Documento
+              <NavIcon name="send" size={13} /> Enviar Documento
             </button>
             <LgpdExportButton clientId={conversationId} clientName={customer.name || conversationId} />
             <LgpdDeletionRequestButton clientId={conversationId} />
           </div>
 
           {showNewCase && (
-            <form onSubmit={handleCreateCase} className="bg-[#1B1D1E] border border-gray-800 rounded p-3 space-y-2">
+            <form onSubmit={handleCreateCase} className="bg-[#1B1D1E] border border-white/[0.06] rounded p-3 space-y-2">
               <p className="text-sm font-bold text-white">Novo Caso</p>
               <input
                 type="text"
@@ -555,7 +556,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
           )}
 
           {showEdit && (
-            <form onSubmit={handleUpdateCustomer} className="bg-[#1B1D1E] border border-gray-800 rounded p-3 space-y-2">
+            <form onSubmit={handleUpdateCustomer} className="bg-[#1B1D1E] border border-white/[0.06] rounded p-3 space-y-2">
               <p className="text-sm font-bold text-white">Atualizar Dados</p>
               <select
                 value={editData.person_type}

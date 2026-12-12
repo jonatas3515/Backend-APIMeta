@@ -48,7 +48,7 @@ describe('Sidebar - navegacao mobile e desktop', () => {
 
     expect(activeButton).toHaveClass('text-white');
     expect(activeButton).toHaveClass('bg-neutral-800/80');
-    expect(activeButton).toHaveClass('border-neutral-600');
+    expect(activeButton).toHaveClass('border-white/[0.10]');
     expect(activeButton).not.toHaveClass('text-nc-yellow');
     expect(activeButton).not.toHaveClass('border-nc-yellow/30');
     expect(activeButton).toHaveClass('min-h-[44px]');

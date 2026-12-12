@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import ConsentItem from './ConsentItem';
 import ConsentForm from './ConsentForm';
@@ -41,9 +42,9 @@ export default function ConsentManager({ clientId, canManage = true }) {
   }
 
   return (
-    <section className="bg-nc-surface rounded-lg border border-gray-800 p-4">
+    <section className="bg-nc-surface rounded-lg border border-white/[0.06] p-4">
       <div className="flex items-start justify-between mb-3">
-        <h3 className="font-bold text-sm text-white">🛡️ Consentimentos (LGPD)</h3>
+        <h3 className="font-bold text-sm text-white"><NavIcon name="shield" size={14} className="inline-block mr-1 text-gray-400 -mt-0.5" /> Consentimentos (LGPD)</h3>
         {canManage && (
           <button
             type="button"

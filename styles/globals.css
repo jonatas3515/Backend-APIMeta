@@ -91,7 +91,7 @@ body {
   .nc-internal input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="color"]):not([type="range"]):not([type="file"]):not([class*="bg-transparent"]),
   .nc-internal textarea:not([class*="bg-transparent"]),
   .nc-internal select:not([class*="bg-transparent"]) {
-    @apply bg-neutral-900 text-neutral-100 border-neutral-700;
+    @apply bg-neutral-900 text-neutral-100 border-white/[0.10];
   }
   .nc-internal input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="color"]):not([type="range"]):not([type="file"]):not([class*="bg-transparent"]):focus,
   .nc-internal textarea:not([class*="bg-transparent"]):focus,
@@ -106,33 +106,40 @@ body {
     @apply bg-neutral-900 text-neutral-100;
   }
   .nc-btn {
-    @apply inline-flex items-center justify-center px-3 py-2 bg-[#1B1D1E] text-gray-200 border border-gray-700 rounded-nc text-sm font-medium transition-all duration-200;
+    @apply inline-flex items-center justify-center px-3 py-2 bg-[#1B1D1E] text-gray-200 border border-white/[0.10] rounded-nc text-sm font-medium transition-all duration-200;
   }
   .nc-btn:hover {
-    @apply border-nc-yellow text-nc-yellow;
+    border-color: var(--office-accent-border, rgba(230, 178, 26, 0.35));
+    color: var(--office-accent, #E6B21A);
   }
   .nc-btn-active {
-    @apply bg-nc-yellow text-nc-black border-nc-yellow font-bold;
+    background-color: var(--office-accent, #E6B21A);
+    color: var(--office-accent-text, #000000);
+    border-color: var(--office-accent, #E6B21A);
+    @apply font-bold;
   }
   .nc-btn-active:hover {
-    @apply bg-nc-yellow-400 text-nc-black border-nc-yellow-400;
+    filter: brightness(1.1);
+    color: var(--office-accent-text, #000000);
   }
   .nc-btn-primary {
-    @apply inline-flex items-center justify-center px-4 py-2 bg-nc-yellow text-nc-black rounded-nc text-sm font-bold shadow-md shadow-yellow-500/10 transition-all duration-200;
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-nc text-sm font-bold shadow-md transition-all duration-200;
+    background-color: var(--office-accent, #E6B21A);
+    color: var(--office-accent-text, #000000);
   }
   .nc-btn-primary:hover {
-    @apply bg-nc-yellow-500;
+    filter: brightness(1.1);
   }
   .nc-input {
-    @apply w-full px-3 py-2 bg-neutral-900 border border-neutral-700 rounded-nc text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 transition-all duration-200;
+    @apply w-full px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-nc text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 transition-all duration-200;
   }
   .nc-select {
-    @apply px-3 py-2 bg-neutral-900 border border-neutral-700 rounded-nc text-sm text-neutral-100 focus:outline-none focus:border-neutral-500 transition-all duration-200;
+    @apply px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-nc text-sm text-neutral-100 focus:outline-none focus:border-neutral-500 transition-all duration-200;
   }
   .nc-card {
-    @apply bg-[#1B1D1E] border border-gray-800 rounded-nc shadow-card;
+    @apply bg-[#1B1D1E] border border-white/[0.06] rounded-nc shadow-card;
   }
   .nc-panel {
-    @apply bg-[#181A1B] border-b border-gray-800;
+    @apply bg-[#181A1B] border-b border-white/[0.06];
   }
 }

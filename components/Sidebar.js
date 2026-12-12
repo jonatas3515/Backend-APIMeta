@@ -68,17 +68,17 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
     <>
       {/* Desktop sidebar */}
       <div
-        className={`hidden md:flex ${widthClass} bg-nc-black flex-col items-stretch py-4 border-r border-nc-gray-800 flex-shrink-0`}
+        className={`hidden md:flex ${widthClass} bg-nc-black flex-col items-stretch py-4 border-r border-white/[0.06] flex-shrink-0`}
       >
-        <div className="px-3 flex items-start gap-2.5" title={officeName}>
+        <div className="px-3 flex items-center justify-center gap-2.5" title={officeName}>
           {officeLogo ? (
             <img
               src={officeLogo}
               alt={officeName}
-              className="w-11 h-11 object-contain shrink-0"
+              className="w-12 h-12 object-contain shrink-0"
             />
           ) : (
-            <img src="/JNC.png" alt="JNC Logo" className="w-11 h-11 object-contain shrink-0" />
+            <img src="/JNC.png" alt="JNC Logo" className="w-12 h-12 object-contain shrink-0" />
           )}
           <OfficeBadge layout="header" />
         </div>
@@ -90,7 +90,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
               onClick={() => handleClick(item)}
               className={`w-full h-11 min-h-[44px] rounded-lg transition relative flex items-center gap-2.5 px-3 ${
                 activeTab === item.key
-                  ? 'text-white bg-neutral-800/80 border border-neutral-600 shadow-sm'
+                  ? 'text-white bg-neutral-800/80 border border-white/[0.10] shadow-sm'
                   : 'text-nc-gray-400 hover:text-nc-white hover:bg-nc-gray-800/40'
               }`}
               title={item.label}
@@ -101,7 +101,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
           ))}
         </nav>
 
-        <div className="w-full px-3 pb-2 mt-2 border-t border-nc-gray-800 pt-2 flex flex-col items-stretch gap-1.5">
+        <div className="w-full px-3 pb-2 mt-2 border-t border-white/[0.06] pt-2 flex flex-col items-stretch gap-1.5">
           {!profile?.is_master && (
             <div className="px-1">
               <UserRoleBadge role={profile?.role} isMaster={false} compact className="text-[9px] px-1.5 py-0.5" />
@@ -120,14 +120,14 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
       </div>
 
       {/* Mobile bottom nav */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-nc-black border-t border-nc-gray-800 z-50 flex items-stretch justify-around px-1">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-nc-black border-t border-white/[0.06] z-50 flex items-stretch justify-around px-1">
         {primaryItems.map((item) => (
           <button
             key={item.key}
             onClick={() => handleClick(item)}
             className={`flex-1 flex flex-col items-center justify-center min-w-0 min-h-[44px] px-1 py-1 rounded transition ${
               activeTab === item.key
-                ? 'text-white bg-neutral-800/80 border border-neutral-600'
+                ? 'text-white bg-neutral-800/80 border border-white/[0.10]'
                 : 'text-nc-gray-400'
             }`}
             title={item.label}
@@ -139,7 +139,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
         <button
           onClick={() => setMoreOpen((open) => !open)}
           className={`flex-1 flex flex-col items-center justify-center min-w-0 min-h-[44px] px-1 py-1 rounded transition ${
-            moreOpen ? 'text-white bg-neutral-800/80 border border-neutral-600' : 'text-nc-gray-400'
+            moreOpen ? 'text-white bg-neutral-800/80 border border-white/[0.10]' : 'text-nc-gray-400'
           }`}
           title="Mais opções"
           aria-expanded={moreOpen}
@@ -162,14 +162,14 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
       {/* Drawer "Mais" — desliza acima da barra inferior */}
       {moreOpen && (
         <nav
-          className="md:hidden fixed bottom-16 left-0 right-0 bg-nc-black border-t border-nc-gray-800 z-50 max-h-[60vh] overflow-y-auto"
+          className="md:hidden fixed bottom-16 left-0 right-0 bg-nc-black border-t border-white/[0.06] z-50 max-h-[60vh] overflow-y-auto"
           aria-label="Mais opções"
         >
           {overflowItems.map((item) => (
             <button
               key={item.key}
               onClick={() => handleClick(item)}
-              className={`w-full flex items-center gap-3 px-4 min-h-[44px] py-2 text-left transition border-b border-nc-gray-800/50 ${
+              className={`w-full flex items-center gap-3 px-4 min-h-[44px] py-2 text-left transition border-b border-white/[0.04] ${
                 activeTab === item.key
                   ? 'text-white bg-neutral-800/80'
                   : 'text-nc-gray-300 hover:bg-nc-gray-800/30'

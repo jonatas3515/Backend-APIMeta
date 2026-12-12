@@ -132,7 +132,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       </div>
 
       {/* Card de Destaque: Resumo de Hoje (absorvido do legado) */}
-      <div className="bg-[#1B1D1E] border border-gray-800 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+      <div className="bg-[#1B1D1E] border border-white/[0.06] rounded-2xl p-5 shadow-lg relative overflow-hidden">
         <div className="flex items-center gap-3 mb-4">
           <NavIcon name="calendar" size={20} className="text-neutral-200" />
           <div>
@@ -145,7 +145,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           <div className={`p-3.5 rounded-xl text-center border transition ${
             todayDeadlinesCount > 0
               ? 'bg-red-500/10 border-red-500/40 shadow-sm shadow-red-500/10'
-              : 'bg-[#1E2022] border-gray-800/80 hover:border-gray-700'
+              : 'bg-[#1E2022] border-white/[0.06] hover:border-white/[0.15]'
           }`}>
             <div className={`text-2xl font-black ${todayDeadlinesCount > 0 ? 'text-red-500' : 'text-gray-300'}`}>
               {todayDeadlinesCount}
@@ -156,7 +156,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           </div>
 
           {/* Audiências */}
-          <div className="bg-[#1E2022] border border-gray-800/80 hover:border-gray-700 rounded-xl p-3.5 text-center transition">
+          <div className="bg-[#1E2022] border border-white/[0.06] hover:border-white/[0.15] rounded-xl p-3.5 text-center transition">
             <div className="text-2xl font-black text-white">{todayHearings}</div>
             <div className="text-xs text-gray-400 mt-1 font-medium">Audiências</div>
           </div>
@@ -165,7 +165,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           <div className={`p-3.5 rounded-xl text-center border transition ${
             urgentDeadlines.length > 0
               ? 'bg-red-500/10 border-red-500/40 shadow-sm shadow-red-500/10'
-              : 'bg-[#1E2022] border-gray-800/80 hover:border-gray-700'
+              : 'bg-[#1E2022] border-white/[0.06] hover:border-white/[0.15]'
           }`} data-testid="today-upcoming">
             <div className={`text-2xl font-black ${urgentDeadlines.length > 0 ? 'text-red-500' : 'text-gray-300'}`}>
               {urgentDeadlines.length}
@@ -176,7 +176,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           </div>
 
           {/* Atendimentos WhatsApp no mês */}
-          <div className="bg-[#1E2022] border border-gray-800/80 hover:border-gray-700 rounded-xl p-3.5 text-center transition" data-testid="today-whatsapp">
+          <div className="bg-[#1E2022] border border-white/[0.06] hover:border-white/[0.15] rounded-xl p-3.5 text-center transition" data-testid="today-whatsapp">
             <div className="text-2xl font-black text-white">{convsThisMonth}</div>
             <div className="text-xs text-gray-400 mt-1 font-semibold">Atendimentos WhatsApp (mês)</div>
           </div>
@@ -190,7 +190,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm flex items-center gap-2 ${
             view === 'executive'
               ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)]'
-              : 'bg-[#1B1D1E] text-gray-400 hover:text-white border border-gray-800 hover:border-gray-700'
+              : 'bg-[#1B1D1E] text-gray-400 hover:text-white border border-white/[0.06] hover:border-white/[0.15]'
           }`}
         >
           <NavIcon name="chart" size={16} /> Visão Executiva & Processos
@@ -200,7 +200,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm flex items-center gap-2 ${
             view === 'funil'
               ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)]'
-              : 'bg-[#1B1D1E] text-gray-400 hover:text-white border border-gray-800 hover:border-gray-700'
+              : 'bg-[#1B1D1E] text-gray-400 hover:text-white border border-white/[0.06] hover:border-white/[0.15]'
           }`}
         >
           <NavIcon name="funnel" size={16} /> Atendimento & Funil
@@ -215,7 +215,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       <>
       {/* KPIs únicos da visão executiva */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-sm border-l-4 border-l-[var(--office-accent)]">
+        <div className="p-4 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-sm border-l-4 border-l-[var(--office-accent)]">
           <p className="text-xs text-gray-400 flex items-center gap-1.5"><NavIcon name="cases" size={14} /> Casos Ativos</p>
           <p className="text-2xl font-bold text-white mt-1" data-testid="kpi-cases">{loading ? '…' : (metrics?.total ?? cases.length)}</p>
           {newThisMonth > 0 && (
@@ -224,17 +224,17 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
             </span>
           )}
         </div>
-        <div className="p-4 bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-sm border-l-4 border-l-[var(--office-accent)]">
+        <div className="p-4 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-sm border-l-4 border-l-[var(--office-accent)]">
           <p className="text-xs text-gray-400 flex items-center gap-1.5"><NavIcon name="money" size={14} /> Patrimônio Sob Gestão</p>
           <p className="text-2xl font-black text-[var(--office-accent)] mt-1" data-testid="kpi-patrimony">{loading ? '…' : brl(metrics?.case_value?.total)}</p>
           <span className="text-[10px] text-gray-500">Ativo circulante</span>
         </div>
-        <div className="p-4 bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-sm border-l-4 border-l-gray-700">
+        <div className="p-4 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-sm border-l-4 border-l-white/[0.10]">
           <p className="text-xs text-gray-400 flex items-center gap-1.5"><NavIcon name="building" size={14} /> Tribunal Principal</p>
           <p className="text-2xl font-bold text-white mt-1 truncate" data-testid="kpi-court">{loading ? '…' : (topCourt && topCourt[1] > 0 ? topCourt[0] : '-')}</p>
           <span className="text-[10px] text-gray-500">Maior volume de casos</span>
         </div>
-        <div className="p-4 bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-sm border-l-4 border-l-gray-700">
+        <div className="p-4 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-sm border-l-4 border-l-white/[0.10]">
           <p className="text-xs text-gray-400 flex items-center gap-1.5"><NavIcon name="gavel" size={14} /> Fase com Maior Volume</p>
           <p className="text-2xl font-bold text-white mt-1 truncate" data-testid="kpi-step">
             {loading ? '…' : (topStep && topStep[1] > 0 ? (STEP_LABELS[topStep[0]] || topStep[0]) : '-')}
@@ -244,7 +244,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       </div>
 
       {/* Graficos */}
-      <section className="bg-[#1B1D1E] border border-gray-800 rounded-2xl shadow-lg p-5">
+      <section className="bg-[#1B1D1E] border border-white/[0.06] rounded-2xl shadow-lg p-5">
         <h2 className="font-bold text-sm text-white mb-4 flex items-center gap-2">
           <NavIcon name="chart" size={16} className="text-white" /> Distribuição Processual
         </h2>
@@ -252,7 +252,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       </section>
 
       {/* Ações rápidas */}
-      <section className="bg-[#1B1D1E] border border-gray-800 rounded-2xl shadow-lg p-5">
+      <section className="bg-[#1B1D1E] border border-white/[0.06] rounded-2xl shadow-lg p-5">
         <h2 className="font-bold text-sm text-white mb-4 flex items-center gap-2">
           <NavIcon name="bolt" size={16} className="text-white" /> Ações Rápidas
         </h2>
@@ -268,19 +268,19 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           {/* Ações Secundárias */}
           <button
             onClick={() => navigate('funnel')}
-            className="p-2.5 rounded-md bg-[#1E2022] hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-800 hover:border-gray-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
+            className="p-2.5 rounded-md bg-[#1E2022] hover:bg-white/[0.08] text-gray-200 hover:text-white border border-white/[0.06] hover:border-white/[0.15] text-xs font-medium transition flex items-center justify-center gap-1.5"
           >
             <NavIcon name="shuffle" size={14} /> Funil de Atendimento
           </button>
           <button
             onClick={() => navigate('agenda')}
-            className="p-2.5 rounded-md bg-[#1E2022] hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-800 hover:border-gray-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
+            className="p-2.5 rounded-md bg-[#1E2022] hover:bg-white/[0.08] text-gray-200 hover:text-white border border-white/[0.06] hover:border-white/[0.15] text-xs font-medium transition flex items-center justify-center gap-1.5"
           >
             <NavIcon name="calendar" size={14} /> Agenda de Prazos
           </button>
           <button
             onClick={() => navigate('fee-services', '&view=simulations')}
-            className="p-2.5 rounded-md bg-[#1E2022] hover:bg-gray-800 text-gray-200 hover:text-white border border-gray-800 hover:border-gray-700 text-xs font-medium transition flex items-center justify-center gap-1.5"
+            className="p-2.5 rounded-md bg-[#1E2022] hover:bg-white/[0.08] text-gray-200 hover:text-white border border-white/[0.06] hover:border-white/[0.15] text-xs font-medium transition flex items-center justify-center gap-1.5"
           >
             <NavIcon name="money" size={14} /> Simular Honorários
           </button>
@@ -291,7 +291,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
       <TasksQuickPanel />
 
       {/* Próximos prazos */}
-      <section className="bg-[#1B1D1E] border border-gray-800 rounded-2xl shadow-lg p-5">
+      <section className="bg-[#1B1D1E] border border-white/[0.06] rounded-2xl shadow-lg p-5">
         <h2 className="font-bold text-sm text-white mb-4 flex items-center gap-2">
           <NavIcon name="monthly-calendar" size={16} className="text-white" /> Próximos Prazos
         </h2>
@@ -301,7 +301,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           <div className="overflow-x-auto">
             <table className="w-full text-xs sm:text-sm">
               <thead>
-                <tr className="text-left text-gray-400 border-b border-gray-800 pb-2">
+                <tr className="text-left text-gray-400 border-b border-white/[0.06] pb-2">
                   <th className="py-2.5">Data</th>
                   <th>Caso</th>
                   <th className="hidden md:table-cell">Fase</th>
@@ -310,7 +310,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
               </thead>
               <tbody className="divide-y divide-gray-800/80">
                 {upcoming.map((c) => (
-                  <tr key={c.id} className="hover:bg-gray-800/40 transition">
+                  <tr key={c.id} className="hover:bg-white/[0.08]/40 transition">
                     <td className={`py-3 font-semibold ${compareDateOnly(c.deadline_date, todayDateOnly()) < 0 ? 'text-red-400' : 'text-[var(--office-accent)]'}`}>
                       {shortDate(c.deadline_date)}
                     </td>

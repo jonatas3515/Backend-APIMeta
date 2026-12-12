@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { formatPhone } from '../lib/formatters';
+import NavIcon from './NavIcons';
 
 function calcAge(dateStr) {
   if (!dateStr) return null;
@@ -211,17 +212,17 @@ export default function ClientsList({ onSelectClient }) {
   return (
     <div className="flex-1 flex flex-col bg-[#181A1B] text-gray-100 min-h-0">
       {/* Header */}
-      <div className="bg-[#1B1D1E] border-b border-gray-800 p-4">
+      <div className="bg-[#1B1D1E] border-b border-white/[0.06] p-4">
         <div className="flex items-center justify-between mb-3">
           <h1 className="text-xl md:text-2xl font-bold text-white flex items-center gap-2">
-            <span>📋</span> Lista de Clientes
+            <NavIcon name="people" size={20} /> Lista de Clientes
           </h1>
           <button
             onClick={() => setShowNewModal(true)}
-            className="px-2.5 py-1.5 rounded-md bg-nc-yellow text-nc-black font-semibold text-xs hover:opacity-90 transition shadow-sm flex items-center gap-1"
+            className="px-2.5 py-1.5 rounded-md bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] font-semibold text-xs hover:brightness-110 transition shadow-sm flex items-center gap-1"
             data-testid="btn-novo-cliente"
           >
-            <span>+</span> Novo Cliente
+            <NavIcon name="plus" size={13} /> Novo Cliente
           </button>
         </div>
 
@@ -232,7 +233,7 @@ export default function ClientsList({ onSelectClient }) {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Pesquisar por nome, telefone, CPF/CNPJ ou e-mail..."
-            className="w-full px-3 py-2 bg-[#1E2022] border border-[#2A2D2F] rounded-xl text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow"
+            className="w-full px-3 py-2 bg-[#1E2022] border border-white/[0.10] rounded-xl text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-[var(--office-accent)]"
           />
         </div>
 
@@ -242,8 +243,8 @@ export default function ClientsList({ onSelectClient }) {
             onClick={() => setLetterFilter('')}
             className={`px-2 py-1 text-xs font-medium rounded transition ${
               letterFilter === ''
-                ? 'bg-nc-yellow text-nc-black font-bold shadow-sm'
-                : 'bg-[#1E2022] text-gray-300 border border-[#2A2D2F] hover:text-white hover:border-gray-600'
+                ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] font-bold shadow-sm'
+                : 'bg-[#1E2022] text-gray-300 border border-white/[0.10] hover:text-white hover:border-white/[0.20]'
             }`}
           >
             Todos
@@ -254,8 +255,8 @@ export default function ClientsList({ onSelectClient }) {
               onClick={() => setLetterFilter(letter)}
               className={`px-2 py-1 text-xs font-medium rounded transition ${
                 letterFilter === letter
-                  ? 'bg-nc-yellow text-nc-black font-bold shadow-sm'
-                  : 'bg-[#1E2022] text-gray-300 border border-[#2A2D2F] hover:text-white hover:border-gray-600'
+                  ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] font-bold shadow-sm'
+                  : 'bg-[#1E2022] text-gray-300 border border-white/[0.10] hover:text-white hover:border-white/[0.20]'
               }`}
             >
               {letter}
@@ -268,19 +269,19 @@ export default function ClientsList({ onSelectClient }) {
       <div className="flex-1 overflow-y-auto">
         {filteredClients.length === 0 ? (
           <div className="text-center text-gray-500 mt-10">
-            <p className="text-xl">👥</p>
+            <p className="text-xl text-gray-500"><NavIcon name="people" size={24} className="inline-block" /></p>
             <p className="mt-2">
               {searchTerm || letterFilter ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado ainda'}
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-gray-800">
+          <div className="divide-y divide-white/[0.04]">
             {/* Header da tabela */}
-            <div className="sticky top-0 bg-[#1E2022] px-4 py-2.5 text-xs font-bold text-gray-400 grid grid-cols-12 gap-2 border-b border-gray-800">
+            <div className="sticky top-0 bg-[#1E2022] px-4 py-2.5 text-xs font-bold text-gray-400 grid grid-cols-12 gap-2 border-b border-white/[0.06]">
               <div className="col-span-1">#</div>
               <div className="col-span-5 md:col-span-3">Nome</div>
               <div className="col-span-5 md:col-span-2">Telefone</div>
-              <div className="hidden md:col-span-2 md:block">🎂 Aniversário / Idade</div>
+              <div className="hidden md:col-span-2 md:block"><span className="inline-flex items-center gap-1"><NavIcon name="cake" size={12} /> Aniversário / Idade</span></div>
               <div className="hidden md:col-span-2 md:block">Último Contato</div>
               <div className="hidden md:col-span-1 md:block">Msgs</div>
               <div className="col-span-1">Ações</div>
@@ -291,7 +292,7 @@ export default function ClientsList({ onSelectClient }) {
               <div
                 key={client.id}
                 onClick={() => onSelectClient && onSelectClient(client)}
-                className="px-4 py-2.5 hover:bg-[#1E2022]/70 transition grid grid-cols-12 gap-2 items-center text-sm cursor-pointer border-b border-[#2A2D2F]/50 text-gray-200"
+                className="px-4 py-2.5 hover:bg-[#1E2022]/70 transition grid grid-cols-12 gap-2 items-center text-sm cursor-pointer border-b border-white/[0.04] text-gray-200"
               >
                 <div className="col-span-1 font-semibold text-gray-400">{index + 1}</div>
 
@@ -307,8 +308,8 @@ export default function ClientsList({ onSelectClient }) {
                     <span
                       className={`ml-1.5 text-[10px] px-1 py-0.5 rounded font-medium align-middle ${
                         client.person_type === 'juridica'
-                          ? 'bg-purple-950/50 text-purple-300 border border-purple-800/60 font-bold'
-                          : 'bg-blue-950/50 text-blue-300 border border-blue-800/60 font-bold'
+                          ? 'bg-neutral-800/80 text-neutral-300 border border-white/[0.10] font-bold'
+                          : 'bg-neutral-800/80 text-neutral-300 border border-white/[0.10] font-bold'
                       }`}
                     >
                       {client.person_type === 'juridica' ? 'PJ' : 'PF'}
@@ -317,7 +318,7 @@ export default function ClientsList({ onSelectClient }) {
                 </div>
 
                 <div className="col-span-5 md:col-span-2 text-gray-300">
-                  📱 {formatPhone(client.client_phone) || <span className="text-gray-500 italic text-xs">Não informado</span>}
+                  <span className="inline-flex items-center gap-1"><NavIcon name="phone" size={12} className="text-gray-500" /> {formatPhone(client.client_phone) || <span className="text-gray-500 italic text-xs">Não informado</span>}</span>
                 </div>
 
                 <div className="hidden md:col-span-2 md:block text-xs font-medium text-gray-300">
@@ -329,7 +330,7 @@ export default function ClientsList({ onSelectClient }) {
                 </div>
 
                 <div className="hidden md:col-span-1 md:block text-center">
-                  <span className="inline-block bg-yellow-950/40 text-yellow-300 border border-yellow-800/50 px-2 py-0.5 rounded text-xs font-medium">
+                  <span className="inline-block bg-[var(--office-accent-soft)] text-[var(--office-accent)] border border-[var(--office-accent-border)] px-2 py-0.5 rounded text-xs font-medium">
                     {client.messages?.length || 0}
                   </span>
                 </div>
@@ -342,10 +343,10 @@ export default function ClientsList({ onSelectClient }) {
                       setEditingName(client.client_name || '');
                       setEditingBirthDate(client.birth_or_foundation_date ? client.birth_or_foundation_date.slice(0, 10) : '');
                     }}
-                    className="text-yellow-600 hover:text-yellow-800 text-xs font-medium p-1 hover:bg-yellow-50 rounded"
+                    className="text-gray-400 hover:text-[var(--office-accent)] text-xs font-medium p-1.5 hover:bg-white/[0.08] rounded transition inline-flex"
                     title="Editar nome e data de nascimento"
                   >
-                    ✏️
+                    <NavIcon name="pencil" size={14} />
                   </button>
                 </div>
 
@@ -365,7 +366,7 @@ export default function ClientsList({ onSelectClient }) {
                       </div>
                       <div>
                         <span className="block text-gray-400 text-[10px]">Mensagens</span>
-                        <span className="inline-block bg-yellow-950/40 text-yellow-300 border border-yellow-800/50 px-2 py-0.5 rounded text-xs font-medium">
+                        <span className="inline-block bg-[var(--office-accent-soft)] text-[var(--office-accent)] border border-[var(--office-accent-border)] px-2 py-0.5 rounded text-xs font-medium">
                           {client.messages?.length || 0}
                         </span>
                       </div>
@@ -379,19 +380,19 @@ export default function ClientsList({ onSelectClient }) {
       </div>
 
       {/* Footer com estatísticas */}
-      <div className="bg-[#181A1B] border-t border-gray-800 px-4 py-3 text-sm text-gray-400">
+      <div className="bg-[#181A1B] border-t border-white/[0.06] px-4 py-3 text-sm text-gray-400">
         <span>Total: <strong>{clients.length}</strong> | Exibindo: <strong>{filteredClients.length}</strong></span>
       </div>
 
       {/* Modal Novo Cliente */}
       {showNewModal && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setShowNewModal(false)}>
-          <div className="bg-[#1B1D1E] rounded-xl shadow-2xl w-full max-w-lg overflow-hidden border border-gray-800" onClick={(e) => e.stopPropagation()}>
-            <div className="p-4 bg-nc-black border-b border-gray-800 flex justify-between items-center text-white">
-              <h3 className="font-bold text-base text-nc-yellow flex items-center gap-2">
-                <span>➕</span> Cadastrar Novo Cliente
+          <div className="bg-[#1B1D1E] rounded-xl shadow-2xl w-full max-w-lg overflow-hidden border border-white/[0.06]" onClick={(e) => e.stopPropagation()}>
+            <div className="p-4 bg-[#1B1D1E] border-b border-white/[0.06] flex justify-between items-center text-white">
+              <h3 className="font-bold text-base text-white flex items-center gap-2">
+                <NavIcon name="plus" size={15} /> Cadastrar Novo Cliente
               </h3>
-              <button onClick={() => setShowNewModal(false)} className="text-gray-400 hover:text-white">✕</button>
+              <button onClick={() => setShowNewModal(false)} className="text-gray-400 hover:text-white"><NavIcon name="x" size={16} /></button>
             </div>
             <form onSubmit={handleCreateClient} className="p-5 space-y-3">
               <div>
@@ -402,7 +403,7 @@ export default function ClientsList({ onSelectClient }) {
                   placeholder="Nome do cliente ou razão social"
                   value={newClient.client_name}
                   onChange={(e) => setNewClient({ ...newClient, client_name: e.target.value })}
-                  className="w-full px-3 py-2 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow"
+                  className="w-full px-3 py-2 bg-[#1E2022] border border-white/[0.10] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-[var(--office-accent)]"
                 />
               </div>
 
@@ -415,7 +416,7 @@ export default function ClientsList({ onSelectClient }) {
                     placeholder="73999999999"
                     value={newClient.client_phone}
                     onChange={(e) => setNewClient({ ...newClient, client_phone: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow"
+                    className="w-full px-3 py-2 bg-[#1E2022] border border-white/[0.10] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-[var(--office-accent)]"
                   />
                 </div>
                 <div>
@@ -423,7 +424,7 @@ export default function ClientsList({ onSelectClient }) {
                   <select
                     value={newClient.person_type}
                     onChange={(e) => setNewClient({ ...newClient, person_type: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow"
+                    className="w-full px-3 py-2 bg-[#1E2022] border border-white/[0.10] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-[var(--office-accent)]"
                   >
                     <option value="fisica">Pessoa Física (CPF)</option>
                     <option value="juridica">Pessoa Jurídica (CNPJ)</option>
@@ -441,7 +442,7 @@ export default function ClientsList({ onSelectClient }) {
                     placeholder={newClient.person_type === 'juridica' ? '00.000.000/0001-00' : '000.000.000-00'}
                     value={newClient.document_number}
                     onChange={(e) => setNewClient({ ...newClient, document_number: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow"
+                    className="w-full px-3 py-2 bg-[#1E2022] border border-white/[0.10] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-[var(--office-accent)]"
                   />
                 </div>
                 <div>
@@ -452,7 +453,7 @@ export default function ClientsList({ onSelectClient }) {
                     type="date"
                     value={newClient.birth_or_foundation_date}
                     onChange={(e) => setNewClient({ ...newClient, birth_or_foundation_date: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow"
+                    className="w-full px-3 py-2 bg-[#1E2022] border border-white/[0.10] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-[var(--office-accent)]"
                   />
                 </div>
               </div>
@@ -465,7 +466,7 @@ export default function ClientsList({ onSelectClient }) {
                     placeholder="cliente@exemplo.com"
                     value={newClient.email}
                     onChange={(e) => setNewClient({ ...newClient, email: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow"
+                    className="w-full px-3 py-2 bg-[#1E2022] border border-white/[0.10] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-[var(--office-accent)]"
                   />
                 </div>
                 <div>
@@ -475,7 +476,7 @@ export default function ClientsList({ onSelectClient }) {
                     placeholder="Ilhéus / BA"
                     value={newClient.municipality}
                     onChange={(e) => setNewClient({ ...newClient, municipality: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow"
+                    className="w-full px-3 py-2 bg-[#1E2022] border border-white/[0.10] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-[var(--office-accent)]"
                   />
                 </div>
               </div>
@@ -484,7 +485,7 @@ export default function ClientsList({ onSelectClient }) {
                 <button
                   type="submit"
                   disabled={savingNew}
-                  className="w-full py-2.5 rounded-lg bg-nc-yellow text-nc-black font-bold text-sm hover:opacity-90 disabled:opacity-60 transition"
+                  className="w-full py-2.5 rounded-lg bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] font-bold text-sm hover:brightness-110 disabled:opacity-60 transition"
                 >
                   {savingNew ? 'Cadastrando...' : 'Cadastrar Cliente'}
                 </button>
@@ -497,12 +498,12 @@ export default function ClientsList({ onSelectClient }) {
       {/* Modal Editar Cliente */}
       {editingClient && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4" onClick={() => setEditingClient(null)}>
-          <div className="bg-[#1B1D1E] rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-800 text-gray-100 animate-fadeIn" onClick={(e) => e.stopPropagation()}>
-            <div className="p-4 bg-gray-900 border-b border-gray-800 flex justify-between items-center text-white">
-              <h3 className="font-bold text-base text-yellow-400 flex items-center gap-2">
-                <span>✏️</span> Editar Dados do Cliente
+          <div className="bg-[#1B1D1E] rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-white/[0.06] text-gray-100 animate-fadeIn" onClick={(e) => e.stopPropagation()}>
+            <div className="p-4 bg-[#1B1D1E] border-b border-white/[0.06] flex justify-between items-center text-white">
+              <h3 className="font-bold text-base text-white flex items-center gap-2">
+                <NavIcon name="pencil" size={15} /> Editar Dados do Cliente
               </h3>
-              <button onClick={() => setEditingClient(null)} className="text-gray-400 hover:text-white text-lg">✕</button>
+              <button onClick={() => setEditingClient(null)} className="text-gray-400 hover:text-white text-lg"><NavIcon name="x" size={16} /></button>
             </div>
             <form onSubmit={handleSaveEditClient} className="p-5 space-y-4">
               <div>
@@ -512,7 +513,7 @@ export default function ClientsList({ onSelectClient }) {
                   required
                   value={editingName}
                   onChange={(e) => setEditingName(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow font-medium"
+                  className="w-full px-3 py-2 bg-[#1E2022] border border-white/[0.10] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-[var(--office-accent)] font-medium"
                   placeholder="Nome do cliente"
                 />
               </div>
@@ -523,7 +524,7 @@ export default function ClientsList({ onSelectClient }) {
                   type="date"
                   value={editingBirthDate}
                   onChange={(e) => setEditingBirthDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-sm text-gray-100 focus:outline-none focus:border-nc-yellow"
+                  className="w-full px-3 py-2 bg-[#1E2022] border border-white/[0.10] rounded-lg text-sm text-gray-100 focus:outline-none focus:border-[var(--office-accent)]"
                 />
                 <p className="text-[11px] text-gray-500 mt-1">Usada para calcular a idade e identificar aniversariantes.</p>
               </div>
@@ -532,14 +533,14 @@ export default function ClientsList({ onSelectClient }) {
                 <button
                   type="button"
                   onClick={() => setEditingClient(null)}
-                  className="px-4 py-2 border border-[#2A2D2F] rounded-lg text-xs font-semibold text-gray-300 hover:bg-[#2A2D2F]"
+                  className="px-4 py-2 border border-white/[0.10] rounded-lg text-xs font-semibold text-gray-300 hover:bg-white/[0.08]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={savingEdit || !editingName.trim()}
-                  className="px-5 py-2 bg-nc-yellow hover:bg-yellow-400 text-nc-black font-bold rounded-lg text-xs shadow-sm transition disabled:opacity-50"
+                  className="px-5 py-2 bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] font-bold rounded-lg text-xs shadow-sm transition disabled:opacity-50"
                 >
                   {savingEdit ? 'Salvando...' : 'Salvar Alterações'}
                 </button>

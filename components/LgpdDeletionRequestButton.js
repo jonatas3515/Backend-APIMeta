@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import LgpdDeletionRequestModal from './LgpdDeletionRequestModal';
+import NavIcon from './NavIcons';
 
 export default function LgpdDeletionRequestButton({ clientId }) {
   const [open, setOpen] = useState(false);
@@ -12,7 +13,7 @@ export default function LgpdDeletionRequestButton({ clientId }) {
         className="nc-btn text-xs py-1.5 w-full"
         aria-label="Solicitar exclusão ou anonimização de dados (LGPD)"
       >
-        🗑️ Excluir/Anonimizar Dados (LGPD)
+        <NavIcon name="trash" size={13} className="inline-block mr-1 -mt-0.5" /> Excluir/Anonimizar Dados (LGPD)
       </button>
       {open && (
         <LgpdDeletionRequestModal

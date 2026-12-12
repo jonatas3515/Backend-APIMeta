@@ -8,7 +8,7 @@ import NavIcon from './NavIcons';
 const PRIORITIES = {
   alta: { label: 'Alta', dot: 'bg-red-500', badge: 'bg-red-500/20 text-red-400 border-red-500/30' },
   media: { label: 'Média', dot: 'bg-[var(--office-accent)]', badge: 'bg-[var(--office-accent-soft)] text-[var(--office-accent)] border-[var(--office-accent-border)]' },
-  baixa: { label: 'Baixa', dot: 'bg-neutral-500', badge: 'bg-neutral-700/60 text-neutral-300 border-neutral-600' }
+  baixa: { label: 'Baixa', dot: 'bg-neutral-500', badge: 'bg-neutral-800/80 text-neutral-300 border-white/[0.10]' }
 };
 
 export default function TasksQuickPanel() {
@@ -127,7 +127,7 @@ export default function TasksQuickPanel() {
   const pending = tasks.filter((t) => (t.status ? ['pendente', 'em_andamento'].includes(t.status) : !t.done)).length;
 
   return (
-    <section className="bg-[#1B1D1E] border border-gray-800 rounded-2xl shadow-lg p-5" data-testid="tasks-quick-panel">
+    <section className="bg-[#1B1D1E] border border-white/[0.06] rounded-2xl shadow-lg p-5" data-testid="tasks-quick-panel">
       <div className="flex items-center justify-between mb-4">
         <h2 className="font-bold text-sm text-white flex items-center gap-2">
           <NavIcon name="tasks" size={16} className="text-white" /> Tarefas Jurídicas
@@ -141,7 +141,7 @@ export default function TasksQuickPanel() {
           onClick={() => setShowForm(!showForm)}
           className={`text-xs px-2.5 py-1.5 rounded-md font-semibold transition shadow-sm ${
             showForm
-              ? 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'
+              ? 'bg-gray-800 text-gray-300 hover:text-white border border-white/[0.10]'
               : 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] hover:brightness-110'
           }`}
           data-testid="tasks-add-btn"
@@ -157,12 +157,12 @@ export default function TasksQuickPanel() {
       )}
 
       {undoTask && (
-        <div className="mb-3 px-3 py-2 rounded-lg bg-neutral-800/70 border border-neutral-600/60 text-neutral-200 text-xs flex items-center justify-between gap-2">
+        <div className="mb-3 px-3 py-2 rounded-lg bg-neutral-800/70 border border-white/[0.10] text-neutral-200 text-xs flex items-center justify-between gap-2">
           <span>Tarefa &quot;{undoTask.title}&quot; concluída.</span>
           <button
             type="button"
             onClick={handleUndo}
-            className="font-bold text-nc-yellow hover:underline shrink-0"
+            className="font-bold text-[var(--office-accent)] hover:underline shrink-0"
           >
             Desfazer
           </button>
@@ -170,21 +170,21 @@ export default function TasksQuickPanel() {
       )}
 
       {showForm && (
-        <form onSubmit={addTask} className="mb-4 p-4 bg-[#1E2022] rounded-xl border border-gray-800 space-y-3">
+        <form onSubmit={addTask} className="mb-4 p-4 bg-[#1E2022] rounded-xl border border-white/[0.06] space-y-3">
           <input
             type="text"
             required
             placeholder="Título da tarefa (ex: Protocolar contestação)"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-nc-yellow"
+            className="w-full px-3 py-2 bg-gray-900 border border-white/[0.10] rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-nc-yellow"
             data-testid="task-title-input"
           />
           <div className="flex gap-2 flex-wrap sm:flex-nowrap">
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
-              className="px-2.5 py-2 bg-gray-900 border border-gray-700 text-gray-200 rounded-lg text-xs sm:text-sm flex-1 focus:outline-none focus:ring-1 focus:ring-nc-yellow"
+              className="px-2.5 py-2 bg-gray-900 border border-white/[0.10] text-gray-200 rounded-lg text-xs sm:text-sm flex-1 focus:outline-none focus:ring-1 focus:ring-nc-yellow"
             >
               <option value="alta">Prioridade Alta</option>
               <option value="media">Prioridade Média</option>
@@ -194,7 +194,7 @@ export default function TasksQuickPanel() {
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="px-2.5 py-2 bg-gray-900 border border-gray-700 text-gray-200 rounded-lg text-xs sm:text-sm flex-1 focus:outline-none focus:ring-1 focus:ring-nc-yellow"
+              className="px-2.5 py-2 bg-gray-900 border border-white/[0.10] text-gray-200 rounded-lg text-xs sm:text-sm flex-1 focus:outline-none focus:ring-1 focus:ring-nc-yellow"
             />
           </div>
           <button
@@ -221,8 +221,8 @@ export default function TasksQuickPanel() {
                 key={task.id}
                 className={`flex items-center gap-3 p-3 rounded-xl border text-xs sm:text-sm transition ${
                   task.done
-                    ? 'bg-gray-900/40 border-gray-800/60 opacity-50'
-                    : 'bg-[#1E2022] border-gray-800 hover:border-gray-700 text-gray-200'
+                    ? 'bg-gray-900/40 border-white/[0.06] opacity-50'
+                    : 'bg-[#1E2022] border-white/[0.06] hover:border-white/[0.15] text-gray-200'
                 }`}
               >
                 <input

@@ -28,7 +28,7 @@ function BarRow({ label, count, total, isMax = false }) {
           {count} ({pct}%)
         </span>
       </div>
-      <div className="h-2.5 bg-gray-800/90 rounded-full overflow-hidden border border-gray-700/50">
+      <div className="h-2.5 bg-gray-800/90 rounded-full overflow-hidden border border-white/[0.08]">
         <div
           className={`h-full rounded-full transition-all duration-500 ${
             isMax
@@ -76,19 +76,19 @@ export default function ProcessAnalyticsPanel({ hideSummaryCards = false }) {
       {/* KPIs resumidos — ocultos quando embutido em outra visão (ex.: Dashboard) */}
       {!hideSummaryCards && (
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-gray-800 hover:border-gray-700 transition">
+        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-white/[0.06] hover:border-white/[0.15] transition">
           <p className="text-xs text-gray-400">Processos Ativos</p>
           <p className="text-xl font-bold text-white mt-0.5" data-testid="kpi-total">{metrics.total}</p>
         </div>
-        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-gray-800 hover:border-[var(--office-accent-border)] transition">
+        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-white/[0.06] hover:border-[var(--office-accent-border)] transition">
           <p className="text-xs text-gray-400 font-medium">Valor em Causas</p>
           <p className="text-xl font-black text-[var(--office-accent)] mt-0.5" data-testid="kpi-value">{formatBRL(metrics.case_value?.total)}</p>
         </div>
-        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-gray-800 hover:border-[var(--office-accent-border)] transition">
+        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-white/[0.06] hover:border-[var(--office-accent-border)] transition">
           <p className="text-xs text-gray-400">Tribunal Principal</p>
           <p className="text-xl font-bold text-[var(--office-accent)] mt-0.5 truncate" data-testid="kpi-court">{topCourt && topCourt[1] > 0 ? topCourt[0] : '-'}</p>
         </div>
-        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-gray-800 hover:border-[var(--office-accent-border)] transition">
+        <div className="p-3.5 bg-[#1E2022] rounded-xl border border-white/[0.06] hover:border-[var(--office-accent-border)] transition">
           <p className="text-xs text-gray-400">Fase com Maior Volume</p>
           <p className="text-xl font-bold text-[var(--office-accent)] mt-0.5 truncate" data-testid="kpi-step">
             {topStep && topStep[1] > 0 ? (STEP_LABELS[topStep[0]] || topStep[0]) : '-'}
@@ -99,7 +99,7 @@ export default function ProcessAnalyticsPanel({ hideSummaryCards = false }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Por Tribunal */}
-        <div className="p-4 bg-[#1E2022] rounded-xl border border-gray-800">
+        <div className="p-4 bg-[#1E2022] rounded-xl border border-white/[0.06]">
           <h4 className="font-bold text-sm text-white mb-3 flex items-center justify-between">
             <span>Processos por Tribunal</span>
             <span className="text-[11px] text-gray-400 font-normal">Total: {courtTotal}</span>
@@ -120,7 +120,7 @@ export default function ProcessAnalyticsPanel({ hideSummaryCards = false }) {
         </div>
 
         {/* Por Fase */}
-        <div className="p-4 bg-[#1E2022] rounded-xl border border-gray-800">
+        <div className="p-4 bg-[#1E2022] rounded-xl border border-white/[0.06]">
           <h4 className="font-bold text-sm text-white mb-3 flex items-center justify-between">
             <span>Processos por Fase</span>
             <span className="text-[11px] text-gray-400 font-normal">Total: {stepTotal}</span>
