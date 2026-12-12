@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NavIcon from './NavIcons';
 import { useAuth } from '../lib/useAuth';
 import { apiJson } from '../lib/apiClient';
 import { DOCUMENT_STATUS_LABELS, DOCUMENT_STATUS_COLORS } from '../lib/documentChecklists';
@@ -241,8 +242,9 @@ export default function DocumentChecklist({ caseItem, onClose }) {
                           <button
                             onClick={() => handleDeleteItem(item.id)}
                             className="text-red-500 hover:text-red-700 text-xs"
+                            aria-label="Remover item"
                           >
-                            ✕
+                            <NavIcon name="x" size={18} />
                           </button>
                         )}
                       </div>

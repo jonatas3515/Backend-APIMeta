@@ -12,6 +12,7 @@ import useAreaFilter from '../hooks/useAreaFilter';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { LEGAL_AREAS } from '../lib/legalAreas';
 import ExportButtons from './ExportButtons';
+import NavIcon from './NavIcons';
 import { exportCasesExcel } from '../lib/export';
 import CaseCalendarSync from './CaseCalendarSync';
 import FeeSimulator from './FeeSimulator';
@@ -641,7 +642,7 @@ export default function CasesPanel({ notice }) {
 
   const getStatusColor = (status) => {
     const colors = {
-      prospect: 'bg-[#1E2022] text-gray-300 border border-gray-700',
+      prospect: 'bg-[#1E2022] text-gray-300 border border-white/[0.10]',
       em_analise: 'bg-blue-950/60 text-blue-300 border border-blue-800/60',
       proposta_enviada: 'bg-yellow-950/60 text-yellow-300 border border-yellow-800/60',
       contrato_assinado: 'bg-purple-950/60 text-purple-300 border border-purple-800/60',
@@ -650,9 +651,9 @@ export default function CasesPanel({ notice }) {
       em_recurso: 'bg-indigo-950/60 text-indigo-300 border border-indigo-800/60',
       em_execucao: 'bg-amber-950/60 text-amber-300 border border-amber-800/60',
       encerrado: 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60',
-      arquivado: 'bg-[#1E2022] text-gray-400 border border-gray-700'
+      arquivado: 'bg-[#1E2022] text-gray-400 border border-white/[0.10]'
     };
-    return colors[status] || 'bg-[#1E2022] text-gray-300 border border-gray-700';
+    return colors[status] || 'bg-[#1E2022] text-gray-300 border border-white/[0.10]';
   };
 
   const getPriorityColor = (priority) => {
@@ -721,10 +722,10 @@ export default function CasesPanel({ notice }) {
     if (!showForm) return null;
     return (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto" onClick={() => { setShowForm(false); setEditingCase(null); }}>
-          <div className="bg-[#1B1D1E] rounded-2xl shadow-2xl border border-gray-800 w-full max-w-4xl max-h-[90vh] overflow-y-auto p-5 md:p-6 text-white animate-fadeIn my-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between pb-3 border-b border-gray-800 mb-4">
+          <div className="bg-[#1B1D1E] rounded-2xl shadow-2xl border border-white/[0.06] w-full max-w-4xl max-h-[90vh] overflow-y-auto p-5 md:p-6 text-white animate-fadeIn my-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06] mb-4">
               <h3 className="text-lg font-bold flex items-center gap-2 text-white">
-                <span>{editingCase ? '✏️' : '➕'}</span>
+                <NavIcon name={editingCase ? 'pencil' : 'plus'} size={15} />
                 <span>{editingCase ? `Editar Caso: ${editingCase.title}` : 'Novo Caso'}</span>
               </h3>
               <button
@@ -732,7 +733,7 @@ export default function CasesPanel({ notice }) {
                 onClick={() => { setShowForm(false); setEditingCase(null); }}
                 className="text-gray-400 hover:text-gray-300 text-xl p-1 rounded-lg hover:bg-[#2A2D2F] transition"
               >
-                ✕
+                <NavIcon name="x" size={18} />
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -741,14 +742,14 @@ export default function CasesPanel({ notice }) {
                 placeholder="ID da conversa (opcional)"
                 value={formData.conversation_id}
                 onChange={(e) => setFormData({ ...formData, conversation_id: e.target.value })}
-                className="px-3 py-2 border rounded text-sm text-white bg-[#1B1D1E]"
+                className="px-3 py-2 border border-white/[0.10] rounded text-sm text-white bg-[#1B1D1E]"
               />
               <input
                 type="text"
                 placeholder="Título do caso *"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                className="px-3 py-2 border rounded text-sm font-semibold text-white bg-[#1B1D1E]"
+                className="px-3 py-2 border border-white/[0.10] rounded text-sm font-semibold text-white bg-[#1B1D1E]"
                 required
               />
             <input
@@ -756,26 +757,26 @@ export default function CasesPanel({ notice }) {
               placeholder="Área jurídica"
               value={formData.legal_area}
               onChange={(e) => setFormData({ ...formData, legal_area: e.target.value })}
-              className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+              className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
             />
             <input
               type="text"
               placeholder="Tipo de caso"
               value={formData.case_type}
               onChange={(e) => setFormData({ ...formData, case_type: e.target.value })}
-              className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+              className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
             />
             <input
               type="text"
               placeholder="Município"
               value={formData.municipality}
               onChange={(e) => setFormData({ ...formData, municipality: e.target.value })}
-              className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+              className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
             />
             <select
               value={formData.status}
               onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-              className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+              className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
             >
               <option value="prospect">Prospect</option>
               <option value="em_analise">Em Análise</option>
@@ -790,7 +791,7 @@ export default function CasesPanel({ notice }) {
             <select
               value={formData.priority}
               onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-              className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+              className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
             >
               <option value="baixa">Baixa</option>
               <option value="media">Média</option>
@@ -805,7 +806,7 @@ export default function CasesPanel({ notice }) {
                     onClick={() => setFormData({ ...formData, deadline_date: '', deadline_type: '' })}
                     className="text-[11px] text-red-600 hover:text-red-800 underline font-semibold"
                   >
-                    ✕ Limpar prazo
+                    <NavIcon name="x" size={18} /> Limpar prazo
                   </button>
                 )}
               </div>
@@ -813,7 +814,7 @@ export default function CasesPanel({ notice }) {
                 type="date"
                 value={formData.deadline_date || ''}
                 onChange={(e) => setFormData({ ...formData, deadline_date: e.target.value })}
-                className="px-3 py-2 border rounded text-sm text-white bg-[#1B1D1E]"
+                className="px-3 py-2 border border-white/[0.10] rounded text-sm text-white bg-[#1B1D1E]"
               />
               <span className="text-[10px] text-gray-500">
                 Preencha apenas se houver audiência agendada ou prazo fatal. Se já ocorreu, deixe vazio.
@@ -826,14 +827,14 @@ export default function CasesPanel({ notice }) {
                 placeholder="Ex: Audiência de Conciliação, Recurso, etc."
                 value={formData.deadline_type || ''}
                 onChange={(e) => setFormData({ ...formData, deadline_type: e.target.value })}
-                className="px-3 py-2 bg-[#1B1D1E] border border-gray-700 rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow"
+                className="px-3 py-2 bg-[#1B1D1E] border border-white/[0.10] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow"
               />
             </div>
             <textarea
               placeholder="Notas"
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              className="px-3 py-2 bg-[#1B1D1E] border border-gray-700 rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow col-span-2"
+              className="px-3 py-2 bg-[#1B1D1E] border border-white/[0.10] rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow col-span-2"
               rows="3"
             />
 
@@ -845,12 +846,12 @@ export default function CasesPanel({ notice }) {
                   placeholder="Número do processo (CNJ)"
                   value={formData.process_number || ''}
                   onChange={(e) => setFormData({ ...formData, process_number: e.target.value })}
-                  className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+                  className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
                 />
                 <select
                   value={formData.court || ''}
                   onChange={(e) => setFormData({ ...formData, court: e.target.value })}
-                  className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+                  className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
                 >
                   <option value="">Tribunal</option>
                   <option value="TRT">TRT</option>
@@ -865,19 +866,19 @@ export default function CasesPanel({ notice }) {
                   placeholder="Vara ou Juizado"
                   value={formData.court_division || ''}
                   onChange={(e) => setFormData({ ...formData, court_division: e.target.value })}
-                  className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+                  className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
                 />
                 <input
                   type="text"
                   placeholder="Comarca"
                   value={formData.judicial_district || ''}
                   onChange={(e) => setFormData({ ...formData, judicial_district: e.target.value })}
-                  className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+                  className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
                 />
                 <select
                   value={formData.procedural_step || ''}
                   onChange={(e) => setFormData({ ...formData, procedural_step: e.target.value })}
-                  className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+                  className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
                 >
                   <option value="">Fase processual</option>
                   <option value="conciliacao">Conciliação</option>
@@ -897,7 +898,7 @@ export default function CasesPanel({ notice }) {
                     step="0.01"
                     value={formData.case_value ?? ''}
                     onChange={(e) => setFormData({ ...formData, case_value: e.target.value })}
-                    className="px-3 py-2 border rounded text-sm text-white bg-[#1B1D1E]"
+                    className="px-3 py-2 border border-white/[0.10] rounded text-sm text-white bg-[#1B1D1E]"
                   />
                   <span className="text-[10px] text-gray-500">
                     {formData.case_value ? `Referência financeira da causa: R$ ${Number(formData.case_value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Reflete o valor da ação. Honorários contratuais são configurados abaixo; sucumbência judicial é controlada separadamente.'}
@@ -909,15 +910,15 @@ export default function CasesPanel({ notice }) {
                     type="date"
                     value={formData.distribution_date || ''}
                     onChange={(e) => setFormData({ ...formData, distribution_date: e.target.value })}
-                    className="px-3 py-2 border rounded text-sm text-white"
+                    className="px-3 py-2 border border-white/[0.10] rounded text-sm text-white"
                   />
                 </label>
               </div>
 
               {/* Seção de Honorários do Escritório */}
-              <div className="mt-4 pt-4 border-t border-gray-800">
+              <div className="mt-4 pt-4 border-t border-white/[0.06]">
                 <h4 className="text-sm font-semibold text-gray-300 mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <span>💰 Configuração de Honorários Contratuais</span>
+                  <span className="inline-flex items-center gap-1.5"><NavIcon name="money" size={14} /> Configuração de Honorários Contratuais</span>
                   <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                     {(() => {
                       const preview = calculateFeeAmount({
@@ -944,7 +945,7 @@ export default function CasesPanel({ notice }) {
                   Configurar honorários contratuais neste caso
                 </label>
                 {formData.fee_configured === false && (
-                  <p className="mb-3 rounded-lg border border-gray-800 bg-[#181A1B] p-2 text-[11px] text-gray-400">
+                  <p className="mb-3 rounded-lg border border-white/[0.06] bg-[#181A1B] p-2 text-[11px] text-gray-400">
                     Este caso ficará apenas com eventuais honorários de sucumbência extraídos de decisões; nenhum honorário contratual será criado ao salvar.
                   </p>
                 )}
@@ -955,7 +956,7 @@ export default function CasesPanel({ notice }) {
                   return (
                     <div className="mb-3 rounded-lg border border-teal-900/60 bg-teal-950/20 p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-bold text-teal-200">⚖️ Honorários de sucumbência (judiciais, independentes do contrato)</p>
+                        <p className="text-xs font-bold text-teal-200"><NavIcon name="scale" size={12} className="inline" /> Honorários de sucumbência (judiciais, independentes do contrato)</p>
                         <span className={`text-[10px] px-2 py-0.5 rounded ${currentFinancials.succumbency.fully_paid ? 'bg-emerald-950/60 text-emerald-300' : 'bg-yellow-950/60 text-yellow-300'}`}>
                           {currentFinancials.succumbency.fully_paid ? 'recebidos' : 'em aberto'}
                         </span>
@@ -976,7 +977,7 @@ export default function CasesPanel({ notice }) {
                     <select
                       value={formData.fee_type || 'percentual'}
                       onChange={(e) => setFormData({ ...formData, fee_type: e.target.value })}
-                      className="w-full px-3 py-2 border rounded text-sm text-white bg-[#1B1D1E]"
+                      className="w-full px-3 py-2 border border-white/[0.10] rounded text-sm text-white bg-[#1B1D1E]"
                     >
                       <option value="percentual">Percentual (%)</option>
                       <option value="fixo">Valor Fixo (R$)</option>
@@ -996,19 +997,19 @@ export default function CasesPanel({ notice }) {
                             placeholder="30"
                             value={formData.fee_percentage || ''}
                             onChange={(e) => setFormData({ ...formData, fee_percentage: e.target.value })}
-                            className="w-full px-3 py-2 border rounded text-sm text-white bg-[#1B1D1E]"
+                            className="w-full px-3 py-2 border border-white/[0.10] rounded text-sm text-white bg-[#1B1D1E]"
                           />
                           <button
                             type="button"
                             onClick={() => setFormData({ ...formData, fee_percentage: '20' })}
-                            className={`px-2 py-1 rounded text-xs font-bold border ${formData.fee_percentage === '20' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-[#1B1D1E] border-[#2A2D2F] text-gray-300'}`}
+                            className={`px-2 py-1 rounded text-xs font-bold border ${formData.fee_percentage === '20' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-[#1B1D1E] border-white/[0.10] text-gray-300'}`}
                           >
                             20%
                           </button>
                           <button
                             type="button"
                             onClick={() => setFormData({ ...formData, fee_percentage: '30' })}
-                            className={`px-2 py-1 rounded text-xs font-bold border ${formData.fee_percentage === '30' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-[#1B1D1E] border-[#2A2D2F] text-gray-300'}`}
+                            className={`px-2 py-1 rounded text-xs font-bold border ${formData.fee_percentage === '30' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-[#1B1D1E] border-white/[0.10] text-gray-300'}`}
                           >
                             30%
                           </button>
@@ -1020,7 +1021,7 @@ export default function CasesPanel({ notice }) {
                         <select
                           value={formData.fee_basis || 'condenacao'}
                           onChange={(e) => setFormData({ ...formData, fee_basis: e.target.value })}
-                          className="w-full px-3 py-2 border rounded text-sm text-white bg-[#1B1D1E]"
+                          className="w-full px-3 py-2 border border-white/[0.10] rounded text-sm text-white bg-[#1B1D1E]"
                         >
                           <option value="condenacao">Sobre Condenação / Acordo (Recomendado)</option>
                           <option value="causa">Sobre o Valor da Causa</option>
@@ -1037,15 +1038,15 @@ export default function CasesPanel({ notice }) {
                         placeholder="Ex: 3000.00"
                         value={formData.fee_fixed_value || ''}
                         onChange={(e) => setFormData({ ...formData, fee_fixed_value: e.target.value })}
-                        className="w-full px-3 py-2 border rounded text-sm text-white bg-[#1B1D1E] font-mono"
+                        className="w-full px-3 py-2 border border-white/[0.10] rounded text-sm text-white bg-[#1B1D1E] font-mono"
                       />
                     </div>
                   )}
                 </div>
 
                 {/* Opções de Pagamento, Entrada, Parcelamento e Notificação */}
-                <div className="mt-4 p-4 rounded-xl bg-[#181A1B] border border-gray-800 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-[#1B1D1E] border border-gray-800">
+                <div className="mt-4 p-4 rounded-xl bg-[#181A1B] border border-white/[0.06] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-[#1B1D1E] border border-white/[0.06]">
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
@@ -1060,7 +1061,7 @@ export default function CasesPanel({ notice }) {
                     </label>
                     {formData.fee_paid && (
                       <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-bold">
-                        ✓ Quitado / Recebido
+                        <NavIcon name="check" size={11} className="inline" /> Quitado / Recebido
                       </span>
                     )}
                   </div>
@@ -1068,7 +1069,7 @@ export default function CasesPanel({ notice }) {
                   {!formData.fee_paid && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                       {/* Opção de Entrada */}
-                      <div className="p-3 bg-[#1B1D1E] rounded-lg border border-gray-800 space-y-2">
+                      <div className="p-3 bg-[#1B1D1E] rounded-lg border border-white/[0.06] space-y-2">
                         <label className="flex items-center gap-2 cursor-pointer font-bold text-xs text-gray-100">
                           <input
                             type="checkbox"
@@ -1089,7 +1090,7 @@ export default function CasesPanel({ notice }) {
                                 placeholder="Ex: 1000.00"
                                 value={formData.fee_entry_value || ''}
                                 onChange={(e) => setFormData({ ...formData, fee_entry_value: e.target.value })}
-                                className="w-full p-1.5 border rounded text-xs font-mono bg-[#181A1B] text-white"
+                                className="w-full p-1.5 border border-white/[0.10] rounded text-xs font-mono bg-[#181A1B] text-white"
                               />
                             </div>
                             <div className="flex items-center gap-2">
@@ -1110,7 +1111,7 @@ export default function CasesPanel({ notice }) {
                                 type="date"
                                 value={formData.fee_entry_date || ''}
                                 onChange={(e) => setFormData({ ...formData, fee_entry_date: e.target.value })}
-                                className="w-full p-1.5 border rounded text-xs bg-[#181A1B] text-white"
+                                className="w-full p-1.5 border border-white/[0.10] rounded text-xs bg-[#181A1B] text-white"
                               />
                             </div>
                           </div>
@@ -1118,7 +1119,7 @@ export default function CasesPanel({ notice }) {
                       </div>
 
                       {/* Opção de Parcelamento */}
-                      <div className="p-3 bg-[#1B1D1E] rounded-lg border border-gray-800 space-y-2">
+                      <div className="p-3 bg-[#1B1D1E] rounded-lg border border-white/[0.06] space-y-2">
                         <label className="flex items-center gap-2 cursor-pointer font-bold text-xs text-gray-100">
                           <input
                             type="checkbox"
@@ -1141,7 +1142,7 @@ export default function CasesPanel({ notice }) {
                                   placeholder="Ex: 3"
                                   value={formData.fee_installments_count || '1'}
                                   onChange={(e) => setFormData({ ...formData, fee_installments_count: e.target.value })}
-                                  className="w-full p-1.5 border rounded text-xs font-mono bg-[#181A1B] text-white"
+                                  className="w-full p-1.5 border border-white/[0.10] rounded text-xs font-mono bg-[#181A1B] text-white"
                                 />
                               </div>
                               <div>
@@ -1150,7 +1151,7 @@ export default function CasesPanel({ notice }) {
                                   type="date"
                                   value={formData.fee_due_date || ''}
                                   onChange={(e) => setFormData({ ...formData, fee_due_date: e.target.value })}
-                                  className="w-full p-1.5 border rounded text-xs bg-[#181A1B] text-white"
+                                  className="w-full p-1.5 border border-white/[0.10] rounded text-xs bg-[#181A1B] text-white"
                                 />
                               </div>
                             </div>
@@ -1169,7 +1170,7 @@ export default function CasesPanel({ notice }) {
                             )}
 
                             {editingCase && (
-                              <div className="p-2 bg-[#181A1B] border border-gray-800 rounded text-[11px] text-gray-300 space-y-1.5">
+                              <div className="p-2 bg-[#181A1B] border border-white/[0.06] rounded text-[11px] text-gray-300 space-y-1.5">
                                 <p className="font-bold text-gray-200">Parcelas registradas neste caso</p>
                                 <div className="grid grid-cols-1 gap-1">
                                   {getCaseFeeInstallments(editingCase).map((installment) => (
@@ -1200,7 +1201,7 @@ export default function CasesPanel({ notice }) {
                         onChange={(e) => setFormData({ ...formData, fee_notify_due: e.target.checked })}
                         className="rounded text-amber-600 focus:ring-amber-500"
                       />
-                      <span>🔔 Gerar notificação e alerta de vencimento para este pagamento</span>
+                      <span className="inline-flex items-center gap-1.5"><NavIcon name="bell" size={13} /> Gerar notificação e alerta de vencimento para este pagamento</span>
                     </label>
                   </div>
                 </div>
@@ -1217,7 +1218,7 @@ export default function CasesPanel({ notice }) {
                       placeholder="Ex: 6207.59 (como no caso de Amanda)"
                       value={formData.awarded_value || ''}
                       onChange={(e) => setFormData({ ...formData, awarded_value: e.target.value })}
-                      className="w-full md:w-1/2 px-3 py-2 border rounded text-sm text-white bg-[#1B1D1E] font-mono"
+                      className="w-full md:w-1/2 px-3 py-2 border border-white/[0.10] rounded text-sm text-white bg-[#1B1D1E] font-mono"
                     />
                     <span className="block text-[11px] text-gray-500 mt-1">
                       Quando preenchido, os honorários serão calculados exatamente sobre este montante (ex: {formData.fee_percentage || 30}% sobre {formData.awarded_value ? `R$ ${Number(formData.awarded_value).toFixed(2)}` : 'R$ 0,00'}).
@@ -1228,7 +1229,7 @@ export default function CasesPanel({ notice }) {
               </div>
             </div>
           </div>
-          <div className="flex justify-end gap-2 mt-6 pt-4 border-t border-gray-800">
+          <div className="flex justify-end gap-2 mt-6 pt-4 border-t border-white/[0.06]">
             <button
               type="button"
               onClick={() => {
@@ -1236,7 +1237,7 @@ export default function CasesPanel({ notice }) {
                 setEditingCase(null);
               }}
               disabled={saving}
-              className="px-4 py-2 border border-[#2A2D2F] rounded-lg text-xs font-semibold text-gray-300 hover:bg-[#2A2D2F] transition disabled:opacity-60"
+              className="px-4 py-2 border border-white/[0.10] rounded-lg text-xs font-semibold text-gray-300 hover:bg-[#2A2D2F] transition disabled:opacity-60"
             >
               Cancelar
             </button>
@@ -1350,7 +1351,7 @@ export default function CasesPanel({ notice }) {
             <div className="bg-[#1B1D1E] rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
               <div className="p-4 border-b flex justify-between items-center">
                 <h3 className="font-bold text-lg">Simulador de Honorários</h3>
-                <button onClick={() => setFeeCase(null)} className="text-gray-500 hover:text-gray-300">✕</button>
+                <button onClick={() => setFeeCase(null)} className="text-gray-500 hover:text-gray-300"><NavIcon name="x" size={15} /></button>
               </div>
               <FeeSimulator caseId={feeCase.id} caseData={feeCase} userRole={profile?.role} />
             </div>
@@ -1404,14 +1405,14 @@ export default function CasesPanel({ notice }) {
             onClick={() => setDismissed(true)}
             className="text-yellow-600 hover:text-yellow-900 font-bold"
           >
-            ✕
+            <NavIcon name="x" size={14} />
           </button>
         </div>
       )}
       <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
         <div className="flex items-center gap-3">
           <h2 className="text-xl sm:text-2xl font-bold">Casos</h2>
-          <span className="text-xs px-2.5 py-1 bg-gray-800 border border-gray-700 rounded-full text-gray-300 font-medium">
+          <span className="text-xs px-2.5 py-1 bg-gray-800 border border-white/[0.10] rounded-full text-gray-300 font-medium">
             {cases.length} processos ({activeCount} ativos, {closedCount} encerrados)
           </span>
         </div>
@@ -1420,8 +1421,8 @@ export default function CasesPanel({ notice }) {
             onClick={() => handleOpenDecisionExtractor({ isGeneral: true })}
             className={`px-2.5 py-1.5 ${
               hasAiAccess
-                ? 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white'
-                : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-amber-500/50'
+                ? 'bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10]'
+                : 'bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-amber-500/40'
             } rounded-md font-semibold text-xs shadow-sm inline-flex items-center gap-1.5 transition`}
             title={
               hasAiAccess
@@ -1429,10 +1430,10 @@ export default function CasesPanel({ notice }) {
                 : 'Recurso exclusivo do Plano Enterprise. Clique para solicitar upgrade.'
             }
           >
-            <span>🤖</span> Analisar Decisão / Despacho (IA)
+            <NavIcon name="bot" size={14} /> Analisar Decisão / Despacho (IA)
             {!hasAiAccess && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-400 text-slate-950 font-black uppercase tracking-wider shadow-xs">
-                👑 Enterprise
+              <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-400 text-neutral-900 font-black uppercase tracking-wider shadow-xs">
+                <NavIcon name="crown" size={10} className="inline" /> Enterprise
               </span>
             )}
           </button>
@@ -1467,9 +1468,9 @@ export default function CasesPanel({ notice }) {
                   distribution_date: ''
                 });
               }}
-              className="px-2.5 py-1.5 bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-600 hover:from-yellow-400 hover:to-amber-400 text-black font-semibold rounded-md text-xs shadow-sm shadow-yellow-500/10 transition"
+              className="px-2.5 py-1.5 bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] font-semibold rounded-md text-xs shadow-sm transition inline-flex items-center gap-1.5"
             >
-              + Novo Caso
+              <NavIcon name="plus" size={12} /> Novo Caso
             </button>
           )}
         </div>
@@ -1480,7 +1481,7 @@ export default function CasesPanel({ notice }) {
         <select
           value={filters.status}
           onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-          className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+          className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
         >
           <option value="">Todos os Status</option>
           <option value="prospect">Prospect</option>
@@ -1497,7 +1498,7 @@ export default function CasesPanel({ notice }) {
         <select
           value={filters.priority}
           onChange={(e) => setFilters({ ...filters, priority: e.target.value })}
-          className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+          className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
         >
           <option value="">Todas as Prioridades</option>
           <option value="baixa">Baixa</option>
@@ -1508,7 +1509,7 @@ export default function CasesPanel({ notice }) {
         <select
           value={filters.document_status}
           onChange={(e) => setFilters({ ...filters, document_status: e.target.value })}
-          className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+          className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
         >
           <option value="">Todos os Documentos</option>
           <option value="pending">Documentos Pendentes</option>
@@ -1518,7 +1519,7 @@ export default function CasesPanel({ notice }) {
         <select
           value={filters.legal_area}
           onChange={(e) => setSelectedArea(e.target.value)}
-          className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+          className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
         >
           <option value="">Todas as áreas</option>
           {LEGAL_AREAS.map((area) => (
@@ -1529,7 +1530,7 @@ export default function CasesPanel({ notice }) {
         <select
           value={filters.court}
           onChange={(e) => setFilters({ ...filters, court: e.target.value })}
-          className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+          className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
         >
           <option value="">Todos os Tribunais</option>
           <option value="TRT">TRT</option>
@@ -1543,7 +1544,7 @@ export default function CasesPanel({ notice }) {
         <select
           value={filters.procedural_step}
           onChange={(e) => setFilters({ ...filters, procedural_step: e.target.value })}
-          className="px-3 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+          className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
         >
           <option value="">Todas as Fases</option>
           <option value="conciliacao">Conciliação</option>
@@ -1564,21 +1565,21 @@ export default function CasesPanel({ notice }) {
           <p className="text-gray-500">Carregando casos...</p>
         </div>
       ) : cases.length === 0 ? (
-        <div className="text-center p-8 bg-[#181A1B] border rounded" role="status" aria-live="polite">
+        <div className="text-center p-8 bg-[#181A1B] border border-white/[0.10] rounded" role="status" aria-live="polite">
           <p className="text-gray-400 font-medium">Nenhum caso encontrado</p>
           <p className="text-sm text-gray-500 mt-1">Crie um novo caso ou ajuste os filtros para começar.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto -mx-2 px-2 rounded-xl border border-gray-800 bg-[#1B1D1E] shadow-lg">
+        <div className="overflow-x-auto -mx-2 px-2 rounded-xl border border-white/[0.06] bg-[#1B1D1E] shadow-lg">
           <table className="w-full border-collapse">
             <thead>
-              <tr className="bg-gray-900/90 text-xs md:text-sm text-gray-400 border-b border-gray-800">
-                <th className="border border-gray-800 p-2.5 text-center text-[11px] font-bold text-gray-400 w-12">#</th>
-                <th className="border border-gray-800 p-3 text-left">Título</th>
-                <th className="border border-gray-800 p-2.5 text-left text-[11px] font-bold text-gray-400">Área</th>
-                <th className="border border-gray-800 p-2.5 text-left text-[11px] font-bold text-gray-400">Status</th>
-                <th className="border border-gray-800 p-2.5 text-left text-[11px] font-bold text-gray-400">Prioridade</th>
-                <th className="border border-gray-800 p-3 text-left">Prazo</th>
+              <tr className="bg-[#1E2022] text-xs md:text-sm text-gray-400 border-b border-white/[0.06]">
+                <th className="border border-white/[0.06] p-2.5 text-center text-[11px] font-bold text-gray-400 w-12">#</th>
+                <th className="border border-white/[0.06] p-3 text-left">Título</th>
+                <th className="border border-white/[0.06] p-2.5 text-left text-[11px] font-bold text-gray-400">Área</th>
+                <th className="border border-white/[0.06] p-2.5 text-left text-[11px] font-bold text-gray-400">Status</th>
+                <th className="border border-white/[0.06] p-2.5 text-left text-[11px] font-bold text-gray-400">Prioridade</th>
+                <th className="border border-white/[0.06] p-3 text-left">Prazo</th>
               </tr>
             </thead>
             <tbody>
@@ -1592,29 +1593,29 @@ export default function CasesPanel({ notice }) {
                 <tr
                   key={caseItem.id}
                   onClick={() => openCase(caseItem)}
-                  className={`border-b border-gray-800 text-xs md:text-sm cursor-pointer transition ${
+                  className={`border-b border-white/[0.06] text-xs md:text-sm cursor-pointer transition ${
                     isClosed
                       ? 'bg-[#181A1B] text-gray-500 opacity-70 hover:bg-[#1E2022]'
                       : selectedCase?.id === caseItem.id
-                      ? 'bg-yellow-500/10 ring-2 ring-inset ring-yellow-500/30 text-yellow-300 hover:bg-yellow-500/15'
-                      : 'hover:bg-gray-800/40 text-gray-200'
+                      ? 'bg-[var(--office-accent-soft)] ring-2 ring-inset ring-[var(--office-accent-border)] text-[var(--office-accent-fg)]'
+                      : 'hover:bg-white/[0.06] text-gray-200'
                   }`}
                 >
-                    <td className="border border-gray-800 p-2 text-center text-xs font-bold text-gray-400">
-                      {isClosed ? '📁 ' : ''}{idx + 1}
+                    <td className="border border-white/[0.06] p-2 text-center text-xs font-bold text-gray-400">
+                      {isClosed && <NavIcon name="folder" size={11} className="inline mr-1" />}{idx + 1}
                     </td>
-                    <td className="border border-gray-800 p-3">
+                    <td className="border border-white/[0.06] p-3">
                       <span className={isClosed ? 'text-gray-500 line-through' : 'font-semibold text-white'}>
                         {caseItem.title}
                       </span>
                       {isClosed && (
                         <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#2A2D2F] text-gray-400 font-bold inline-flex items-center gap-1">
-                          📁 Encerrado
+                          <NavIcon name="folder" size={10} /> Encerrado
                         </span>
                       )}
                       {totalDocs > 0 && (
                         <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${pendingDocs > 0 ? 'bg-red-950/60 text-red-300 border border-red-800/50' : 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/50'}`}>
-                          {pendingDocs > 0 ? `${pendingDocs} de ${totalDocs} pendentes` : '✓ completo'}
+                          {pendingDocs > 0 ? `${pendingDocs} de ${totalDocs} pendentes` : 'completo'}
                         </span>
                       )}
                       {(caseItem.process_number || caseItem.court || caseItem.procedural_step) && (
@@ -1625,7 +1626,7 @@ export default function CasesPanel({ notice }) {
                               <button
                                 onClick={(e) => { e.stopPropagation(); handleCopyProcessNumber(caseItem.process_number); }}
                                 title="Copiar número do processo"
-                                className="px-1.5 py-0.5 text-[10px] bg-[#1E2022] hover:bg-gray-700 rounded border border-[#2A2D2F] text-gray-300"
+                                className="px-1.5 py-0.5 text-[10px] bg-[#1E2022] hover:bg-gray-700 rounded border border-white/[0.10] text-gray-300"
                               >
                                 Copiar
                               </button>
@@ -1637,13 +1638,13 @@ export default function CasesPanel({ notice }) {
                             </span>
                           )}
                           {caseItem.judicial_district && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1E2022] text-gray-300 border border-[#2A2D2F] font-medium" title="Comarca / Cidade">
-                              📍 {caseItem.judicial_district}
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1E2022] text-gray-300 border border-white/[0.10] font-medium inline-flex items-center gap-1" title="Comarca / Cidade">
+                              <NavIcon name="pin" size={10} className="inline" /> {caseItem.judicial_district}
                             </span>
                           )}
                           {caseItem.court_division && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-900/60 text-slate-300 border border-slate-700 font-medium" title="Vara / Juizado">
-                              ⚖️ {caseItem.court_division}
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1E2022] text-gray-300 border border-white/[0.10] font-medium inline-flex items-center gap-1" title="Vara / Juizado">
+                              <NavIcon name="scale" size={10} className="inline" /> {caseItem.court_division}
                             </span>
                           )}
                           {caseItem.procedural_step && (
@@ -1654,18 +1655,18 @@ export default function CasesPanel({ notice }) {
                         </div>
                       )}
                     </td>
-                    <td className="border border-gray-800 p-2 text-xs text-gray-300">{caseItem.legal_area || '-'}</td>
-                    <td className="border border-gray-800 p-2">
+                    <td className="border border-white/[0.06] p-2 text-xs text-gray-300">{caseItem.legal_area || '-'}</td>
+                    <td className="border border-white/[0.06] p-2">
                       <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${getStatusColor(caseItem.status)}`}>
                         {STATUS_LABELS[caseItem.status] || caseItem.status}
                       </span>
                     </td>
-                    <td className="border border-gray-800 p-2">
+                    <td className="border border-white/[0.06] p-2">
                       <span className={`text-[11px] font-bold ${getPriorityColor(caseItem.priority)}`}>
                         {caseItem.priority}
                       </span>
                     </td>
-                    <td className="border border-gray-800 p-3">
+                    <td className="border border-white/[0.06] p-3">
                       {caseItem.deadline_date ? (
                         <div>
                           <div className={caseItem.status === 'encerrado' || caseItem.status === 'arquivado' ? 'text-gray-500 line-through text-xs' : 'font-semibold text-gray-100 text-sm'}>
@@ -1673,13 +1674,13 @@ export default function CasesPanel({ notice }) {
                           </div>
                           {caseItem.status === 'encerrado' || caseItem.status === 'arquivado' ? (
                             <div className="text-xs text-emerald-700 font-semibold flex items-center gap-1 mt-1 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 w-fit">
-                              <span>✓</span> Encerrado / Concluído
+                              <NavIcon name="check" size={11} /> Encerrado / Concluído
                             </div>
                           ) : (
                             <>
                               {daysLeft !== null && (
                                 <div className={`text-xs mt-0.5 ${daysLeft < 0 ? 'text-red-600 font-bold' : daysLeft === 0 ? 'text-blue-600 font-bold' : daysLeft < 7 ? 'text-orange-600 font-medium' : 'text-gray-400'}`}>
-                                  {daysLeft < 0 ? `${Math.abs(daysLeft)} dias atrasado` : daysLeft === 0 ? '⏰ Hoje' : `${daysLeft} dias restantes`}
+                                  {daysLeft < 0 ? `${Math.abs(daysLeft)} dias atrasado` : daysLeft === 0 ? "Hoje" : `${daysLeft} dias restantes`}
                                 </div>
                               )}
                               {canEdit && daysLeft !== null && daysLeft < 0 && (
@@ -1693,7 +1694,7 @@ export default function CasesPanel({ notice }) {
                                   className="mt-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded border border-emerald-200 block w-fit"
                                   title="Marcar audiência/prazo como realizado e limpar data"
                                 >
-                                  ✓ Concluir / Limpar
+                                  <NavIcon name="check" size={11} /> Concluir / Limpar
                                 </button>
                               )}
                               <div className="mt-1">
@@ -1725,7 +1726,7 @@ export default function CasesPanel({ notice }) {
           <div className="bg-[#1B1D1E] rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
             <div className="p-4 border-b flex justify-between items-center">
               <h3 className="font-bold text-lg">Simulador de Honorários</h3>
-              <button onClick={() => setFeeCase(null)} className="text-gray-500 hover:text-gray-300">✕</button>
+              <button onClick={() => setFeeCase(null)} className="text-gray-500 hover:text-gray-300"><NavIcon name="x" size={15} /></button>
             </div>
             <FeeSimulator caseId={feeCase.id} caseData={feeCase} userRole={profile?.role} />
           </div>
@@ -1737,7 +1738,7 @@ export default function CasesPanel({ notice }) {
           <div className="bg-[#1B1D1E] rounded-lg shadow-xl w-full max-w-5xl max-h-[90vh] overflow-y-auto">
             <div className="p-4 border-b flex justify-between items-center">
               <h3 className="font-bold text-lg">Monitoramento Processual</h3>
-              <button onClick={() => setProcessCase(null)} className="text-gray-500 hover:text-gray-300">✕</button>
+              <button onClick={() => setProcessCase(null)} className="text-gray-500 hover:text-gray-300"><NavIcon name="x" size={15} /></button>
             </div>
             <CaseProcessMonitoring caseId={processCase.id} userRole={profile?.role} />
           </div>

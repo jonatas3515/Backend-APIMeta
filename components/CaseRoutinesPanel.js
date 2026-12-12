@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NavIcon from './NavIcons';
 import { useToast } from '../lib/useToast';
 import { apiCall } from '../lib/apiClient';
 import { getErrorMessage } from '../lib/errorMessage';
@@ -94,7 +95,7 @@ export default function CaseRoutinesPanel({ caseId, conversationId, userRole }) 
       )}
 
       <div>
-        <h3 className="font-semibold text-lg mb-3">🔄 Aplicar Rotina</h3>
+        <h3 className="font-semibold text-lg mb-3"><span className="inline-flex items-center gap-1.5"><NavIcon name="refresh" size={16} /> Aplicar Rotina</span></h3>
 
         {!hasConversation && (
           <p
@@ -153,7 +154,7 @@ export default function CaseRoutinesPanel({ caseId, conversationId, userRole }) 
       </div>
 
       <div>
-        <h3 className="font-semibold text-lg mb-3">📋 Histórico de Execuções</h3>
+        <h3 className="font-semibold text-lg mb-3"><span className="inline-flex items-center gap-1.5"><NavIcon name="tasks" size={16} /> Histórico de Execuções</span></h3>
         {executions.length === 0 ? (
           <div className="p-4 bg-[#181A1B] border rounded text-center space-y-2" role="status" aria-live="polite">
             <p className="text-sm text-gray-400">Nenhuma rotina aplicada a este caso.</p>
@@ -191,12 +192,12 @@ export default function CaseRoutinesPanel({ caseId, conversationId, userRole }) 
                 </p>
                 {exec.documents_generated && exec.documents_generated.length > 0 && (
                   <p className="text-xs text-gray-400">
-                    📄 {exec.documents_generated.length} documento(s) gerado(s)
+                    <span className="inline-flex items-center gap-1"><NavIcon name="file" size={12} /> {exec.documents_generated.length} documento(s) gerado(s)</span>
                   </p>
                 )}
                 {exec.reminders_created && exec.reminders_created.length > 0 && (
                   <p className="text-xs text-gray-400">
-                    🔔 {exec.reminders_created.length} lembrete(s) criado(s)
+                    <span className="inline-flex items-center gap-1"><NavIcon name="bell" size={12} /> {exec.reminders_created.length} lembrete(s) criado(s)</span>
                   </p>
                 )}
               </div>

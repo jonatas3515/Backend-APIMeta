@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NavIcon from './NavIcons';
 import { apiCall } from '../lib/apiClient';
 
 /**
@@ -126,14 +127,14 @@ export default function CaseLinkModal({ isOpen, onClose, conversationId, onSucce
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-[#1B1D1E] rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="bg-[#1B1D1E] border-b px-6 py-4 flex items-center justify-between">
+        <div className="bg-[#1B1D1E] border-b border-white/[0.06] px-6 py-4 flex items-center justify-between">
           <h2 className="text-xl font-semibold">Vincular a Caso Existente</h2>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-400"
             disabled={linking}
           >
-            ✕
+            <NavIcon name="x" size={18} />
           </button>
         </div>
 
@@ -145,14 +146,14 @@ export default function CaseLinkModal({ isOpen, onClose, conversationId, onSucce
               placeholder="Buscar por título, área ou tipo..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="flex-1 px-3 py-2 border border-[#2A2D2F] rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="flex-1 px-3 py-2 border border-white/[0.10] rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
           <div className="flex gap-3">
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="flex-1 px-3 py-2 border border-[#2A2D2F] rounded focus:ring-2 focus:ring-blue-500"
+              className="flex-1 px-3 py-2 border border-white/[0.10] rounded focus:ring-2 focus:ring-blue-500"
             >
               <option value="">Todos os status</option>
               <option value="prospect">Prospect</option>
@@ -166,7 +167,7 @@ export default function CaseLinkModal({ isOpen, onClose, conversationId, onSucce
             <select
               value={filterArea}
               onChange={(e) => setFilterArea(e.target.value)}
-              className="flex-1 px-3 py-2 border border-[#2A2D2F] rounded focus:ring-2 focus:ring-blue-500"
+              className="flex-1 px-3 py-2 border border-white/[0.10] rounded focus:ring-2 focus:ring-blue-500"
             >
               <option value="">Todas as áreas</option>
               <option value="Direito Administrativo">Direito Administrativo</option>
@@ -203,7 +204,7 @@ export default function CaseLinkModal({ isOpen, onClose, conversationId, onSucce
                   className={`border rounded-lg p-4 cursor-pointer transition-all ${
                     selectedCase?.id === caseItem.id
                       ? 'border-blue-500 bg-blue-50'
-                      : 'border-gray-800 hover:border-[#2A2D2F] hover:bg-[#181A1B]'
+                      : 'border-white/[0.06] hover:border-white/[0.15] hover:bg-[#181A1B]'
                   }`}
                 >
                   <div className="flex items-start justify-between">
@@ -216,11 +217,11 @@ export default function CaseLinkModal({ isOpen, onClose, conversationId, onSucce
                       </div>
                       <div className="text-sm text-gray-400 mt-1 space-y-1">
                         {caseItem.legal_area && (
-                          <p>📚 {caseItem.legal_area} {caseItem.case_type && `• ${caseItem.case_type}`}</p>
+                          <p className="inline-flex items-center gap-1"><NavIcon name="book" size={12} /> {caseItem.legal_area} {caseItem.case_type && `• ${caseItem.case_type}`}</p>
                         )}
                         {(caseItem.municipality || caseItem.agency) && (
-                          <p>
-                            📍 {caseItem.municipality || ''} {caseItem.agency && `• ${caseItem.agency}`}
+                          <p className="flex items-center gap-1">
+                            <NavIcon name="pin" size={12} /> {caseItem.municipality || ''} {caseItem.agency && `• ${caseItem.agency}`}
                           </p>
                         )}
                       </div>
@@ -228,7 +229,7 @@ export default function CaseLinkModal({ isOpen, onClose, conversationId, onSucce
                     {selectedCase?.id === caseItem.id && (
                       <div className="ml-4">
                         <div className="w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center">
-                          <span className="text-white text-sm">✓</span>
+                          <NavIcon name="check" size={13} className="text-white" />
                         </div>
                       </div>
                     )}
@@ -241,17 +242,17 @@ export default function CaseLinkModal({ isOpen, onClose, conversationId, onSucce
 
         {/* Footer com confirmação */}
         {selectedCase && (
-          <div className="border-t px-6 py-4 bg-[#181A1B]">
+          <div className="border-t border-white/[0.06] px-6 py-4 bg-[#181A1B]">
             <div className="bg-yellow-50 border border-yellow-200 rounded p-3 mb-4">
               <p className="text-sm text-yellow-800">
-                <strong>⚠️ Confirmar vinculação:</strong> Esta conversa será vinculada ao caso "{selectedCase.title}". 
+                <strong className="inline-flex items-center gap-1"><NavIcon name="warning" size={14} /> Confirmar vinculação:</strong> Esta conversa será vinculada ao caso "{selectedCase.title}".
                 Esta ação pode ser desfeita posteriormente.
               </p>
             </div>
             <div className="flex gap-3">
               <button
                 onClick={onClose}
-                className="flex-1 px-4 py-2 border border-[#2A2D2F] text-gray-300 rounded hover:bg-[#2A2D2F] transition-colors"
+                className="flex-1 px-4 py-2 border border-white/[0.10] text-gray-300 rounded hover:bg-[#2A2D2F] transition-colors"
                 disabled={linking}
               >
                 Cancelar

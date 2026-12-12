@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react';
 import { apiCall } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
+import NavIcon from './NavIcons';
 
 const REMINDER_TYPES = [
-  { value: 'audiencia', label: '⚖️ Audiência' },
-  { value: 'reuniao', label: '🤝 Reunião' },
-  { value: 'documento', label: '📄 Documento pendente' },
-  { value: 'prazo', label: '⏰ Prazo processual' },
-  { value: 'andamento', label: '📊 Atualização de andamento' },
-  { value: 'manual', label: '📝 Manual' }
+  { value: 'audiencia', label: 'Audiência' },
+  { value: 'reuniao', label: 'Reunião' },
+  { value: 'documento', label: 'Documento pendente' },
+  { value: 'prazo', label: 'Prazo processual' },
+  { value: 'andamento', label: 'Atualização de andamento' },
+  { value: 'manual', label: 'Manual' }
 ];
 
 export default function RemindersPanel({ conversation }) {
@@ -104,7 +105,7 @@ export default function RemindersPanel({ conversation }) {
 
   return (
     <div className="nc-card p-4 space-y-4">
-      <h3 className="font-bold text-white">⏰ Lembretes</h3>
+      <h3 className="font-bold text-white inline-flex items-center gap-1.5"><NavIcon name="clock" size={15} /> Lembretes</h3>
 
       <form onSubmit={handleCreate} className="space-y-3">
         <div>
@@ -155,17 +156,17 @@ export default function RemindersPanel({ conversation }) {
         <button
           type="submit"
           disabled={loading}
-          className="w-full nc-btn-primary disabled:opacity-50"
+          className="w-full nc-btn-primary disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
         >
-          {loading ? 'Agendando...' : '⏰ Agendar Lembrete'}
+          {loading ? 'Agendando...' : 'Agendar Lembrete'}
         </button>
       </form>
 
-      <div className="border-t border-gray-800 pt-3">
+      <div className="border-t border-white/[0.06] pt-3">
         <h4 className="font-semibold text-sm text-white mb-2">Lembretes agendados</h4>
         <div className="space-y-2 max-h-60 overflow-y-auto">
           {reminders.map(reminder => (
-            <div key={reminder.id} className="bg-[#181A1B] p-3 rounded-nc text-sm border border-gray-800">
+            <div key={reminder.id} className="bg-[#181A1B] p-3 rounded-nc text-sm border border-white/[0.06]">
               <div className="flex justify-between items-start">
                 <div className="flex-1">
                   <p className="font-semibold text-gray-100">{reminder.title}</p>
@@ -182,7 +183,7 @@ export default function RemindersPanel({ conversation }) {
                       title="Enviar agora"
                       className="p-1 text-gray-100 hover:text-nc-yellow hover:bg-[#1B1D1E] rounded transition"
                     >
-                      📤
+                      <NavIcon name="send" size={14} />
                     </button>
                   )}
                   <button
@@ -190,7 +191,7 @@ export default function RemindersPanel({ conversation }) {
                     title="Excluir"
                     className="p-1 text-gray-100 hover:text-red-600 hover:bg-[#1B1D1E] rounded transition"
                   >
-                    🗑️
+                    <NavIcon name="trash" size={14} />
                   </button>
                 </div>
               </div>

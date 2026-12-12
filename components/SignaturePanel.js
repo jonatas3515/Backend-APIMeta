@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
+import NavIcon from './NavIcons';
 
 export default function SignaturePanel({ caseId, conversationId, onClose }) {
   const [signatures, setSignatures] = useState([]);
@@ -152,11 +153,11 @@ export default function SignaturePanel({ caseId, conversationId, onClose }) {
 
   const getStatusLabel = (status) => {
     const labels = {
-      'pending': '⏳ Aguardando Assinatura',
-      'signed': '✅ Parcialmente Assinado',
-      'completed': '✅ Concluído',
-      'rejected': '❌ Rejeitado',
-      'expired': '⏰ Expirado'
+      'pending': 'Aguardando Assinatura',
+      'signed': 'Parcialmente Assinado',
+      'completed': 'Concluído',
+      'rejected': 'Rejeitado',
+      'expired': 'Expirado'
     };
     return labels[status] || status;
   };
@@ -164,7 +165,7 @@ export default function SignaturePanel({ caseId, conversationId, onClose }) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-gray-100">📝 Assinaturas Eletrônicas</h2>
+        <h2 className="text-2xl font-bold text-gray-100 inline-flex items-center gap-2"><NavIcon name="signature" size={20} /> Assinaturas Eletrônicas</h2>
         <button
           onClick={() => setShowModal(true)}
           disabled={!resolvedCaseId}
@@ -196,13 +197,13 @@ export default function SignaturePanel({ caseId, conversationId, onClose }) {
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-[#1B1D1E] rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-[#1B1D1E] border-b border-gray-800 p-6 flex items-center justify-between">
+            <div className="sticky top-0 bg-[#1B1D1E] border-b border-white/[0.06] p-6 flex items-center justify-between">
               <h3 className="text-xl font-bold text-gray-100">Enviar Documento para Assinatura</h3>
               <button
                 onClick={() => setShowModal(false)}
                 className="text-gray-500 hover:text-gray-300 text-2xl"
               >
-                ✕
+                <NavIcon name="x" size={20} />
               </button>
             </div>
 
@@ -375,11 +376,11 @@ export default function SignaturePanel({ caseId, conversationId, onClose }) {
                   <p className="text-sm font-medium text-gray-100 mb-2">Signatários</p>
                   <div className="space-y-2">
                     {sig.signers.map((signer, idx) => (
-                      <div key={idx} className="text-sm p-2 bg-[#1B1D1E] rounded border border-gray-800">
+                      <div key={idx} className="text-sm p-2 bg-[#1B1D1E] rounded border border-white/[0.06]">
                         <div className="flex items-center justify-between">
                           <span className="text-gray-100">{signer.name}</span>
                           <span className={signer.signed ? 'text-green-600' : 'text-yellow-600'}>
-                            {signer.signed ? '✅ Assinado' : '⏳ Pendente'}
+                            {signer.signed ? 'Assinado' : 'Pendente'}
                           </span>
                         </div>
                         <p className="text-gray-400 text-xs">{signer.email}</p>
@@ -396,7 +397,7 @@ export default function SignaturePanel({ caseId, conversationId, onClose }) {
                   rel="noopener noreferrer"
                   className="inline-block text-nc-yellow hover:text-nc-yellow-700 font-medium text-sm"
                 >
-                  📄 Visualizar Documento
+                  <span className="inline-flex items-center gap-1.5"><NavIcon name="file" size={14} /> Visualizar Documento</span>
                 </a>
               )}
             </div>

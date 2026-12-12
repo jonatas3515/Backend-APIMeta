@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import NavIcon from './NavIcons';
 import { useRouter } from 'next/router';
 import { apiJson } from '../lib/apiClient';
 import { buildInternalUrl } from '../lib/router';
@@ -145,7 +146,7 @@ function filterBySearch(movements, query) {
 function ConfirmModal({ title, children, onCancel, onConfirm, loading, confirmText, disabled }) {
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60] p-4" onClick={onCancel} role="dialog" aria-modal="true" aria-label={title}>
-      <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl max-w-md w-full p-5 shadow-xl text-gray-100" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-[#1B1D1E] border border-white/[0.06] rounded-xl max-w-md w-full p-5 shadow-xl text-gray-100" onClick={(e) => e.stopPropagation()}>
         <h3 className="text-lg font-semibold text-white mb-3">{title}</h3>
         {children && <div className="text-sm text-gray-300 mb-4">{children}</div>}
         <div className="flex gap-2 justify-end">
@@ -631,8 +632,8 @@ export default function ProcessTriagePanel({ movementId, profile }) {
 
   return (
     <div className="w-full flex-1 flex flex-col bg-[#181A1B] text-gray-100" data-testid="triage-panel">
-      <div className="bg-[#1B1D1E] border-b border-gray-800 p-4">
-        <h1 className="text-2xl font-bold text-white">⏱️ Central de Triagem Processual</h1>
+      <div className="bg-[#1B1D1E] border-b border-white/[0.06] p-4">
+        <h1 className="text-2xl font-bold text-white"><span className="inline-flex items-center gap-2"><NavIcon name="clock" size={22} /> Central de Triagem Processual</span></h1>
         <div className="mt-2 p-3 bg-blue-950/20 border border-blue-500/20 rounded-xl text-xs md:text-sm text-blue-200/90" role="note" data-testid="triage-disclaimer">
           Esta central reúne movimentações processuais para revisão humana. Sugestões de classificação e prioridade são apenas apoio operacional; confirme sempre no processo e no sistema oficial do tribunal. Nenhum prazo ou evento é criado automaticamente.
         </div>
@@ -645,10 +646,10 @@ export default function ProcessTriagePanel({ movementId, profile }) {
       )}
 
       {stats && (
-        <div className="bg-[#1B1D1E] border-b border-gray-800 p-4">
+        <div className="bg-[#1B1D1E] border-b border-white/[0.06] p-4">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             {[
-              { key: 'total', label: 'Total', value: stats.total || 0, class: 'bg-[#1E2022] border-gray-800 text-gray-200' },
+              { key: 'total', label: 'Total', value: stats.total || 0, class: 'bg-[#1E2022] border-white/[0.06] text-gray-200' },
               { key: 'new', label: 'Novas', value: stats.by_status?.novo || 0, class: 'bg-yellow-950/20 border-yellow-800/40 text-yellow-300' },
               { key: 'analyzing', label: 'Em análise', value: stats.by_status?.em_analise || 0, class: 'bg-blue-950/20 border-blue-800/40 text-blue-300' },
               { key: 'urgent', label: 'Alta/Urgente', value: (stats.by_priority?.alta || 0) + (stats.by_priority?.urgente || 0), class: 'bg-red-950/20 border-red-800/40 text-red-300' },
@@ -669,7 +670,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
         </div>
       )}
 
-      <div className="bg-[#1B1D1E] border-b border-gray-800 p-4">
+      <div className="bg-[#1B1D1E] border-b border-white/[0.06] p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-3">
           <select value={filters.triage_status} onChange={(e) => handleFilterChange('triage_status', e.target.value)} className="nc-input text-sm" data-testid="filter-status" aria-label="Filtrar por status">
             <option value="">Todos os status</option>
@@ -744,7 +745,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
             const isHighlighted = highlightedId === mov.id;
             const isUnassigned = !mov.assigned_user_id;
             const assignedName = mov.assigned_user?.name || (isUnassigned ? 'Sem responsável' : 'Responsável atribuído');
-            const statusClass = STATUS_STYLES[mov.triage_status] || 'bg-[#181A1B] text-gray-300 border-gray-800';
+            const statusClass = STATUS_STYLES[mov.triage_status] || 'bg-[#181A1B] text-gray-300 border-white/[0.06]';
             const priorityClass = PRIORITY_STYLES[mov.priority || 'media'];
             const classificationLabel = CLASSIFICATION_LABELS[mov.legal_classification] || '';
             const isSuggestion = mov.triage_status === 'novo' && mov.legal_classification && mov.legal_classification !== 'ainda_nao_classificada';
@@ -825,7 +826,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
         )}
 
         {!loading && !error && totalPages > 1 && (
-          <div className="py-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-800/80 mt-6 px-2">
+          <div className="py-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/[0.06]/80 mt-6 px-2">
             <div className="text-xs text-gray-400">
               Página <strong className="text-white">{page}</strong> de <strong className="text-white">{totalPages}</strong> (25 por página)
             </div>
@@ -833,7 +834,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
               <button
                 onClick={() => fetchMovements(page - 1, false)}
                 disabled={page <= 1 || loadingMore}
-                className="px-3 py-1.5 text-xs rounded-lg border border-gray-800 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 disabled:opacity-40 transition font-medium"
+                className="px-3 py-1.5 text-xs rounded-lg border border-white/[0.06] bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 disabled:opacity-40 transition font-medium"
               >
                 ◀ Anterior
               </button>
@@ -852,7 +853,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
                         className={`min-w-[32px] h-8 px-2.5 text-xs font-semibold rounded-lg transition ${
                           page === p
                             ? 'bg-nc-yellow text-nc-black font-bold shadow-sm'
-                            : 'bg-[#1E2022] border border-gray-800 text-gray-200 hover:bg-[#2A2D2F]'
+                            : 'bg-[#1E2022] border border-white/[0.06] text-gray-200 hover:bg-[#2A2D2F]'
                         }`}
                       >
                         {p}
@@ -864,7 +865,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
               <button
                 onClick={() => fetchMovements(page + 1, false)}
                 disabled={page >= totalPages || loadingMore}
-                className="px-3 py-1.5 text-xs rounded-lg border border-gray-800 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 disabled:opacity-40 transition font-medium"
+                className="px-3 py-1.5 text-xs rounded-lg border border-white/[0.06] bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 disabled:opacity-40 transition font-medium"
               >
                 Próxima ▶
               </button>
@@ -886,10 +887,10 @@ export default function ProcessTriagePanel({ movementId, profile }) {
 
       {showDetail && selectedMovement && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={closeDetail} role="dialog" aria-modal="true" aria-label="Detalhes da movimentação" data-testid="triage-detail-modal">
-          <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto text-gray-100" onClick={(e) => e.stopPropagation()}>
-            <div className="sticky top-0 bg-[#1E2022] border-b border-gray-800 p-4 flex items-center justify-between">
+          <div className="bg-[#1B1D1E] border border-white/[0.06] rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto text-gray-100" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-[#1E2022] border-b border-white/[0.06] p-4 flex items-center justify-between">
               <h2 className="text-lg font-bold text-white">Detalhes da Movimentação</h2>
-              <button onClick={closeDetail} className="text-gray-400 hover:text-gray-100" aria-label="Fechar" data-testid="close-detail">✕</button>
+              <button onClick={closeDetail} className="text-gray-400 hover:text-gray-100" aria-label="Fechar" data-testid="close-detail"><NavIcon name="x" size={18} /></button>
             </div>
             <div className="p-4 space-y-4">
               {message && (
@@ -918,9 +919,9 @@ export default function ProcessTriagePanel({ movementId, profile }) {
                         <button onClick={() => handleActionClick('event', selectedMovement)} className="nc-btn text-sm">{ACTION_LABELS.event}</button>
                       </>
                     )}
-                    <button onClick={getSuggestion} className="nc-btn text-sm" data-testid="btn-suggestion">✨ Obter sugestão</button>
+                    <button onClick={getSuggestion} className="nc-btn text-sm" data-testid="btn-suggestion"><span className="inline-flex items-center gap-1.5"><NavIcon name="sparkles" size={13} /> Obter sugestão</span></button>
                     <button onClick={analyzeWithAI} disabled={aiLoading} className="nc-btn text-sm" data-testid="btn-ai-analyze">
-                      {aiLoading ? 'Analisando...' : '🧠 Analisar com IA'}
+                      {aiLoading ? 'Analisando...' : <span className="inline-flex items-center gap-1.5"><NavIcon name="bot" size={13} /> Analisar com IA</span>}
                     </button>
                   </>
                 )}
@@ -928,7 +929,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
 
               {aiAnalysis && (
                 <div className="bg-indigo-50 border border-indigo-200 p-3 rounded text-sm" data-testid="ai-analysis-box">
-                  <div className="font-semibold text-indigo-800 mb-1">🧠 Análise da IA — apoio operacional, confirme no sistema oficial do tribunal</div>
+                  <div className="font-semibold text-indigo-800 mb-1"><NavIcon name="bot" size={14} className="inline" /> Análise da IA — apoio operacional, confirme no sistema oficial do tribunal</div>
                   {aiAnalysis.summary && (
                     <p className="text-indigo-900 mb-2" data-testid="ai-analysis-summary">{aiAnalysis.summary}</p>
                   )}
@@ -943,7 +944,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
                   </div>
                   {aiAnalysis.deadline_days && (
                     <button onClick={useAnalysisForEvent} className="nc-btn text-xs mt-2" data-testid="ai-use-deadline">
-                      📅 Usar em Criar Agenda
+                      <NavIcon name="calendar" size={12} className="inline" /> Usar em Criar Agenda
                     </button>
                   )}
                 </div>
@@ -951,7 +952,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
 
               {suggestion && (
                 <div className="bg-yellow-50 border border-yellow-200 p-3 rounded text-sm" data-testid="suggestion-box">
-                  <div className="font-semibold text-yellow-800 mb-1">⚠️ {suggestion.disclaimer}</div>
+                  <div className="font-semibold text-yellow-800 mb-1"><NavIcon name="warning" size={13} className="inline" /> {suggestion.disclaimer}</div>
                   <div className="text-yellow-700">Classificação sugerida: <strong>{CLASSIFICATION_LABELS[suggestion.suggested_classification]}</strong> | Prioridade sugerida: <strong>{PRIORITY_LABELS[suggestion.suggested_priority]}</strong></div>
                 </div>
               )}

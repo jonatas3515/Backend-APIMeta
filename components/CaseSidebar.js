@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NavIcon from './NavIcons';
 import { supabase } from '../lib/supabaseClient';
 import { apiJson } from '../lib/apiClient';
 import DocumentChecklist from './DocumentChecklist';
@@ -258,7 +259,7 @@ export default function CaseSidebar({ conversationId, userRole }) {
                         title="Excluir caso"
                         className="text-red-500 hover:text-red-700 text-xs"
                       >
-                        ✕
+                        <NavIcon name="x" size={18} />
                       </button>
                     )}
                   </div>
@@ -298,13 +299,13 @@ export default function CaseSidebar({ conversationId, userRole }) {
                         onClick={() => setSelectedCaseForChecklist(caseItem)}
                         className="flex-1 px-2 py-1 bg-[#1B1D1E] border border-blue-300 text-blue-700 rounded text-xs hover:bg-blue-50"
                       >
-                        📎 Documentos
+                        <span className="inline-flex items-center gap-1.5"><NavIcon name="paperclip" size={14} /> Documentos</span>
                       </button>
                       <button
                         onClick={() => setSelectedCaseForFee(caseItem)}
                         className="flex-1 px-2 py-1 bg-[#1B1D1E] border border-green-300 text-green-700 rounded text-xs hover:bg-green-50"
                       >
-                        💰 Honorários
+                        <span className="inline-flex items-center gap-1.5"><NavIcon name="money" size={14} /> Honorários</span>
                       </button>
                     </div>
 
@@ -346,7 +347,7 @@ export default function CaseSidebar({ conversationId, userRole }) {
                 onClick={() => setSelectedCaseForFee(null)}
                 className="text-gray-500 hover:text-gray-300"
               >
-                ✕
+                <NavIcon name="x" size={18} />
               </button>
             </div>
             <FeeSimulator caseId={selectedCaseForFee.id} caseData={selectedCaseForFee} userRole={userRole} />

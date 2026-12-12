@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NavIcon from './NavIcons';
 import { useAuth } from '../lib/useAuth';
 import { useToast } from '../lib/useToast';
 import { apiJson } from '../lib/apiClient';
@@ -273,7 +274,7 @@ export default function DocumentRequestModal({ caseItem, conversation, onClose }
                   disabled={sending}
                   className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-gray-400 font-semibold text-sm shadow-xs transition flex items-center gap-1.5"
                 >
-                  <span>📲</span> {sending ? 'Abrindo WhatsApp...' : 'Confirmar e abrir no WhatsApp'}
+                  <NavIcon name="smartphone" size={14} /> {sending ? 'Abrindo WhatsApp...' : 'Confirmar e abrir no WhatsApp'}
                 </button>
                 <button
                   type="button"

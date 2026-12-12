@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { getCaseFeeFinancials, getCaseFeeInstallments, parseCaseFee } from '../lib/caseFeeHelper';
 import { formatDateOnlyBR } from '../lib/dateOnly';
@@ -112,7 +113,7 @@ export default function CaseFeeReceiptModal({ caseItem, receiptTarget = null, on
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Fechar" className="min-w-11 min-h-11 rounded-lg text-emerald-100 hover:bg-white/10 hover:text-white">
-            ✕
+            <NavIcon name="x" size={18} />
           </button>
         </div>
 

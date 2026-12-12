@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NavIcon from './NavIcons';
 import { apiCall } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import useAreaFilter from '../hooks/useAreaFilter';
@@ -147,7 +148,7 @@ export default function CaseInsightsPanel({ conversationId, caseId, onClose, ini
 
       {/* Header com abas */}
       <div className="border-b border-gray-800 p-4">
-        <h2 className="text-2xl font-bold mb-4">📚 Central de Conhecimento</h2>
+        <h2 className="text-2xl font-bold mb-4"><span className="inline-flex items-center gap-2"><NavIcon name="book" size={22} /> Central de Conhecimento</span></h2>
         <div className="flex gap-2 flex-wrap">
           <button
             onClick={() => setActiveTab('list')}
@@ -158,7 +159,7 @@ export default function CaseInsightsPanel({ conversationId, caseId, onClose, ini
                 : 'bg-gray-200 text-gray-300 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed'
             }`}
           >
-            📋 Insights
+            <span className="inline-flex items-center gap-1.5"><NavIcon name="tasks" size={14} /> Insights</span>
           </button>
           <button
             onClick={() => setActiveTab('analytics')}
@@ -169,7 +170,7 @@ export default function CaseInsightsPanel({ conversationId, caseId, onClose, ini
                 : 'bg-gray-200 text-gray-300 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed'
             }`}
           >
-            📊 Análise
+            <span className="inline-flex items-center gap-1.5"><NavIcon name="chart" size={14} /> Análise</span>
           </button>
           {conversationId && (
             <>
@@ -182,7 +183,7 @@ export default function CaseInsightsPanel({ conversationId, caseId, onClose, ini
                     : 'bg-gray-200 text-gray-300 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed'
                 }`}
               >
-                🔗 Similares
+                <span className="inline-flex items-center gap-1.5"><NavIcon name="link" size={14} /> Similares</span>
               </button>
               <button
                 onClick={() => setActiveTab('create')}
@@ -193,7 +194,7 @@ export default function CaseInsightsPanel({ conversationId, caseId, onClose, ini
                     : 'bg-gray-200 text-gray-300 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed'
                 }`}
               >
-                ✨ Criar Insight
+                <span className="inline-flex items-center gap-1.5"><NavIcon name="sparkles" size={14} /> Criar Insight</span>
               </button>
             </>
           )}
@@ -302,7 +303,7 @@ export default function CaseInsightsPanel({ conversationId, caseId, onClose, ini
                   disabled={generatingProposal}
                   className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {generatingProposal ? 'Gerando...' : '✨ Gerar Proposta com IA'}
+                  {generatingProposal ? 'Gerando...' : <span className="inline-flex items-center gap-1.5"><NavIcon name="sparkles" size={13} /> Gerar Proposta com IA</span>}
                 </button>
               </div>
             ) : (
@@ -363,7 +364,7 @@ export default function CaseInsightsPanel({ conversationId, caseId, onClose, ini
                     disabled={saving}
                     className="flex-1 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
                   >
-                    {saving ? 'Salvando...' : '💾 Salvar Insight'}
+                    {saving ? 'Salvando...' : <span className="inline-flex items-center gap-1.5"><NavIcon name="save" size={13} /> Salvar Insight</span>}
                   </button>
                   <button
                     onClick={() => {
@@ -392,7 +393,7 @@ export default function CaseInsightsPanel({ conversationId, caseId, onClose, ini
                   onClick={() => setSelectedInsight(null)}
                   className="text-gray-500 hover:text-gray-300"
                 >
-                  ✕
+                  <NavIcon name="x" size={18} />
                 </button>
               </div>
 

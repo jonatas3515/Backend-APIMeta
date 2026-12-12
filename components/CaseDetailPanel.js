@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import NavIcon from './NavIcons';
 import CollaborationPanel from './CollaborationPanel';
 import CaseProcessMonitoring from './CaseProcessMonitoring';
 import GeneratedDocumentsPanel from './GeneratedDocumentsPanel';
@@ -152,7 +153,7 @@ export default function CaseDetailPanel({
   return (
     <div className="flex-1 h-full flex flex-col bg-[#1B1D1E] rounded-lg shadow overflow-hidden">
       {/* Header com navegação */}
-      <div className="p-4 border-b border-gray-800 bg-[#1E2022]">
+      <div className="p-4 border-b border-white/[0.06] bg-[#1E2022]">
         <div className="flex items-center justify-between mb-3">
           <button
             onClick={onBack}
@@ -174,7 +175,7 @@ export default function CaseDetailPanel({
               className={`px-3 py-1.5 rounded text-xs font-medium transition ${
                 caseView === tab.key
                   ? 'bg-blue-600 text-white'
-                  : 'bg-[#1B1D1E] border border-[#2A2D2F] text-gray-300 hover:bg-gray-800'
+                  : 'bg-[#1B1D1E] border border-white/[0.10] text-gray-300 hover:bg-white/[0.06]'
               }`}
             >
               {tab.label}
@@ -196,23 +197,23 @@ export default function CaseDetailPanel({
                     : 'bg-red-50 text-red-800 border-red-300'
                 }`}
               >
-                <span>{alertFeedback.type === 'success' ? '✓' : '⚠️'} {alertFeedback.text}</span>
-                <button onClick={() => setAlertFeedback(null)} className="text-gray-500 hover:text-gray-300">✕</button>
+                <span>{alertFeedback.type === 'success' ? <NavIcon name="check" size={12} className="inline" /> : <NavIcon name="warning" size={12} className="inline" />} {alertFeedback.text}</span>
+                <button onClick={() => setAlertFeedback(null)} className="text-gray-500 hover:text-gray-300"><NavIcon name="x" size={14} /></button>
               </div>
             )}
 
             {/* Painel Superior de Ações Rápidas do Processo */}
-            <div className="p-4 bg-[#1E2022] border border-gray-800 rounded-xl space-y-3 shadow-xs">
+            <div className="p-4 bg-[#1E2022] border border-white/[0.06] rounded-xl space-y-3 shadow-xs">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <span className="text-xs font-bold text-gray-100 flex items-center gap-1.5">
-                  <span>⚡</span> Ações do Processo:
+                  <NavIcon name="bolt" size={13} /> Ações do Processo:
                 </span>
                 <span className={`text-[11px] px-2 py-0.5 rounded font-bold ${
                   caseItem.status === 'encerrado' || caseItem.status === 'arquivado'
                     ? 'bg-gray-200 text-gray-300'
                     : 'bg-emerald-100 text-emerald-800'
                 }`}>
-                  {caseItem.status === 'encerrado' || caseItem.status === 'arquivado' ? '📁 Caso Encerrado' : '⚡ Caso Ativo'}
+                  {caseItem.status === 'encerrado' || caseItem.status === 'arquivado' ? <span className="inline-flex items-center gap-1"><NavIcon name="folder" size={10} /> Caso Encerrado</span> : <span className="inline-flex items-center gap-1"><NavIcon name="bolt" size={10} /> Caso Ativo</span>}
                 </span>
               </div>
 
@@ -221,10 +222,10 @@ export default function CaseDetailPanel({
                   <button
                     type="button"
                     onClick={onEditCase}
-                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                    className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
                     title="Editar informações cadastrais do caso"
                   >
-                    <span>✏️</span> Editar Caso
+                    <NavIcon name="pencil" size={13} /> Editar Caso
                   </button>
                 )}
 
@@ -234,8 +235,8 @@ export default function CaseDetailPanel({
                     onClick={onOpenDecisionExtractor}
                     className={`px-2.5 py-1.5 ${
                       hasAiAccess
-                        ? 'bg-purple-600 hover:bg-purple-700 text-white'
-                        : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-amber-500/50'
+                        ? 'bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10]'
+                        : 'bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-amber-500/40'
                     } rounded-md text-xs font-semibold shadow-xs transition flex items-center gap-1.5`}
                     title={
                       hasAiAccess
@@ -243,10 +244,10 @@ export default function CaseDetailPanel({
                         : 'Recurso exclusivo do Plano Enterprise. Clique para solicitar upgrade.'
                     }
                   >
-                    <span>🤖</span> IA Decisão / Despacho
+                    <NavIcon name="bot" size={13} /> IA Decisão / Despacho
                     {!hasAiAccess && (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] bg-amber-400 text-slate-950 font-black uppercase">
-                        👑 Enterprise
+                      <span className="px-1.5 py-0.5 rounded text-[9px] bg-amber-400 text-neutral-900 font-black uppercase">
+                        <NavIcon name="crown" size={10} className="inline" /> Enterprise
                       </span>
                     )}
                   </button>
@@ -255,47 +256,47 @@ export default function CaseDetailPanel({
                 <button
                   type="button"
                   onClick={onOpenChecklist}
-                  className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                  className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
                   title="Gerenciar checklist de pendências"
                 >
-                  <span>📋</span> Checklist
+                  <NavIcon name="tasks" size={13} /> Checklist
                 </button>
 
                 <button
                   type="button"
                   onClick={onOpenDocuments}
-                  className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                  className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
                   title="Visualizar documentos anexados"
                 >
-                  <span>📄</span> Documentos
+                  <NavIcon name="file" size={13} /> Documentos
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setShowGenerateDocModal(true)}
-                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                  className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
                   title="Gerar documento do processo a partir de modelos"
                 >
-                  <span>📑</span> Gerar Documento
+                  <NavIcon name="files" size={13} /> Gerar Documento
                 </button>
 
                 <button
                   type="button"
                   onClick={onOpenFee}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                  className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
                   title="Simulador e gestão de honorários"
                 >
-                  <span>💰</span> Honorários
+                  <NavIcon name="money" size={13} /> Honorários
                 </button>
 
                 {onOpenRequest && (
                   <button
                     type="button"
                     onClick={onOpenRequest}
-                    className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                    className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
                     title="Solicitar informações ou documentos ao cliente"
                   >
-                    <span>💬</span> Solicitar
+                    <NavIcon name="chat" size={13} /> Solicitar
                   </button>
                 )}
 
@@ -304,10 +305,10 @@ export default function CaseDetailPanel({
                   type="button"
                   onClick={handleSendAdvogadoAlert}
                   disabled={sendingAlert}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-black text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
                   title="Disparar resumo e alertas deste caso pelo WhatsApp do escritório para o seu WhatsApp pessoal (73 999348552)"
                 >
-                  <span>🔔</span> {sendingAlert ? 'Enviando Alerta...' : 'Alerta p/ Meu WhatsApp'}
+                  <NavIcon name="bell" size={13} /> {sendingAlert ? 'Enviando Alerta...' : 'Alerta p/ Meu WhatsApp'}
                 </button>
 
                 {/* Disparo direto para o WhatsApp do Cliente sem restrição de 24h da Meta */}
@@ -324,10 +325,10 @@ export default function CaseDetailPanel({
                       href={`https://wa.me/55${cleanPhone(linkedConversation.client_phone)}?text=${encodeURIComponent(text)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                      className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
                       title="Abrir WhatsApp para falar com o cliente com texto pronto (sem bloqueio de 24h)"
                     >
-                      <span>📲</span> Avisar Cliente (WhatsApp)
+                      <NavIcon name="smartphone" size={13} /> Avisar Cliente (WhatsApp)
                     </a>
                   );
                 })()}
@@ -336,10 +337,10 @@ export default function CaseDetailPanel({
                   <button
                     type="button"
                     onClick={onFinalizeCase}
-                    className="px-3 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5 ml-auto"
+                    className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5 ml-auto"
                     title="Encerrar e finalizar caso"
                   >
-                    <span>🏁</span> Finalizar Processo
+                    <NavIcon name="flag" size={13} /> Finalizar Processo
                   </button>
                 )}
 
@@ -353,14 +354,14 @@ export default function CaseDetailPanel({
                     className="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg text-xs font-bold transition flex items-center gap-1"
                     title="Excluir caso"
                   >
-                    <span>🗑️</span> Excluir
+                    <NavIcon name="trash" size={13} /> Excluir
                   </button>
                 )}
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-3 bg-[#1E2022] rounded-lg border border-gray-800">
+              <div className="p-3 bg-[#1E2022] rounded-lg border border-white/[0.06]">
                 <p className="text-xs text-gray-500">Área jurídica</p>
                 <p className="text-sm font-medium">
                   {caseItem.legal_area ? (
@@ -370,7 +371,7 @@ export default function CaseDetailPanel({
                   )}
                 </p>
               </div>
-              <div className="p-3 bg-[#1E2022] rounded-lg border border-gray-800">
+              <div className="p-3 bg-[#1E2022] rounded-lg border border-white/[0.06]">
                 <p className="text-xs text-gray-500">Tipo de caso</p>
                 <p className="text-sm font-medium">
                   {caseItem.case_type || (
@@ -378,7 +379,7 @@ export default function CaseDetailPanel({
                   )}
                 </p>
               </div>
-              <div className="p-3 bg-[#1E2022] rounded-lg border border-gray-800">
+              <div className="p-3 bg-[#1E2022] rounded-lg border border-white/[0.06]">
                 <p className="text-xs text-gray-500">Prioridade</p>
                 <p className={`text-sm font-medium ${PRIORITY_COLORS[caseItem.priority] || 'text-gray-400'}`}>
                   {caseItem.priority ? (
@@ -388,7 +389,7 @@ export default function CaseDetailPanel({
                   )}
                 </p>
               </div>
-              <div className="p-3 bg-[#1E2022] rounded-lg border border-gray-800">
+              <div className="p-3 bg-[#1E2022] rounded-lg border border-white/[0.06]">
                 <p className="text-xs text-gray-500">Prazo</p>
                 <p className="text-sm font-medium">
                   {caseItem.deadline_date ? (
@@ -407,7 +408,7 @@ export default function CaseDetailPanel({
                   )}
                 </p>
               </div>
-              <div className="p-3 bg-[#1E2022] rounded-lg border border-gray-800">
+              <div className="p-3 bg-[#1E2022] rounded-lg border border-white/[0.06]">
                 <p className="text-xs text-gray-500">Município</p>
                 <p className="text-sm font-medium">
                   {caseItem.municipality || (
@@ -415,7 +416,7 @@ export default function CaseDetailPanel({
                   )}
                 </p>
               </div>
-              <div className="p-3 bg-[#1E2022] rounded-lg border border-gray-800">
+              <div className="p-3 bg-[#1E2022] rounded-lg border border-white/[0.06]">
                 <p className="text-xs text-gray-500">Órgão</p>
                 <p className="text-sm font-medium">
                   {(caseItem.agency || caseItem.court_division) ? (
@@ -425,7 +426,7 @@ export default function CaseDetailPanel({
                   )}
                 </p>
               </div>
-              <div className="p-3 bg-[#1E2022] rounded-lg border border-gray-800">
+              <div className="p-3 bg-[#1E2022] rounded-lg border border-white/[0.06]">
                 <p className="text-xs text-gray-500">Papel do cliente</p>
                 <p className="text-sm font-medium">
                   {caseItem.client_role ? (
@@ -435,7 +436,7 @@ export default function CaseDetailPanel({
                   )}
                 </p>
               </div>
-              <div className="p-3 bg-[#1E2022] rounded-lg border border-gray-800">
+              <div className="p-3 bg-[#1E2022] rounded-lg border border-white/[0.06]">
                 <p className="text-xs text-gray-500">Tipo de prazo</p>
                 <p className="text-sm font-medium">
                   {caseItem.deadline_type || (
@@ -446,7 +447,7 @@ export default function CaseDetailPanel({
             </div>
 
             {hasProcessData && (
-              <div className="p-3 bg-[#1E2022] rounded-lg border border-gray-800">
+              <div className="p-3 bg-[#1E2022] rounded-lg border border-white/[0.06]">
                 <p className="text-xs text-gray-500 mb-2 font-bold">Dados processuais</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {caseItem.process_number && (
@@ -497,7 +498,7 @@ export default function CaseDetailPanel({
               </div>
             )}
 
-            <div className="p-3 bg-[#1E2022] rounded-lg border border-gray-800">
+            <div className="p-3 bg-[#1E2022] rounded-lg border border-white/[0.06]">
               <p className="text-xs text-gray-500 mb-1 font-bold">Conversa vinculada</p>
               {linkedConversation ? (
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
@@ -547,7 +548,7 @@ export default function CaseDetailPanel({
             </div>
 
             {stripFeeFromNotes(caseItem.notes) && (
-              <div className="p-3 bg-[#1E2022] rounded-lg border border-gray-800">
+              <div className="p-3 bg-[#1E2022] rounded-lg border border-white/[0.06]">
                 <p className="text-xs text-gray-500 font-bold mb-1">Notas e Observações</p>
                 <p className="text-sm whitespace-pre-wrap text-gray-100">{stripFeeFromNotes(caseItem.notes)}</p>
               </div>
@@ -568,16 +569,16 @@ export default function CaseDetailPanel({
       {showGenerateDocModal && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
           <div className="bg-[#1B1D1E] rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="p-4 border-b border-gray-800 bg-[#1E2022] flex items-center justify-between">
+            <div className="p-4 border-b border-white/[0.06] bg-[#1E2022] flex items-center justify-between">
               <h3 className="font-bold text-gray-100 text-base flex items-center gap-2">
-                <span>📑</span> Gerar Documento do Processo
+                <NavIcon name="files" size={13} /> Gerar Documento do Processo
               </h3>
               <button
                 type="button"
                 onClick={() => setShowGenerateDocModal(false)}
                 className="text-gray-400 hover:text-gray-400 text-lg font-bold p-1 rounded hover:bg-gray-200"
               >
-                ✕
+                <NavIcon name="x" size={18} />
               </button>
             </div>
             <div className="p-6 overflow-y-auto flex-1">

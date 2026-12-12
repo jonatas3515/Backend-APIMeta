@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import NavIcon from './NavIcons';
 import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabaseClient';
 import { apiJson } from '../lib/apiClient';
@@ -313,7 +314,7 @@ export default function DocumentTemplatesManager() {
             }}
             className="px-2.5 py-1.5 bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-semibold rounded-md text-xs transition shadow-sm flex items-center gap-1.5 group cursor-pointer"
           >
-            <span>🤖 Extrair com IA</span>
+            <span className="inline-flex items-center gap-1.5"><NavIcon name="bot" size={14} /> Extrair com IA</span>
             <span className="text-[10px] bg-slate-950 text-amber-400 px-1.5 py-0.5 rounded font-black tracking-wide">
               ENTERPRISE
             </span>
@@ -348,7 +349,7 @@ export default function DocumentTemplatesManager() {
             {/* Cabeçalho do Modal */}
             <div className="p-4 border-b border-[#2A2D2F] bg-gradient-to-r from-[#1B1D1E] to-[#222527] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <span className="text-2xl">🤖</span>
+                <NavIcon name="bot" size={26} />
                 <div>
                   <h3 className="font-bold text-gray-100 text-base flex items-center gap-2">
                     Agente IA de Padronização de Peças
@@ -369,7 +370,7 @@ export default function DocumentTemplatesManager() {
                 disabled={aiLoading}
                 className="text-gray-400 hover:text-gray-100 text-lg font-bold p-1 rounded hover:bg-[#2A2D2F] disabled:opacity-50"
               >
-                ✕
+                <NavIcon name="x" size={18} />
               </button>
             </div>
 
@@ -386,7 +387,7 @@ export default function DocumentTemplatesManager() {
                       : 'text-gray-400 hover:text-gray-200'
                   }`}
                 >
-                  📁 Anexar Arquivo (PDF / .DOCX)
+                  <span className="inline-flex items-center gap-1.5"><NavIcon name="folder" size={14} /> Anexar Arquivo (PDF / .DOCX)</span>
                 </button>
                 <button
                   type="button"
@@ -397,7 +398,7 @@ export default function DocumentTemplatesManager() {
                       : 'text-gray-400 hover:text-gray-200'
                   }`}
                 >
-                  📝 Colar Texto da Minuta
+                  <span className="inline-flex items-center gap-1.5"><NavIcon name="note" size={14} /> Colar Texto da Minuta</span>
                 </button>
               </div>
 
@@ -415,7 +416,7 @@ export default function DocumentTemplatesManager() {
                       className="hidden"
                     />
                     <div className="flex flex-col items-center gap-2">
-                      <span className="text-4xl group-hover:scale-110 transition">📄</span>
+                      <NavIcon name="file" size={38} className="group-hover:scale-110 transition" />
                       <p className="text-sm font-semibold text-gray-200">
                         {selectedFile ? selectedFile.name : 'Clique para selecionar seu arquivo PDF ou .DOCX'}
                       </p>
@@ -424,7 +425,7 @@ export default function DocumentTemplatesManager() {
                       </p>
                       {selectedFile && (
                         <span className="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded mt-2">
-                          ✓ Arquivo pronto para análise ({(selectedFile.size / 1024).toFixed(1)} KB)
+                          <NavIcon name="check" size={13} className="inline" /> Arquivo pronto para análise ({(selectedFile.size / 1024).toFixed(1)} KB)
                         </span>
                       )}
                     </div>
@@ -448,14 +449,14 @@ export default function DocumentTemplatesManager() {
               {/* Mensagem de Erro */}
               {aiError && (
                 <div className="p-3 bg-red-950/40 border border-red-800 text-red-300 rounded-lg text-xs">
-                  ⚠️ {aiError}
+                  <span className="inline-flex items-center gap-1.5"><NavIcon name="warning" size={14} /> {aiError}</span>
                 </div>
               )}
 
               {/* Dica das variáveis padronizadas */}
               <div className="p-3 bg-[#1B1D1E] rounded-lg border border-[#2A2D2F] text-xs text-gray-400 space-y-1">
                 <p className="font-semibold text-gray-300 flex items-center gap-1.5">
-                  <span>💡</span> Como o Agente IA padronizará seu documento:
+                  <NavIcon name="lightbulb" size={14} /> Como o Agente IA padronizará seu documento:
                 </p>
                 <p>
                   O robô detectará nomes de pessoas, CPFs, RGs, profissões, endereços e valores, convertendo-os automaticamente em variáveis dinâmicas como <code className="text-amber-400 font-mono">{'{{client_name}}'}</code>, <code className="text-amber-400 font-mono">{'{{cpf}}'}</code>, <code className="text-amber-400 font-mono">{'{{municipality}}'}</code> e <code className="text-amber-400 font-mono">{'{{date}}'}</code>.
@@ -487,7 +488,7 @@ export default function DocumentTemplatesManager() {
                   </>
                 ) : (
                   <>
-                    <span>⚡ Analisar e Padronizar Documento</span>
+                    <span className="inline-flex items-center gap-1.5"><NavIcon name="bolt" size={14} /> Analisar e Padronizar Documento</span>
                   </>
                 )}
               </button>
@@ -501,7 +502,7 @@ export default function DocumentTemplatesManager() {
         <div className="bg-[#181A1B] border-2 border-nc-yellow/40 rounded-xl p-5 shadow-2xl space-y-4 animate-fadeIn">
           <div className="flex justify-between items-center border-b border-[#2A2D2F] pb-3">
             <h3 className="text-lg font-bold text-gray-100 flex items-center gap-2">
-              <span>📄</span> {editingTemplate ? 'Editar Modelo' : 'Novo Modelo Padronizado'}
+              <NavIcon name="file" size={16} /> {editingTemplate ? 'Editar Modelo' : 'Novo Modelo Padronizado'}
             </h3>
             <button
               onClick={() => {
@@ -510,7 +511,7 @@ export default function DocumentTemplatesManager() {
               }}
               className="text-gray-400 hover:text-gray-200 text-sm font-semibold"
             >
-              ✕ Fechar
+              <NavIcon name="x" size={18} /> Fechar
             </button>
           </div>
 
@@ -596,7 +597,7 @@ export default function DocumentTemplatesManager() {
               onClick={handleSaveTemplate}
               className="px-5 py-2 bg-green-600 hover:bg-green-500 text-white font-bold rounded text-xs transition shadow-md"
             >
-              ✓ Salvar Template
+              <span className="inline-flex items-center gap-1.5"><NavIcon name="check" size={13} /> Salvar Template</span>
             </button>
           </div>
         </div>
@@ -610,7 +611,7 @@ export default function DocumentTemplatesManager() {
         </div>
       ) : filteredTemplates.length === 0 ? (
         <div className="bg-[#181A1B] border border-[#2A2D2F] rounded-xl p-12 text-center text-gray-400 space-y-3">
-          <span className="text-4xl">📂</span>
+          <NavIcon name="folder" size={38} />
           <p className="text-base font-semibold text-gray-200">Nenhum modelo encontrado</p>
           <p className="text-xs text-gray-400 max-w-md mx-auto">
             {searchTerm
@@ -631,7 +632,7 @@ export default function DocumentTemplatesManager() {
                   <div className="flex justify-between items-start gap-2 mb-2">
                     <div>
                       <h4 className="font-bold text-base text-gray-100 flex items-center gap-2">
-                        <span>📄</span> {template.name}
+                        <NavIcon name="file" size={14} /> {template.name}
                       </h4>
                       {template.description && (
                         <p className="text-xs text-gray-400 mt-1 line-clamp-2">
@@ -670,7 +671,7 @@ export default function DocumentTemplatesManager() {
                     onClick={() => handleCopyText(template.id, template.template_text)}
                     className="text-xs text-gray-400 hover:text-gray-200 flex items-center gap-1 transition"
                   >
-                    <span>{copiedId === template.id ? '✓ Copiado!' : '📋 Copiar Texto'}</span>
+                    <span>{copiedId === template.id ? <span className="inline-flex items-center gap-1"><NavIcon name="check" size={12} /> Copiado!</span> : <span className="inline-flex items-center gap-1"><NavIcon name="copy" size={12} /> Copiar Texto</span>}</span>
                   </button>
 
                   <div className="flex gap-2">

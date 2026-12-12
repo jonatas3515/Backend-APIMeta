@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { DATAJUD_COURTS, getCourtByCode } from '../lib/datajudCourts';
 import CaseDecisionExtractorModal from './CaseDecisionExtractorModal';
@@ -233,7 +234,7 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
       {message && <div className="mb-3 p-2 bg-blue-100 text-blue-800 rounded">{message}</div>}
 
       <div className="flex justify-between items-center mb-4">
-        <h3 className="text-lg font-bold">⚖️ Monitoramento Processual</h3>
+        <h3 className="text-lg font-bold"><span className="inline-flex items-center gap-1.5"><NavIcon name="scale" size={18} /> Monitoramento Processual</span></h3>
         <button onClick={() => setShowForm(!showForm)} className="px-3.5 py-1.5 bg-nc-yellow text-nc-black hover:bg-yellow-400 font-bold rounded-lg text-xs transition">
           {showForm ? 'Cancelar' : '+ Adicionar processo'}
         </button>
@@ -338,7 +339,7 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
                       disabled={querying}
                       className="text-xs px-2.5 py-1 bg-blue-950/60 text-blue-300 border border-blue-800/60 rounded-md hover:bg-blue-900/60 transition"
                     >
-                      {querying ? 'Consultando...' : '🔄 Consultar agora'}
+                      {querying ? 'Consultando...' : <span className="inline-flex items-center gap-1.5"><NavIcon name="refresh" size={13} /> Consultar agora</span>}
                     </button>
                     {isLawyer && (
                       <button
@@ -358,7 +359,7 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
             <div className="bg-[#1B1D1E] p-4 border rounded">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h4 className="font-semibold flex items-center gap-1.5 text-white">
-                  <span>📜</span> Movimentações
+                  <NavIcon name="file" size={14} /> Movimentações
                 </h4>
                 {isLawyer && (
                   <div className="flex gap-2">
@@ -368,14 +369,14 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
                       className="px-2.5 py-1 text-xs bg-purple-950/60 border border-purple-800/60 text-purple-300 hover:bg-purple-900/60 rounded font-semibold transition inline-flex items-center gap-1"
                       title="Analisar despacho ou decisão do processo com IA"
                     >
-                      <span>🤖</span> Analisar com IA
+                      <NavIcon name="bot" size={14} /> Analisar com IA
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowManualMovementModal(!showManualMovementModal)}
                       className="px-2.5 py-1 text-xs bg-[#1E2022] border border-[#2A2D2F] text-gray-200 hover:bg-[#2A2D2F] rounded font-semibold transition"
                     >
-                      {showManualMovementModal ? '✕ Cancelar' : '+ Andamento Manual (Projudi / PJe)'}
+                      {showManualMovementModal ? <span className="inline-flex items-center gap-1"><NavIcon name="x" size={12} /> Cancelar</span> : '+ Andamento Manual (Projudi / PJe)'}
                     </button>
                   </div>
                 )}
@@ -451,7 +452,7 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
                     </div>
                     {isLawyer && m.review_status === 'nova' && (
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <button onClick={() => handleReview(m.id, 'revisada')} className="text-xs px-2 py-1 bg-green-100 rounded hover:bg-green-200">✓ Revisada</button>
+                        <button onClick={() => handleReview(m.id, 'revisada')} className="text-xs px-2 py-1 bg-green-100 rounded hover:bg-green-200"><span className="inline-flex items-center gap-1"><NavIcon name="check" size={11} /> Revisada</span></button>
                         <button onClick={() => handleReview(m.id, 'ignorada')} className="text-xs px-2 py-1 bg-gray-200 rounded hover:bg-gray-300">Ignorar</button>
                         <button onClick={() => setActiveMovement({ ...m, mode: 'note' })} className="text-xs px-2 py-1 bg-blue-100 rounded hover:bg-blue-200">Criar nota</button>
                         <button onClick={() => setActiveMovement({ ...m, mode: 'agenda' })} className="text-xs px-2 py-1 bg-purple-100 rounded hover:bg-purple-200">Criar agenda</button>

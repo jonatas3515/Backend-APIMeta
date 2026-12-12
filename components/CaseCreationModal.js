@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NavIcon from './NavIcons';
 import { apiCall } from '../lib/apiClient';
 
 /**
@@ -95,21 +96,21 @@ export default function CaseCreationModal({ isOpen, onClose, conversation, onSuc
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-[#1B1D1E] rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="sticky top-0 bg-[#1B1D1E] border-b px-6 py-4 flex items-center justify-between">
+        <div className="sticky top-0 bg-[#1B1D1E] border-b border-white/[0.06] px-6 py-4 flex items-center justify-between">
           <h2 className="text-xl font-semibold">Criar Caso Jurídico</h2>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-400"
             disabled={loading}
           >
-            ✕
+            <NavIcon name="x" size={18} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {/* Aviso sobre dados sugeridos */}
           <div className="bg-blue-50 border border-blue-200 rounded p-3 text-sm text-blue-800">
-            <p className="font-medium">💡 Dados sugeridos a partir da conversa</p>
+            <p className="font-medium"><span className="inline-flex items-center gap-1.5"><NavIcon name="lightbulb" size={14} /> Dados sugeridos a partir da conversa</span></p>
             <p className="text-xs mt-1">Revise e edite os campos antes de salvar.</p>
           </div>
 

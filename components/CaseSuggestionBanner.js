@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NavIcon from './NavIcons';
 
 /**
  * Banner de sugestão para criar ou vincular caso
@@ -65,10 +66,10 @@ export default function CaseSuggestionBanner({
   // Estado colapsado: barra fina de 1 linha
   if (isCollapsed && hasBanner) {
     const collapsedText = activeCase
-      ? `📋 ${activeCase.title || 'Caso vinculado'}`
+      ? `${activeCase.title || 'Caso vinculado'}`
       : isEligible
-        ? '✨ Conversa pronta para virar caso'
-        : '⚠️ Conversa sem caso vinculado';
+        ? 'Conversa pronta para virar caso'
+        : 'Conversa sem caso vinculado';
     const collapsedColor = activeCase
       ? 'bg-[#1E2229] border-blue-500/30 text-blue-300'
       : isEligible
@@ -99,7 +100,7 @@ export default function CaseSuggestionBanner({
             className="text-xs px-1.5 py-0.5 text-current opacity-70 hover:opacity-100 transition"
             title="Expandir"
           >
-            ▼
+            <NavIcon name="chevron-down" size={13} />
           </button>
         </div>
       </div>
@@ -112,7 +113,7 @@ export default function CaseSuggestionBanner({
       <div className="bg-[#1E2229] border border-blue-500/30 rounded-lg px-3 py-1.5 md:px-3.5 md:py-2 mb-2 shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <div className="flex-1 min-w-0 flex items-center gap-2">
-            <span className="text-blue-300 font-medium text-xs md:text-sm truncate">📋 {activeCase.title}</span>
+            <span className="text-blue-300 font-medium text-xs md:text-sm truncate inline-flex items-center gap-1.5"><NavIcon name="tasks" size={13} /> {activeCase.title}</span>
             <span className="text-[11px] bg-blue-500/15 text-blue-300 border border-blue-500/20 px-1.5 py-0.5 rounded font-mono flex-shrink-0">
               {activeCase.status}
             </span>
@@ -134,7 +135,7 @@ export default function CaseSuggestionBanner({
               className="p-1 text-gray-400 hover:text-gray-200 transition text-xs"
               title="Minimizar"
             >
-              ▲
+              <NavIcon name="chevron-up" size={12} />
             </button>
           </div>
         </div>
@@ -148,7 +149,7 @@ export default function CaseSuggestionBanner({
       <div className="bg-[#1B2421] border border-emerald-500/30 rounded-lg p-2.5 md:p-3 mb-2 shadow-sm">
         <div className="flex items-start justify-between">
           <div className="flex-1">
-            <p className="text-emerald-300 font-medium text-xs md:text-sm">✨ Pronto para criar caso jurídico</p>
+            <p className="text-emerald-300 font-medium text-xs md:text-sm inline-flex items-center gap-1.5"><NavIcon name="sparkles" size={14} /> Pronto para criar caso jurídico</p>
             <p className="text-sm text-gray-400 mt-1">
               Esta conversa está em <strong>{conversation.funnel_stage}</strong> e pode ser convertida em caso.
             </p>
@@ -164,14 +165,14 @@ export default function CaseSuggestionBanner({
               onClick={onLinkCase}
               className="px-4 py-2 bg-[#1B1D1E] border border-green-600 text-green-700 text-sm rounded hover:bg-green-50 transition-colors whitespace-nowrap"
             >
-              🔗 Vincular Existente
+              <span className="inline-flex items-center gap-1.5"><NavIcon name="link" size={14} /> Vincular Existente</span>
             </button>
             <button
               onClick={() => setIsCollapsed(true)}
               className="self-start p-1.5 text-green-400 hover:text-green-600 transition"
               title="Minimizar"
             >
-              ▲
+              <NavIcon name="chevron-up" size={12} />
             </button>
           </div>
         </div>
@@ -185,7 +186,7 @@ export default function CaseSuggestionBanner({
       <div className="bg-[#26211B] border border-amber-500/30 rounded-lg p-2.5 md:p-3 mb-2 shadow-sm">
         <div className="flex items-start justify-between">
           <div className="flex-1">
-            <p className="text-amber-300 font-medium text-xs md:text-sm">⚠️ Atenção</p>
+            <p className="text-amber-300 font-medium text-xs md:text-sm inline-flex items-center gap-1.5"><NavIcon name="warning" size={14} /> Atenção</p>
             <p className="text-sm text-gray-400 mt-1">
               Esta conversa está em <strong>{conversation.funnel_stage}</strong> mas não possui caso ativo vinculado.
             </p>
@@ -201,14 +202,14 @@ export default function CaseSuggestionBanner({
               onClick={onLinkCase}
               className="px-4 py-2 bg-[#1B1D1E] border border-yellow-600 text-yellow-700 text-sm rounded hover:bg-yellow-50 transition-colors whitespace-nowrap"
             >
-              🔗 Vincular Existente
+              <span className="inline-flex items-center gap-1.5"><NavIcon name="link" size={14} /> Vincular Existente</span>
             </button>
             <button
               onClick={() => setIsCollapsed(true)}
               className="self-start p-1.5 text-yellow-500 hover:text-yellow-700 transition"
               title="Minimizar"
             >
-              ▲
+              <NavIcon name="chevron-up" size={12} />
             </button>
           </div>
         </div>

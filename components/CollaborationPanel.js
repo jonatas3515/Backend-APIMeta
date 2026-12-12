@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NavIcon from './NavIcons';
 import { apiCall } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import ExportButtons from './ExportButtons';
@@ -109,7 +110,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
     <div className="w-96 bg-[#1B1D1E] border-l border-gray-800 flex flex-col">
       {/* Header com abas */}
       <div className="border-b border-gray-800 p-4">
-        <h3 className="font-bold text-lg mb-3">👥 Colaboração</h3>
+        <h3 className="font-bold text-lg mb-3"><span className="inline-flex items-center gap-1.5"><NavIcon name="people" size={16} /> Colaboração</span></h3>
         <div className="flex gap-2">
           <button
             onClick={() => setActiveTab('notes')}
@@ -119,7 +120,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
                 : 'bg-[#1E2022] text-gray-300 border border-[#2A2D2F] hover:bg-[#2A2D2F]'
             }`}
           >
-            📝 Notas
+            <span className="inline-flex items-center gap-1.5"><NavIcon name="note" size={13} /> Notas</span>
           </button>
           <button
             onClick={() => setActiveTab('audit')}
@@ -129,7 +130,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
                 : 'bg-[#1E2022] text-gray-300 border border-[#2A2D2F] hover:bg-[#2A2D2F]'
             }`}
           >
-            📋 Auditoria
+            <span className="inline-flex items-center gap-1.5"><NavIcon name="tasks" size={13} /> Auditoria</span>
           </button>
           {canAssign && (
           <button
@@ -140,7 +141,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
                 : 'bg-[#1E2022] text-gray-300 border border-[#2A2D2F] hover:bg-[#2A2D2F]'
             }`}
           >
-            👤 Atribuir
+            <span className="inline-flex items-center gap-1.5"><NavIcon name="user" size={13} /> Atribuir</span>
           </button>
           )}
         </div>
@@ -264,7 +265,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
                   <p className="font-semibold text-sm">{user.name}</p>
                   <p className="text-xs text-gray-400">{user.email}</p>
                   <p className="text-xs text-gray-500 mt-1">
-                    {user.role === 'admin' ? '👑 Admin' : user.role === 'advogado' ? '⚖️ Advogado' : '📚 Estagiário'}
+                    {user.role === 'admin' ? <span className="inline-flex items-center gap-1"><NavIcon name="crown" size={11} /> Admin</span> : user.role === 'advogado' ? <span className="inline-flex items-center gap-1"><NavIcon name="scale" size={11} /> Advogado</span> : <span className="inline-flex items-center gap-1"><NavIcon name="book" size={11} /> Estagiário</span>}
                   </p>
                 </button>
               ))

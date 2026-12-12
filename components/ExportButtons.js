@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import NavIcon from './NavIcons';
 
 export default function ExportButtons({ onPdf, onExcel, disabled = false, className = '' }) {
   const [loading, setLoading] = useState(null);
@@ -23,7 +24,7 @@ export default function ExportButtons({ onPdf, onExcel, disabled = false, classN
           disabled={disabled || loading}
           className="px-2.5 py-1.5 bg-red-600 text-white rounded-md text-xs font-medium hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading === 'pdf' ? '⏳ Gerando PDF...' : '📄 Exportar PDF'}
+          {loading === 'pdf' ? 'Gerando PDF...' : <span className="inline-flex items-center gap-1.5"><NavIcon name="file" size={14} /> Exportar PDF</span>}
         </button>
       )}
       {onExcel && (
@@ -32,7 +33,7 @@ export default function ExportButtons({ onPdf, onExcel, disabled = false, classN
           disabled={disabled || loading}
           className="px-2.5 py-1.5 bg-green-600 text-white rounded-md text-xs font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading === 'excel' ? '⏳ Gerando Excel...' : '📊 Exportar Excel'}
+          {loading === 'excel' ? 'Gerando Excel...' : <span className="inline-flex items-center gap-1.5"><NavIcon name="chart" size={14} /> Exportar Excel</span>}
         </button>
       )}
     </div>

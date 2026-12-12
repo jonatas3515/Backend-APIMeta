@@ -906,7 +906,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
         
         // Não envia automaticamente, apenas adiciona ao input
         setPendingAudio(audioFile);
-        setNewMessage(`🎤 Áudio gravado`);
+        setNewMessage(`Áudio gravado`);
         stream.getTracks().forEach(track => track.stop());
       };
 
@@ -1030,11 +1030,13 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
               <span className="hidden sm:inline">{mode === 'bot' ? 'Bot Ativo' : 'Modo Humano'}</span>
               <span className="sm:hidden">{mode === 'bot' ? 'Bot' : 'Humano'}</span>
             </div>
+            <div className="relative">
             {mode === 'bot' ? (
               <button
                 onClick={() => setShowPauseMenu(!showPauseMenu)}
                 className="nc-btn gap-1.5 text-xs px-2 py-1"
                 title="Pausar Bot"
+                data-testid="pause-bot-btn"
               >
                 <NavIcon name="pause" size={14} /> <span className="hidden sm:inline">Pausar</span>
               </button>
@@ -1047,6 +1049,24 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                 <NavIcon name="play" size={14} /> <span className="hidden sm:inline">Reativar</span>
               </button>
             )}
+            {showPauseMenu && (
+              <div className="absolute right-0 top-full mt-1.5 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-2xl p-2 z-40 w-48 text-gray-200" data-testid="pause-menu">
+                <button onClick={() => handlePauseBot('15')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="clock" size={14} /> 15 minutos</button>
+                <button onClick={() => handlePauseBot('30')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="clock" size={14} /> 30 minutos</button>
+                <button onClick={() => handlePauseBot('60')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="clock" size={14} /> 1 hora</button>
+                <button onClick={() => handlePauseBot('180')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="clock" size={14} /> 3 horas</button>
+                <button onClick={() => handlePauseBot('1440')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="calendar" size={14} /> 1 dia</button>
+                <button onClick={() => handlePauseBot('forever')} className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-white/[0.06] rounded transition flex items-center gap-2"><NavIcon name="stop" size={14} /> Pausar sempre</button>
+                <button
+                  onClick={handleBlockSpam}
+                  className="w-full text-left px-3 py-2 text-sm text-red-400 bg-red-500/10 hover:bg-red-500/20 rounded transition font-medium flex items-center gap-1.5"
+                  data-testid="block-spam-btn"
+                >
+                  <NavIcon name="ban" size={14} /> Bloquear Telemarketing
+                </button>
+              </div>
+            )}
+            </div>
           </div>
         </div>
 
@@ -1238,23 +1258,6 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
             )}
           </div>
 
-          {showPauseMenu && (
-            <div className="absolute left-0 top-12 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-2xl p-2 z-10 w-48 text-gray-200">
-              <button onClick={() => handlePauseBot('15')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="clock" size={14} /> 15 minutos</button>
-              <button onClick={() => handlePauseBot('30')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="clock" size={14} /> 30 minutos</button>
-              <button onClick={() => handlePauseBot('60')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="clock" size={14} /> 1 hora</button>
-              <button onClick={() => handlePauseBot('180')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="clock" size={14} /> 3 horas</button>
-              <button onClick={() => handlePauseBot('1440')} className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#1E2022] hover:text-white rounded transition flex items-center gap-2"><NavIcon name="calendar" size={14} /> 1 dia</button>
-              <button onClick={() => handlePauseBot('forever')} className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-white/[0.06] rounded transition"><NavIcon name="stop" size={14} /> Pausar sempre</button>
-              <button
-                onClick={handleBlockSpam}
-                className="w-full text-left px-3 py-2 text-sm text-red-400 bg-red-500/10 hover:bg-red-500/20 rounded transition font-medium flex items-center gap-1.5"
-                data-testid="block-spam-btn"
-              >
-                <NavIcon name="ban" size={14} /> Bloquear Telemarketing
-              </button>
-            </div>
-          )}
         </div>
         )}
         
@@ -1644,20 +1647,22 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
         ))}
         <div ref={messagesEndRef} />
 
-      </div>
+        {/* Botão flutuante: Ir ao final (sticky dentro do scroll, nunca sobrepõe o composer) */}
+        {showScrollButton && (
+          <div className="sticky bottom-2 z-10 -my-2 flex justify-end pointer-events-none">
+            <button
+              onClick={scrollToBottom}
+              className="pointer-events-auto w-10 h-10 bg-[#1B1D1E]/90 backdrop-blur-sm text-gray-400 border border-white/[0.06] rounded-full shadow-sm hover:bg-[#1B1D1E] hover:text-gray-100 transition flex items-center justify-center"
+              title="Ir ao final"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+          </div>
+        )}
 
-      {/* Botão flutuante: Ir ao final */}
-      {showScrollButton && (
-        <button
-          onClick={scrollToBottom}
-          className="fixed bottom-24 right-6 w-10 h-10 bg-[#1B1D1E]/90 backdrop-blur-sm text-gray-400 border border-white/[0.06] rounded-full shadow-sm hover:bg-[#1B1D1E] hover:text-gray-100 transition z-10 flex items-center justify-center"
-          title="Ir ao final"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
-      )}
+      </div>
 
       {/* Overlay de mídia expandida */}
       {expandedMedia && (

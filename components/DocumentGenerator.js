@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { maskField, formatPhone } from '../lib/formatters';
+import NavIcon from './NavIcons';
 
 export default function DocumentGenerator({ conversation }) {
   const [templates, setTemplates] = useState([]);
@@ -90,12 +91,12 @@ export default function DocumentGenerator({ conversation }) {
   return (
     <div className="nc-card p-4 space-y-4">
       <div className="flex justify-between items-center">
-        <h3 className="font-bold text-white">📄 Gerar Documento</h3>
+        <h3 className="font-bold text-white inline-flex items-center gap-1.5"><NavIcon name="file" size={15} /> Gerar Documento</h3>
         <button
           onClick={autoFill}
           className="text-xs text-nc-yellow hover:text-nc-yellow-700 font-medium transition"
         >
-          ✨ Preencher do caso
+          <span className="inline-flex items-center gap-1"><NavIcon name="sparkles" size={13} /> Preencher do caso</span>
         </button>
       </div>
 
@@ -137,25 +138,25 @@ export default function DocumentGenerator({ conversation }) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full nc-btn-primary disabled:opacity-50"
+            className="w-full nc-btn-primary disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
           >
-            {loading ? 'Gerando...' : '📄 Gerar Documento'}
+            {loading ? 'Gerando...' : 'Gerar Documento'}
           </button>
         </form>
       )}
 
       {document && (
-        <div className="border-t border-gray-800 pt-3">
+        <div className="border-t border-white/[0.06] pt-3">
           <div className="flex justify-between items-center mb-2">
             <h4 className="font-semibold text-sm text-white">Documento Gerado</h4>
             <button
               onClick={handleCopy}
               className="text-xs text-nc-yellow hover:text-nc-yellow-700 font-medium"
             >
-              📋 Copiar
+              <span className="inline-flex items-center gap-1"><NavIcon name="copy" size={13} /> Copiar</span>
             </button>
           </div>
-          <pre className="bg-[#181A1B] p-3 rounded-nc text-xs text-gray-100 whitespace-pre-wrap max-h-80 overflow-y-auto font-mono border border-gray-800">
+          <pre className="bg-[#181A1B] p-3 rounded-nc text-xs text-gray-100 whitespace-pre-wrap max-h-80 overflow-y-auto font-mono border border-white/[0.06]">
             {document}
           </pre>
         </div>

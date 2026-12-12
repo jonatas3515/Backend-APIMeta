@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 
@@ -29,11 +30,11 @@ export default function ClientInfoPanel({ conversationId, caseId }) {
   const getIntentLabel = (intent) => {
     switch (intent) {
       case 'summary':
-        return '📝 Resumo';
+        return 'Resumo';
       case 'status':
-        return '📊 Status';
+        return 'Status';
       case 'documents':
-        return '📄 Documentos';
+        return 'Documentos';
       default:
         return intent;
     }
@@ -54,7 +55,7 @@ export default function ClientInfoPanel({ conversationId, caseId }) {
 
   return (
     <div className="w-full bg-[#1B1D1E] rounded-lg shadow p-4">
-      <h3 className="font-bold text-lg mb-3">💬 Comandos do Cliente</h3>
+      <h3 className="font-bold text-lg mb-3"><span className="inline-flex items-center gap-1.5"><NavIcon name="chat" size={16} /> Comandos do Cliente</span></h3>
 
       {loading ? (
         <p className="text-sm text-gray-500">Carregando...</p>
@@ -92,7 +93,7 @@ export default function ClientInfoPanel({ conversationId, caseId }) {
                 }}
                 className="mt-2 text-xs text-blue-600 hover:text-blue-800 font-medium"
               >
-                📋 Copiar resposta
+                <span className="inline-flex items-center gap-1"><NavIcon name="copy" size={12} /> Copiar resposta</span>
               </button>
             </div>
           ))}

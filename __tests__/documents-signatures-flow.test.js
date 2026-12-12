@@ -141,7 +141,7 @@ describe('DocumentChecklist', () => {
     render(<DocumentChecklist caseItem={caseItem} onClose={jest.fn()} />);
     await waitFor(() => screen.getByText('RG'));
 
-    fireEvent.click(screen.getByText('✕'));
+    fireEvent.click(screen.getByLabelText('Remover item'));
 
     await waitFor(() => {
       const call = mockApiJson.mock.calls.find(c => c[0] === '/api/document-checklists?id=item-1');

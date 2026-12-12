@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NavIcon from './NavIcons';
 import { useToast } from '../lib/useToast';
 import { apiJson } from '../lib/apiClient';
 import { getErrorMessage } from '../lib/errorMessage';
@@ -146,7 +147,7 @@ export default function GeneratedDocumentsPanel({ caseId, conversationId, onClos
       )}
 
       <div className="flex justify-between items-center">
-        <h3 className="font-semibold text-lg">📄 Documentos Gerados</h3>
+        <h3 className="font-semibold text-lg"><span className="inline-flex items-center gap-1.5"><NavIcon name="file" size={16} /> Documentos Gerados</span></h3>
         <button
           onClick={() => setShowTemplateSelector(true)}
           disabled={!canGenerate}
@@ -182,7 +183,7 @@ export default function GeneratedDocumentsPanel({ caseId, conversationId, onClos
                 <div className="flex-1">
                   <p className="font-medium text-sm">{doc.title}</p>
                   {doc.is_legacy && (
-                    <p className="text-xs text-orange-600">⚠️ Documento legado (sem vínculo direto)</p>
+                    <p className="text-xs text-orange-600"><NavIcon name="warning" size={12} className="inline" /> Documento legado (sem vínculo direto)</p>
                   )}
                   <p className="text-xs text-gray-500">
                     Gerado em {new Date(doc.generated_at).toLocaleDateString('pt-BR')}

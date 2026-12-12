@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { parseCaseFee, calculateFeeAmount, serializeFeeIntoNotes } from '../lib/caseFeeHelper';
@@ -159,7 +160,7 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
         <div className="bg-gradient-to-r from-emerald-800 to-teal-900 text-white p-5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl shadow-inner">
-              🏁
+              <NavIcon name="flag" size={22} className="text-emerald-100" />
             </div>
             <div>
               <h3 className="font-bold text-lg leading-tight">Finalizar / Encerrar Processo Judicial</h3>
@@ -169,14 +170,14 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
             </div>
           </div>
           <button onClick={onClose} className="text-emerald-200 hover:text-white text-xl p-1 rounded-lg hover:bg-white/10 transition">
-            ✕
+            <NavIcon name="x" size={18} />
           </button>
         </div>
 
         <form onSubmit={handleFinalize} className="p-5 space-y-4 max-h-[75vh] overflow-y-auto text-xs">
           {error && (
             <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 font-medium">
-              ⚠️ {error}
+              <span className="inline-flex items-center gap-1.5"><NavIcon name="warning" size={14} /> {error}</span>
             </div>
           )}
 
@@ -231,7 +232,7 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
           {/* 3. Regra e Percentual de Honorários */}
           <div className="p-3.5 bg-[#181A1B] border border-gray-800 rounded-xl space-y-3">
             <h4 className="font-bold text-white flex items-center justify-between">
-              <span>💰 Honorários Advocatícios Finais</span>
+              <span className="inline-flex items-center gap-1.5"><NavIcon name="money" size={14} /> Honorários Advocatícios Finais</span>
               <span className="text-emerald-700 font-mono text-sm">
                 R$ {finalHonorarios.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </span>
@@ -363,7 +364,7 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
           {!loadingTasks && openTasks.length > 0 && (
             <div className="p-3.5 rounded-xl border border-amber-800/50 bg-amber-950/20 space-y-2">
               <p className="font-bold text-amber-300 text-xs">
-                ⚖️ Tarefas Abertas Vinculadas ({openTasks.length}) — Revisão Individual:
+                <span className="inline-flex items-center gap-1.5"><NavIcon name="scale" size={13} /> Tarefas Abertas Vinculadas ({openTasks.length}) — Revisão Individual:</span>
               </p>
               <p className="text-[11px] text-gray-400">
                 Nenhuma tarefa será encerrada automaticamente. Se algum trabalho continuar pendente após o encerramento (ex: cobrança de honorários), mantenha-a aberta.
@@ -422,7 +423,7 @@ ${obs ? 'Obs: ' + obs : ''}`.trim();
               disabled={saving || loadingTasks || queryFailed}
               className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-md inline-flex items-center gap-1.5 transition disabled:opacity-50"
             >
-              {saving ? 'Finalizando...' : '✓ Confirmar Encerramento do Processo'}
+              {saving ? 'Finalizando...' : <span className="inline-flex items-center gap-1.5"><NavIcon name="check" size={14} /> Confirmar Encerramento do Processo</span>}
             </button>
           </div>
         </form>

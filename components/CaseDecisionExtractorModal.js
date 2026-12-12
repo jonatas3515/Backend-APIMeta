@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { buildSuccumbencyFeeManagement, serializeAwardedValueIntoNotes } from '../lib/caseFeeHelper';
@@ -905,8 +906,8 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
 
       setSuccessMsg(
         isNewCase
-          ? `🎉 Novo caso "${activeCaseTitle}" e cliente "${clientDetails.name || 'Cliente'}" cadastrados na aba Clientes com sucesso!`
-          : `✓ Ato processual analisado e aplicado ao caso "${activeCaseTitle}"!`
+          ? `Novo caso "${activeCaseTitle}" e cliente "${clientDetails.name || 'Cliente'}" cadastrados na aba Clientes com sucesso!`
+          : `Ato processual analisado e aplicado ao caso "${activeCaseTitle}"!`
       );
 
       setTimeout(() => {
@@ -927,7 +928,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         <div className="bg-gradient-to-r from-gray-900 via-indigo-950 to-gray-900 text-white p-5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-xl shadow-inner">
-              🤖
+              <NavIcon name="bot" size={20} />
             </div>
             <div>
               <h3 className="font-bold text-lg leading-tight">Agente IA de Decisões e Despachos</h3>
@@ -939,7 +940,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
             </div>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-white text-xl p-1 rounded-lg hover:bg-white/10 transition">
-            ✕
+            <NavIcon name="x" size={18} />
           </button>
         </div>
 
@@ -957,7 +958,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           {!hasAiAccess ? (
             <div className="p-8 bg-slate-900 border-2 border-amber-500/70 rounded-2xl text-center space-y-4 shadow-xl">
               <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-3xl">
-                👑
+                <NavIcon name="crown" size={28} className="text-amber-400" />
               </div>
               <h4 className="text-white font-black text-lg">Agente de IA Exclusivo do Plano Enterprise</h4>
               <p className="text-slate-300 text-xs sm:text-sm max-w-md mx-auto leading-relaxed">
@@ -974,7 +975,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                     onClick={() => setShowSubscription(true)}
                     className="px-6 py-2.5 bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black rounded-xl text-xs sm:text-sm shadow-lg shadow-amber-500/30 transition transform hover:scale-105 active:scale-95"
                   >
-                    🚀 Solicitar Upgrade para Enterprise
+                    <span className="inline-flex items-center gap-1.5"><NavIcon name="rocket" size={15} /> Solicitar Upgrade para Enterprise</span>
                   </button>
                 </div>
               )}
@@ -983,13 +984,13 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
             <>
               {error && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs font-medium">
-                  ⚠️ {error}
+                  <span className="inline-flex items-center gap-1.5"><NavIcon name="warning" size={14} /> {error}</span>
                 </div>
               )}
 
               {successMsg && (
                 <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-xs font-bold flex items-center gap-2">
-                  <span>✓</span> {successMsg}
+                  <NavIcon name="check" size={13} /> {successMsg}
                 </div>
               )}
 
@@ -1030,7 +1031,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                     </>
                   ) : (
                     <>
-                      <span>🤖</span> Analisar com Inteligência Artificial
+                      <NavIcon name="bot" size={14} /> Analisar com Inteligência Artificial
                     </>
                   )}
                 </button>
@@ -1046,7 +1047,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                 <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="px-2.5 py-1 rounded bg-amber-600 text-white font-bold text-xs flex items-center gap-1.5">
-                      <span>✨</span> Novo Processo Identificado (Não Cadastrado)
+                      <NavIcon name="sparkles" size={14} /> Novo Processo Identificado (Não Cadastrado)
                     </span>
                     <span className="text-xs text-amber-900 font-semibold">
                       O sistema criará este caso automaticamente no banco
@@ -1133,7 +1134,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold text-[11px]">
-                        ✓ Processo Existente Localizado
+                        <NavIcon name="check" size={13} className="inline" /> Processo Existente Localizado
                       </span>
                       <span className="font-bold text-white">
                         {targetCase?.title || 'Caso do Sistema'}
@@ -1152,27 +1153,27 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                     <div className="pt-2 border-t border-emerald-500/20 flex flex-wrap items-center gap-2 text-[11px] text-emerald-300">
                       {analysis.dados_processo.comarca && (
                         <span className="bg-emerald-900/40 px-2 py-0.5 rounded font-medium border border-emerald-700/30">
-                          📍 Comarca: <strong className="text-white">{analysis.dados_processo.comarca}</strong>
+                          <NavIcon name="pin" size={13} className="inline" /> Comarca: <strong className="text-white">{analysis.dados_processo.comarca}</strong>
                         </span>
                       )}
                       {analysis.dados_processo.vara && (
                         <span className="bg-emerald-900/40 px-2 py-0.5 rounded font-medium border border-emerald-700/30">
-                          ⚖️ Vara: <strong className="text-white">{analysis.dados_processo.vara}</strong>
+                          <NavIcon name="scale" size={13} className="inline" /> Vara: <strong className="text-white">{analysis.dados_processo.vara}</strong>
                         </span>
                       )}
                       {analysis.dados_processo.tribunal && (
                         <span className="bg-emerald-900/40 px-2 py-0.5 rounded font-medium border border-emerald-700/30">
-                          🏛️ Tribunal: <strong className="text-white">{analysis.dados_processo.tribunal}</strong>
+                          <NavIcon name="landmark" size={13} className="inline" /> Tribunal: <strong className="text-white">{analysis.dados_processo.tribunal}</strong>
                         </span>
                       )}
                       {analysis.dados_processo.orgao_julgador && (
                         <span className="bg-emerald-900/40 px-2 py-0.5 rounded font-medium border border-emerald-700/30">
-                          📑 Órgão: <strong className="text-white">{analysis.dados_processo.orgao_julgador}</strong>
+                          <NavIcon name="files" size={13} className="inline" /> Órgão: <strong className="text-white">{analysis.dados_processo.orgao_julgador}</strong>
                         </span>
                       )}
                       {analysis.dados_processo.relator && (
                         <span className="bg-emerald-900/40 px-2 py-0.5 rounded font-medium border border-emerald-700/30">
-                          👤 Relator(a): <strong className="text-white">{analysis.dados_processo.relator}</strong>
+                          <NavIcon name="user" size={13} className="inline" /> Relator(a): <strong className="text-white">{analysis.dados_processo.relator}</strong>
                         </span>
                       )}
                     </div>
@@ -1184,7 +1185,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
               <div className="p-4 bg-[#1E2022] border border-yellow-500/50 rounded-xl space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-yellow-400 text-base">⚖️</span>
+                    <NavIcon name="scale" size={16} className="text-yellow-400" />
                     <div>
                       <h4 className="text-xs font-bold text-white uppercase tracking-wider">
                         {isNewCase ? 'Quem o seu escritório está representando?' : 'Parte Representada pelo Escritório no Caso'}
@@ -1229,7 +1230,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                         </span>
                         {representedRole === 'autor' && (
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-300 font-bold">
-                            ✓ Representado
+                            <NavIcon name="check" size={11} className="inline" /> Representado
                           </span>
                         )}
                       </div>
@@ -1263,7 +1264,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                         </span>
                         {representedRole === 'reu' && (
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold">
-                            ✓ Representado
+                            <NavIcon name="check" size={11} className="inline" /> Representado
                           </span>
                         )}
                       </div>
@@ -1296,7 +1297,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                   <div>
                     <label className="block text-[11px] font-bold text-gray-300 mb-1 flex items-center justify-between">
                       <span>Nascimento</span>
-                      {clientDetails.birth_date && <span className="text-[10px] text-emerald-400 font-bold">IA ✓</span>}
+                      {clientDetails.birth_date && <span className="text-[10px] text-emerald-400 font-bold inline-flex items-center gap-0.5">IA <NavIcon name="check" size={9} /></span>}
                     </label>
                     <input
                       type="date"
@@ -1309,7 +1310,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                   <div>
                     <label className="block text-[11px] font-bold text-gray-300 mb-1 flex items-center justify-between">
                       <span>Telefone / WhatsApp</span>
-                      {clientDetails.phone && <span className="text-[10px] text-emerald-400 font-bold">IA ✓</span>}
+                      {clientDetails.phone && <span className="text-[10px] text-emerald-400 font-bold inline-flex items-center gap-0.5">IA <NavIcon name="check" size={9} /></span>}
                     </label>
                     <input
                       type="text"
@@ -1331,7 +1332,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                     </span>
                     {(analysis.data_ato || formatDatePtBr(analysis.data_ato)) && (
                       <span className="px-2 py-0.5 rounded bg-indigo-900/60 text-indigo-200 border border-indigo-700/60 font-semibold text-[11px] flex items-center gap-1">
-                        <span>📅</span> {formatDatePtBr(analysis.data_ato) || analysis.data_ato}
+                        <NavIcon name="calendar" size={13} className="inline" /> {formatDatePtBr(analysis.data_ato) || analysis.data_ato}
                       </span>
                     )}
                   </div>
@@ -1350,7 +1351,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                 <div className="p-3.5 rounded-xl border border-gray-800 bg-[#1B1D1E]">
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-bold flex items-center gap-1.5 text-white">
-                      <span>📅</span> Audiência
+                      <NavIcon name="calendar" size={13} className="inline" /> Audiência
                     </span>
                     {analysis.audiencia?.identificada ? (
                       <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Identificada</span>
@@ -1398,7 +1399,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                 <div className="p-3.5 rounded-xl border border-gray-800 bg-[#1B1D1E]">
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-bold flex items-center gap-1.5 text-white">
-                      <span>💰</span> Valores & Honorários
+                      <NavIcon name="money" size={14} /> Valores & Honorários
                     </span>
                     {analysis.valores?.tem_valores || analysis.valores?.honorarios_percentual ? (
                       <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Fixados / Editáveis</span>
@@ -1415,19 +1416,19 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
                           {analysis.valores?.valor_dano_material != null && (
                             <div className="flex justify-between items-center bg-[#1B1D1E] px-2 py-1 rounded border border-gray-100">
-                              <span className="text-gray-400">📦 Ressarcimento / Dano Material:</span>
+                              <span className="text-gray-400 inline-flex items-center gap-1"><NavIcon name="package" size={12} /> Ressarcimento / Dano Material:</span>
                               <strong className="text-white font-mono">{formatBRL(analysis.valores.valor_dano_material)}</strong>
                             </div>
                           )}
                           {analysis.valores?.valor_dano_moral != null && (
                             <div className="flex justify-between items-center bg-[#1B1D1E] px-2 py-1 rounded border border-gray-100">
-                              <span className="text-gray-400">⚖️ Danos Morais:</span>
+                              <span className="text-gray-400 inline-flex items-center gap-1"><NavIcon name="scale" size={12} /> Danos Morais:</span>
                               <strong className="text-white font-mono">{formatBRL(analysis.valores.valor_dano_moral)}</strong>
                             </div>
                           )}
                           {analysis.valores?.outras_verbas != null && Number(analysis.valores.outras_verbas) > 0 && (
                             <div className="flex justify-between items-center bg-[#1B1D1E] px-2 py-1 rounded border border-gray-100">
-                              <span className="text-gray-400">➕ Outras Verbas:</span>
+                              <span className="text-gray-400 inline-flex items-center gap-1"><NavIcon name="plus" size={12} /> Outras Verbas:</span>
                               <strong className="text-white font-mono">{formatBRL(analysis.valores.outras_verbas)}</strong>
                             </div>
                           )}
@@ -1480,7 +1481,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
 
                     {analysis.valores?.observacao_correcao_juros && (
                       <p className="text-[11px] text-amber-800 bg-amber-50/80 p-1.5 rounded border border-amber-200">
-                        ℹ️ {analysis.valores.observacao_correcao_juros}
+                        <span className="inline-flex items-center gap-1"><NavIcon name="info" size={13} /> {analysis.valores.observacao_correcao_juros}</span>
                       </p>
                     )}
 
@@ -1494,7 +1495,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                 <div className="p-3.5 rounded-xl border border-gray-800 bg-[#1B1D1E]">
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-bold flex items-center gap-1.5 text-white">
-                      <span>🎯</span> Fase Processual Sugerida
+                      <NavIcon name="target" size={14} /> Fase Processual Sugerida
                     </span>
                   </div>
                   <p className="text-gray-300">
@@ -1510,7 +1511,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
               {existingOpenTasks.length > 0 && (
                 <div className="p-4 rounded-xl border border-amber-800/50 bg-amber-950/20">
                   <h4 className="font-bold text-xs text-amber-300 mb-2 flex items-center gap-1.5">
-                    <span>⚖️</span> Tarefas Abertas Anteriores ({existingOpenTasks.length}) — Decisão Humana:
+                    <NavIcon name="scale" size={14} /> Tarefas Abertas Anteriores ({existingOpenTasks.length}) — Decisão Humana:
                   </h4>
                   <p className="text-[11px] text-gray-400 mb-2.5">
                     Nenhuma tarefa é encerrada automaticamente. Escolha individualmente o que fazer com cada pendência:
@@ -1558,7 +1559,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
               {analysis.tarefas_sugeridas && analysis.tarefas_sugeridas.length > 0 && (
                 <div className="p-4 rounded-xl border border-gray-800 bg-[#181A1B]/70">
                   <h4 className="font-bold text-xs text-white mb-2 flex items-center gap-1.5">
-                    <span>📋</span> Tarefas Operacionais Recomendadas (revise título e data antes de salvar):
+                    <NavIcon name="tasks" size={14} /> Tarefas Operacionais Recomendadas (revise título e data antes de salvar):
                   </h4>
                   <div className="space-y-2.5">
                     {analysis.tarefas_sugeridas.map((tarefa, idx) => {
@@ -1614,7 +1615,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                 <p className="font-bold text-white">Confirmar o que será gravado no processo:</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div className="flex items-center gap-2 text-yellow-400 font-semibold sm:col-span-2 bg-yellow-500/10 p-2.5 rounded-lg border border-yellow-500/30">
-                    <span className="text-yellow-400 font-bold">✓</span>
+                    <NavIcon name="check" size={13} className="text-yellow-400" />
                     <span>
                       {isNewCase ? (
                         <>Cadastrar novo cliente na <strong>Aba Clientes</strong>: <strong className="text-white">{clientDetails.name || 'Cliente'}</strong></>
@@ -1676,9 +1677,9 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                     {applying ? (
                       isNewCase ? 'Cadastrando Caso, Cliente e Tarefas...' : 'Aplicando ao Caso...'
                     ) : isNewCase ? (
-                      '✨ Cadastrar Caso & Cliente na Aba Clientes'
+                      <span className="inline-flex items-center gap-1.5"><NavIcon name="sparkles" size={13} /> Cadastrar Caso & Cliente na Aba Clientes</span>
                     ) : (
-                      '✓ Aplicar ao Caso & Criar Tarefas'
+                      <span className="inline-flex items-center gap-1.5"><NavIcon name="check" size={13} /> Aplicar ao Caso & Criar Tarefas</span>
                     )}
                   </button>
                 </div>
