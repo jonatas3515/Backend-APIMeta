@@ -201,9 +201,11 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
   background: rgba(15, 23, 42, 0.32);
 }
 
-/* Accent como texto sobre superficie clara (leitura) */
+/* Accent como texto sobre superficie clara (leitura).
+   !important necessario porque officeThemeVars define --office-accent-fg
+   via style inline no proprio .nc-internal. */
 html[data-theme="light"] .nc-internal {
-  --office-accent-fg: var(--office-accent-fg-light, var(--office-accent));
+  --office-accent-fg: var(--office-accent-fg-light, var(--office-accent)) !important;
   color: #18181B;
 }
 
@@ -220,6 +222,7 @@ html[data-theme="light"] .nc-internal .bg-nc-gray-900 {
 html[data-theme="light"] .nc-internal .bg-\[\#1B1D1E\],
 html[data-theme="light"] .nc-internal .bg-nc-surface,
 html[data-theme="light"] .nc-internal .bg-nc-card,
+html[data-theme="light"] .nc-internal .bg-nc-black,
 html[data-theme="light"] .nc-internal .bg-\[\#111213\],
 html[data-theme="light"] .nc-internal .bg-\[\#111314\],
 html[data-theme="light"] .nc-internal .bg-\[\#141516\],
@@ -242,7 +245,6 @@ html[data-theme="light"] .nc-internal .bg-gray-900\/40 {
 }
 html[data-theme="light"] .nc-internal .bg-\[\#1E2022\],
 html[data-theme="light"] .nc-internal .bg-nc-inner,
-html[data-theme="light"] .nc-internal .bg-nc-black,
 html[data-theme="light"] .nc-internal .bg-\[\#1E2229\],
 html[data-theme="light"] .nc-internal .bg-\[\#1B2421\],
 html[data-theme="light"] .nc-internal .bg-\[\#26211B\],
