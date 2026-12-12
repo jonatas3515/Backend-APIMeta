@@ -170,7 +170,7 @@ export default function GlobalSearch() {
   if (!open) return (
     <button
       onClick={() => setOpen(true)}
-      className="hidden md:flex fixed md:bottom-4 md:right-4 z-40 w-10 h-10 bg-[#1B1D1E]/90 backdrop-blur-sm text-gray-400 border border-[#2A2D2F] rounded-full shadow-sm hover:bg-[#1B1D1E] hover:text-gray-100 transition items-center justify-center"
+      className="hidden md:flex fixed md:bottom-24 md:right-4 z-40 w-10 h-10 bg-[#1B1D1E]/90 backdrop-blur-sm text-gray-400 border border-[#2A2D2F] rounded-full shadow-sm hover:bg-[#1B1D1E] hover:text-gray-100 transition items-center justify-center"
       title={`Busca global (${shortcut})`}
     >
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
