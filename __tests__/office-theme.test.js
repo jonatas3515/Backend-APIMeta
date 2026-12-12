@@ -90,9 +90,11 @@ describe('officeTheme helper', () => {
     expect(vars['--office-accent-text']).toBe('#FFFFFF');
     expect(vars['--office-accent-fg']).toBe('#DC2626');
     expect(vars['--office-accent-fg-light']).toBe('#B91C1C');
-    expect(officeThemeVars('gold')['--office-accent-text']).toBe('#000000');
+    expect(officeThemeVars('gold')['--office-accent-text']).toBe('#111827');
+    expect(officeThemeVars('yellow')['--office-accent']).toBe('#FFE600');
+    expect(officeThemeVars('yellow')['--office-accent-text']).toBe('#111827');
     // Amarelo/dourado precisam de tom mais fechado para texto sobre fundo branco
-    expect(officeThemeVars('yellow')['--office-accent-fg-light']).toBe('#92600A');
+    expect(officeThemeVars('yellow')['--office-accent-fg-light']).toBe('#8A6D00');
     expect(officeThemeVars('gold')['--office-accent-fg-light']).toBe('#7A5510');
   });
 });

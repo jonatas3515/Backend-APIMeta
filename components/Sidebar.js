@@ -68,7 +68,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
     <>
       {/* Desktop sidebar */}
       <div
-        className={`hidden md:flex ${widthClass} bg-nc-black flex-col items-stretch py-4 border-r border-white/[0.06] flex-shrink-0`}
+        className={`nc-accentbar hidden md:flex ${widthClass} bg-nc-black flex-col items-stretch py-4 border-r border-white/[0.06] flex-shrink-0`}
       >
         <div className="px-3 flex items-center justify-center gap-2.5" title={officeName}>
           {officeLogo ? (
@@ -96,7 +96,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
               title={item.label}
             >
               <NavIcon name={item.key} size={16} className="shrink-0" />
-              <span className="text-xs leading-tight truncate font-medium text-left">{item.label}</span>
+              <span className="text-[13px] leading-tight truncate font-semibold text-left">{item.label}</span>
             </button>
           ))}
         </nav>
@@ -114,13 +114,13 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
             title="Sair"
           >
             <NavIcon name="logout" size={16} className="shrink-0" />
-            <span className="text-xs font-medium">Sair</span>
+            <span className="text-[13px] font-semibold">Sair</span>
           </button>
         </div>
       </div>
 
       {/* Mobile bottom nav */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-nc-black border-t border-white/[0.06] z-50 flex items-stretch justify-around px-1">
+      <div className="nc-accentbar md:hidden fixed bottom-0 left-0 right-0 h-16 bg-nc-black border-t border-white/[0.06] z-50 flex items-stretch justify-around px-1">
         {primaryItems.map((item) => (
           <button
             key={item.key}
@@ -162,7 +162,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
       {/* Drawer "Mais" — desliza acima da barra inferior */}
       {moreOpen && (
         <nav
-          className="md:hidden fixed bottom-16 left-0 right-0 bg-nc-black border-t border-white/[0.06] z-50 max-h-[60vh] overflow-y-auto"
+          className="nc-accentbar md:hidden fixed bottom-16 left-0 right-0 bg-nc-black border-t border-white/[0.06] z-50 max-h-[60vh] overflow-y-auto"
           aria-label="Mais opções"
         >
           {overflowItems.map((item) => (
@@ -176,7 +176,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
               }`}
             >
               <NavIcon name={item.key} size={16} className="shrink-0" />
-              <span className="text-sm">{item.label}</span>
+              <span className="text-sm font-semibold">{item.label}</span>
             </button>
           ))}
           <button
@@ -184,7 +184,7 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
             className="w-full flex items-center gap-3 px-4 min-h-[44px] py-2.5 text-left transition text-nc-gray-300 hover:text-red-400 hover:bg-nc-gray-800/30"
           >
             <NavIcon name="logout" size={16} className="shrink-0" />
-            <span className="text-sm">Sair</span>
+            <span className="text-sm font-semibold">Sair</span>
           </button>
         </nav>
       )}
