@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import axios from 'axios';
 import { FUNNEL_STAGES, normalizeFunnelStage, getFunnelStageLabel } from '../lib/funnelStages';
+import NavIcon from './NavIcons';
 
 export default function LegalClassification({ conversation, onUpdate }) {
   const [editing, setEditing] = useState(false);
@@ -25,64 +26,64 @@ export default function LegalClassification({ conversation, onUpdate }) {
   });
 
   const legalAreas = [
-    { value: 'trabalhista', label: '⚖️ Trabalhista' },
-    { value: 'previdenciario', label: '🏛️ Previdenciário' },
-    { value: 'civel', label: '📄 Cível' },
-    { value: 'consumidor', label: '🛒 Consumidor' },
-    { value: 'administrativo', label: '🏢 Administrativo' }
+    { value: 'trabalhista', label: 'Trabalhista' },
+    { value: 'previdenciario', label: 'Previdenciário' },
+    { value: 'civel', label: 'Cível' },
+    { value: 'consumidor', label: 'Consumidor' },
+    { value: 'administrativo', label: 'Administrativo' }
   ];
 
   const legalSituations = [
-    { value: 'consulta_rapida', label: '💬 Consulta Rápida' },
-    { value: 'potencial_acao', label: '⚡ Potencial Ação' },
-    { value: 'acompanhamento_processo', label: '📊 Acompanhamento' },
-    { value: 'caso_encerrado', label: '✅ Caso Encerrado' }
+    { value: 'consulta_rapida', label: 'Consulta Rápida' },
+    { value: 'potencial_acao', label: 'Potencial Ação' },
+    { value: 'acompanhamento_processo', label: 'Acompanhamento' },
+    { value: 'caso_encerrado', label: 'Caso Encerrado' }
   ];
 
   const clientStatuses = [
-    { value: 'lead', label: '🎯 Lead' },
-    { value: 'cliente_ativo', label: '✅ Cliente Ativo' },
-    { value: 'cliente_antigo', label: '📁 Cliente Antigo' },
-    { value: 'caso_recusado', label: '❌ Caso Recusado' },
-    { value: 'spam', label: '🚫 Telemarketing / Spam' }
+    { value: 'lead', label: 'Lead' },
+    { value: 'cliente_ativo', label: 'Cliente Ativo' },
+    { value: 'cliente_antigo', label: 'Cliente Antigo' },
+    { value: 'caso_recusado', label: 'Caso Recusado' },
+    { value: 'spam', label: 'Telemarketing / Spam' }
   ];
 
   const priorities = [
-    { value: 'baixa', label: '🟢 Baixa' },
-    { value: 'normal', label: '🟡 Normal' },
-    { value: 'alta', label: '🟠 Alta' },
-    { value: 'urgente', label: '🔴 Urgente' }
+    { value: 'baixa', label: 'Baixa' },
+    { value: 'normal', label: 'Normal' },
+    { value: 'alta', label: 'Alta' },
+    { value: 'urgente', label: 'Urgente' }
   ];
 
   // Etapas oficiais do funil (fonte única em lib/funnelStages.js, mesmas do Kanban)
   const funnelStages = FUNNEL_STAGES.map(stage => ({ value: stage.id, label: stage.label }));
 
   const agencies = [
-    { value: 'prefeitura', label: '🏛️ Prefeitura' },
-    { value: 'camara', label: '🏛️ Câmara' },
-    { value: 'autarquia', label: '🏛️ Autarquia' },
-    { value: 'empresa_privada', label: '🏢 Empresa Privada' },
-    { value: 'outro', label: '📋 Outro' }
+    { value: 'prefeitura', label: 'Prefeitura' },
+    { value: 'camara', label: 'Câmara' },
+    { value: 'autarquia', label: 'Autarquia' },
+    { value: 'empresa_privada', label: 'Empresa Privada' },
+    { value: 'outro', label: 'Outro' }
   ];
 
   const clientRoles = [
-    { value: 'servidor_efetivo', label: '� Servidor Efetivo' },
-    { value: 'servidor_contratado', label: '👥 Servidor Contratado' },
-    { value: 'servidor_comissionado', label: '👤 Servidor Comissionado' },
-    { value: 'empregado_clt', label: '� Empregado CLT' },
-    { value: 'empregador', label: '🏢 Empregador / Empresa' },
-    { value: 'autonomo', label: '🛠️ Autônomo' },
-    { value: 'beneficiario', label: '🏛️ Beneficiário / Cidadão' },
-    { value: 'outro', label: '📋 Outro' }
+    { value: 'servidor_efetivo', label: 'Servidor Efetivo' },
+    { value: 'servidor_contratado', label: 'Servidor Contratado' },
+    { value: 'servidor_comissionado', label: 'Servidor Comissionado' },
+    { value: 'empregado_clt', label: 'Empregado CLT' },
+    { value: 'empregador', label: 'Empregador / Empresa' },
+    { value: 'autonomo', label: 'Autônomo' },
+    { value: 'beneficiario', label: 'Beneficiário / Cidadão' },
+    { value: 'outro', label: 'Outro' }
   ];
 
   const sources = [
-    { value: 'whatsapp_organico', label: '💬 WhatsApp Orgânico' },
-    { value: 'indicacao', label: '👥 Indicação' },
-    { value: 'facebook', label: '📘 Facebook' },
-    { value: 'instagram', label: '📸 Instagram' },
-    { value: 'google', label: '🔍 Google' },
-    { value: 'campanha', label: '📢 Campanha' }
+    { value: 'whatsapp_organico', label: 'WhatsApp Orgânico' },
+    { value: 'indicacao', label: 'Indicação' },
+    { value: 'facebook', label: 'Facebook' },
+    { value: 'instagram', label: 'Instagram' },
+    { value: 'google', label: 'Google' },
+    { value: 'campanha', label: 'Campanha' }
   ];
 
   const getFunnelLabel = (stage) => getFunnelStageLabel(stage);
@@ -151,18 +152,18 @@ export default function LegalClassification({ conversation, onUpdate }) {
     }
   };
 
-  const getBadgeStyle = () => 'bg-[#1E2022] text-gray-100 border border-gray-800';
+  const getBadgeStyle = () => 'bg-[#1E2022] text-gray-100 border border-white/[0.06]';
 
   if (!editing) {
     return (
       <div className="nc-card p-4 space-y-3">
         <div className="flex justify-between items-center">
-          <h3 className="font-bold text-white">📋 Classificação Jurídica</h3>
+          <h3 className="font-bold text-white flex items-center gap-1.5"><NavIcon name="file" size={15} /> Classificação Jurídica</h3>
           <button
             onClick={() => setEditing(true)}
-            className="text-sm text-nc-yellow hover:text-nc-yellow-700 font-medium transition"
+            className="text-sm text-[var(--office-accent)] hover:hover:brightness-125 font-medium transition"
           >
-            ✏️ Editar
+            <NavIcon name="pencil" size={13} className="inline-block mr-1 -mt-0.5" /> Editar
           </button>
         </div>
 
@@ -206,7 +207,7 @@ export default function LegalClassification({ conversation, onUpdate }) {
           {formData.assigned_to && (
             <div className="col-span-2">
               <p className="text-gray-500 text-xs mb-1">Responsável</p>
-              <span className="text-xs">👤 {formData.assigned_to}</span>
+              <span className="text-xs"><NavIcon name="user" size={12} className="inline-block mr-1 -mt-0.5 text-gray-500" />{formData.assigned_to}</span>
             </div>
           )}
 
@@ -270,7 +271,7 @@ export default function LegalClassification({ conversation, onUpdate }) {
             onClick={handleArchive}
             className="w-full mt-2 px-3 py-2 bg-red-950/40 text-red-300 border border-red-800/60 rounded-lg text-sm hover:bg-red-900/60 font-semibold transition"
           >
-            📦 Arquivar Caso
+            <NavIcon name="archive" size={14} className="inline-block mr-1 -mt-0.5" /> Arquivar Caso
           </button>
         )}
       </div>
@@ -278,14 +279,14 @@ export default function LegalClassification({ conversation, onUpdate }) {
   }
 
   return (
-    <div className="bg-[#1B1D1E] border border-gray-800 rounded-lg p-4 space-y-3">
+    <div className="bg-[#1B1D1E] border border-white/[0.06] rounded-lg p-4 space-y-3">
       <div className="flex justify-between items-center">
-        <h3 className="font-bold text-white">📋 Editar Classificação</h3>
+        <h3 className="font-bold text-white flex items-center gap-1.5"><NavIcon name="pencil" size={15} /> Editar Classificação</h3>
         <button
           onClick={() => setEditing(false)}
           className="text-sm text-gray-400 hover:text-gray-100"
         >
-          ✖️ Cancelar
+          <NavIcon name="x" size={13} className="inline-block mr-1 -mt-0.5" /> Cancelar
         </button>
       </div>
 
@@ -355,8 +356,8 @@ export default function LegalClassification({ conversation, onUpdate }) {
           />
         </div>
 
-        <div className="border-t border-gray-800 pt-3">
-          <h4 className="font-semibold text-gray-100 mb-2 text-sm">🎯 Funil de Atendimento</h4>
+        <div className="border-t border-white/[0.06] pt-3">
+          <h4 className="font-semibold text-gray-100 mb-2 text-sm"><NavIcon name="funnel" size={13} className="inline-block mr-1 -mt-0.5" /> Funil de Atendimento</h4>
           <div>
             <label className="block text-xs font-semibold text-gray-300 mb-1">Etapa do Funil</label>
             <select
@@ -371,8 +372,8 @@ export default function LegalClassification({ conversation, onUpdate }) {
           </div>
         </div>
 
-        <div className="border-t border-gray-800 pt-3">
-          <h4 className="font-semibold text-gray-100 mb-2 text-sm">📍 Segmentação</h4>
+        <div className="border-t border-white/[0.06] pt-3">
+          <h4 className="font-semibold text-gray-100 mb-2 text-sm"><NavIcon name="pin" size={13} className="inline-block mr-1 -mt-0.5" /> Segmentação</h4>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-gray-300 mb-1">Município</label>
@@ -439,8 +440,8 @@ export default function LegalClassification({ conversation, onUpdate }) {
           </div>
         </div>
 
-        <div className="border-t border-gray-800 pt-3">
-          <h4 className="font-semibold text-gray-100 mb-2 text-sm">📈 Marketing</h4>
+        <div className="border-t border-white/[0.06] pt-3">
+          <h4 className="font-semibold text-gray-100 mb-2 text-sm"><NavIcon name="chart" size={13} className="inline-block mr-1 -mt-0.5" /> Marketing</h4>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-gray-300 mb-1">Origem</label>
@@ -495,7 +496,7 @@ export default function LegalClassification({ conversation, onUpdate }) {
           disabled={saving}
           className="w-full px-4 py-2 bg-nc-yellow text-nc-black rounded-lg font-bold hover:bg-yellow-400 disabled:opacity-50 transition"
         >
-          {saving ? 'Salvando...' : '💾 Salvar Classificação'}
+          {saving ? 'Salvando...' : <span className="inline-flex items-center gap-1.5"><NavIcon name="save" size={14} /> Salvar Classificação</span>}
         </button>
       </div>
     </div>

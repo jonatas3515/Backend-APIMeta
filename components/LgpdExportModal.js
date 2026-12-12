@@ -71,7 +71,7 @@ export default function LgpdExportModal({ clientId, clientName, onClose }) {
         tabIndex="-1"
         className="bg-[#1B1D1E] rounded-lg shadow-2xl w-full max-w-md outline-none"
       >
-        <div className="p-4 border-b border-gray-800">
+        <div className="p-4 border-b border-white/[0.06]">
           <h2 id="lgpd-export-title" className="text-lg font-bold text-white">
             Exportar dados (LGPD)
           </h2>
@@ -87,7 +87,7 @@ export default function LgpdExportModal({ clientId, clientName, onClose }) {
               {FORMATS.map(f => (
                 <label
                   key={f.key}
-                  className={`flex-1 cursor-pointer rounded border p-3 text-center text-sm ${format === f.key ? 'border-nc-yellow bg-nc-yellow/10 text-white' : 'border-gray-800 text-gray-400'}`}
+                  className={`flex-1 cursor-pointer rounded border p-3 text-center text-sm ${format === f.key ? 'border-[var(--office-accent)] bg-[var(--office-accent-soft)] text-white' : 'border-white/[0.06] text-gray-400'}`}
                 >
                   <input
                     type="radio"
@@ -114,11 +114,11 @@ export default function LgpdExportModal({ clientId, clientName, onClose }) {
           </p>
         </div>
 
-        <div className="p-4 border-t border-gray-800 flex gap-2 justify-end">
+        <div className="p-4 border-t border-white/[0.06] flex gap-2 justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded border border-gray-800 text-gray-100 text-sm hover:bg-[#1E2022]"
+            className="px-4 py-2 rounded border border-white/[0.06] text-gray-100 text-sm hover:bg-[#1E2022]"
           >
             Cancelar
           </button>

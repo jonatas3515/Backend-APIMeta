@@ -25,8 +25,8 @@ describe('MetricsDashboard - etapas oficiais do funil', () => {
       { id: '2', funnel_stage: 'contrato_assinado', legal_area: 'civel' }
     ]} />);
 
-    expect(screen.getByText('💰 Proposta Enviada')).toBeInTheDocument();
-    expect(screen.getByText('📝 Contrato Assinado')).toBeInTheDocument();
+    expect(screen.getByText('Proposta Enviada')).toBeInTheDocument();
+    expect(screen.getByText('Contrato Assinado')).toBeInTheDocument();
   });
 
   test('normaliza etapas legadas para as 8 oficiais', () => {
@@ -36,15 +36,15 @@ describe('MetricsDashboard - etapas oficiais do funil', () => {
       { id: '3', funnel_stage: 'andamento' }
     ]} />);
 
-    expect(screen.getByText('💰 Proposta Enviada')).toBeInTheDocument();
-    expect(screen.getByText('📥 Intake em Andamento')).toBeInTheDocument();
-    expect(screen.getByText('⚖️ Ação Protocolada')).toBeInTheDocument();
+    expect(screen.getByText('Proposta Enviada')).toBeInTheDocument();
+    expect(screen.getByText('Intake em Andamento')).toBeInTheDocument();
+    expect(screen.getByText('Ação Protocolada')).toBeInTheDocument();
     expect(screen.queryByText('proposta')).not.toBeInTheDocument();
   });
 
   test('conversa sem etapa cai em Lead Novo', () => {
     render(<MetricsDashboard conversations={[{ id: '1', funnel_stage: null }]} />);
-    expect(screen.getByText('🆕 Lead Novo')).toBeInTheDocument();
+    expect(screen.getByText('Lead Novo')).toBeInTheDocument();
   });
 
   test('mantem fallbacks de area e municipio', () => {

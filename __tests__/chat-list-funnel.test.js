@@ -25,16 +25,16 @@ function renderChatList(conversations = mockConversations) {
 describe('ChatList - badge e filtro de etapa do funil', () => {
   test('exibe badge compacto com a etapa atual de cada conversa', () => {
     renderChatList();
-    expect(screen.getAllByText('💰 Proposta').length).toBe(2); // Ana + Carlos (legado normalizado)
-    expect(screen.getByText('📝 Contrato')).toBeInTheDocument();
-    expect(screen.getByText('🆕 Novo')).toBeInTheDocument(); // Diana sem etapa -> lead_novo
+    expect(screen.getAllByText('Proposta').length).toBe(2); // Ana + Carlos (legado normalizado)
+    expect(screen.getByText('Contrato')).toBeInTheDocument();
+    expect(screen.getByText('Novo')).toBeInTheDocument(); // Diana sem etapa -> lead_novo
   });
 
   test('badge de etapa legada normaliza para a etapa oficial', () => {
     renderChatList([mockConversations[2]]);
     const badge = screen.getByTestId('funnel-stage-badge');
-    expect(badge).toHaveTextContent('💰 Proposta');
-    expect(badge).toHaveAttribute('title', '💰 Proposta Enviada');
+    expect(badge).toHaveTextContent('Proposta');
+    expect(badge).toHaveAttribute('title', 'Proposta Enviada');
   });
 
   test('select de etapa lista as 8 etapas oficiais', () => {

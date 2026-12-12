@@ -68,7 +68,7 @@ export default function ConsentForm({ clientId, onSuccess, onCancel }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-[#1B1D1E] border border-gray-800 rounded p-3 space-y-3 text-sm">
+    <form onSubmit={handleSubmit} className="bg-[#1B1D1E] border border-white/[0.06] rounded p-3 space-y-3 text-sm">
       <p className="font-bold text-white">Novo Consentimento</p>
 
       <div>

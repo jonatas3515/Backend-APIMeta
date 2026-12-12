@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { DEFAULT_OFFICE_ID } from '../lib/officeContext';
 
@@ -85,7 +86,7 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
 
   return (
     <>
-      <div className="mx-2 sm:mx-3 mt-2 rounded-lg border border-neutral-700 bg-neutral-900/80 px-3 py-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+      <div className="mx-2 sm:mx-3 mt-2 rounded-lg border border-white/[0.06] bg-neutral-900/80 px-3 py-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="inline-flex items-center rounded border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-red-300">
@@ -99,7 +100,7 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
         <button
           type="button"
           onClick={openModal}
-          className="shrink-0 rounded-md border border-neutral-600 bg-neutral-800 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-neutral-700 focus:outline-none focus:ring-1 focus:ring-red-500"
+          className="shrink-0 rounded-md border border-white/[0.10] bg-neutral-800 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/[0.10] focus:outline-none focus:ring-1 focus:ring-red-500"
         >
           Enviar Sugestão / Reportar Erro
         </button>
@@ -107,8 +108,8 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
 
       {modalOpen && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="beta-feedback-title">
-          <div className="w-full max-w-md rounded-xl border border-neutral-700 bg-neutral-950 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-neutral-800 px-4 py-3">
+          <div className="w-full max-w-md rounded-xl border border-white/[0.06] bg-neutral-950 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
               <div>
                 <h2 id="beta-feedback-title" className="text-sm font-bold text-white">Enviar Sugestão / Reportar Erro</h2>
                 <p className="mt-0.5 text-[11px] text-neutral-400">Sua mensagem vai direto para o Admin Master.</p>
@@ -117,10 +118,10 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
                 type="button"
                 onClick={closeModal}
                 disabled={submitting}
-                className="rounded-md p-1.5 text-neutral-400 transition hover:bg-neutral-800 hover:text-white disabled:opacity-50"
+                className="rounded-md p-1.5 text-neutral-400 transition hover:bg-white/[0.08] hover:text-white disabled:opacity-50"
                 aria-label="Fechar"
               >
-                ✕
+                <NavIcon name="x" size={14} />
               </button>
             </div>
 
@@ -149,7 +150,7 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
                     id="beta-feedback-type"
                     value={feedbackType}
                     onChange={(event) => setFeedbackType(event.target.value)}
-                    className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 focus:border-neutral-500 focus:outline-none"
+                    className="w-full rounded-md border border-white/[0.10] bg-neutral-900 px-3 py-2 text-sm text-neutral-100 focus:border-[var(--office-accent)] focus:outline-none"
                   >
                     <option value="sugestao">{FEEDBACK_TYPES.sugestao}</option>
                     <option value="erro">{FEEDBACK_TYPES.erro}</option>
@@ -172,7 +173,7 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
                     maxLength={MAX_MESSAGE_LENGTH}
                     value={message}
                     onChange={(event) => setMessage(event.target.value)}
-                    className="w-full resize-y rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm leading-relaxed text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none"
+                    className="w-full resize-y rounded-md border border-white/[0.10] bg-neutral-900 px-3 py-2 text-sm leading-relaxed text-neutral-100 placeholder:text-neutral-500 focus:border-[var(--office-accent)] focus:outline-none"
                     placeholder="Descreva a melhoria desejada ou o erro encontrado. Se possível, informe a tela e o passo a passo."
                   />
                   <p className="mt-1 text-[10px] leading-snug text-neutral-500">
@@ -191,7 +192,7 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
                     type="button"
                     onClick={closeModal}
                     disabled={submitting}
-                    className="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-300 transition hover:bg-neutral-800 disabled:opacity-50"
+                    className="rounded-md border border-white/[0.10] bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-300 transition hover:bg-white/[0.08] disabled:opacity-50"
                   >
                     Cancelar
                   </button>

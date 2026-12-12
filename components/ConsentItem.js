@@ -12,7 +12,7 @@ export default function ConsentItem({ consent, onRevoke, canManage }) {
   }
 
   return (
-    <div className="border border-gray-800 rounded p-3 bg-[#1B1D1E] text-sm">
+    <div className="border border-white/[0.06] rounded p-3 bg-[#1B1D1E] text-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <p className="font-medium text-gray-100 truncate">{consent.purpose}</p>

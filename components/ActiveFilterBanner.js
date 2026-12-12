@@ -1,4 +1,5 @@
 import { getLegalAreaLabel } from '../lib/legalAreas';
+import NavIcon from './NavIcons';
 import useAreaFilter from '../hooks/useAreaFilter';
 
 export default function ActiveFilterBanner() {
@@ -7,13 +8,13 @@ export default function ActiveFilterBanner() {
   if (!selectedArea) return null;
 
   return (
-    <div className="w-full bg-yellow-950/40 border-b border-yellow-500/30 px-4 py-2 flex items-center justify-between text-yellow-200">
-      <p className="text-xs sm:text-sm text-yellow-300">
-        ⚖️ <strong>Filtrado por:</strong> {getLegalAreaLabel(selectedArea)}
+    <div className="w-full bg-[var(--office-accent-soft)] border-b border-[var(--office-accent-border)] px-4 py-2 flex items-center justify-between text-[var(--office-accent)]">
+      <p className="text-xs sm:text-sm text-[var(--office-accent)]">
+        <NavIcon name="cases" size={13} className="inline-block mr-1 -mt-0.5" /> <strong>Filtrado por:</strong> {getLegalAreaLabel(selectedArea)}
       </p>
       <button
         onClick={clearArea}
-        className="text-xs text-yellow-400 hover:text-yellow-200 underline font-medium"
+        className="text-xs text-yellow-400 hover:text-[var(--office-accent)] underline font-medium"
       >
         Limpar filtro
       </button>

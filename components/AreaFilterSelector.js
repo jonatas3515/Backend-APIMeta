@@ -23,7 +23,7 @@ export default function AreaFilterSelector({ compact = false, showClear = true }
       <select
         value={selectedArea}
         onChange={(e) => handleChange(e.target.value)}
-        className={`block border border-gray-700/80 rounded-lg bg-gray-900 text-gray-200 focus:ring-2 focus:ring-[var(--office-accent-soft)] focus:border-[var(--office-accent)] focus:outline-none ${
+        className={`block border border-white/[0.10] rounded-lg bg-gray-900 text-gray-200 focus:ring-2 focus:ring-[var(--office-accent-soft)] focus:border-[var(--office-accent)] focus:outline-none ${
           compact ? 'px-2 py-1 text-xs max-w-[130px] sm:max-w-none sm:w-40 truncate' : 'px-3 py-2 text-sm w-full'
         }`}
         aria-label="Filtrar por área jurídica"
