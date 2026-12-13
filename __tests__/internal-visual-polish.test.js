@@ -23,8 +23,8 @@ describe('Internal visual polish', () => {
   });
 
   test('botoes internos principais usam porte compacto', () => {
-    expect(readSource('components/ExportButtons.js')).toContain('px-2.5 py-1.5 bg-red-600');
-    expect(readSource('components/ExportButtons.js')).toContain('px-2.5 py-1.5 bg-[#1E2022]');
+    expect(readSource('components/ExportButtons.js')).toContain('px-2.5 py-1.5 nc-btn-danger');
+    expect(readSource('components/ExportButtons.js')).toContain('px-2.5 py-1.5 nc-btn-excel');
     expect(readSource('components/CasesPanel.js')).toContain('name="plus" size={12} /> Novo Caso');
     expect(readSource('components/ClientsList.js')).toContain('px-2.5 py-1.5 rounded-md bg-[var(--office-accent)]');
     expect(readSource('components/TarefasPanel.js')).toContain('px-2.5 py-1.5 rounded-md bg-nc-yellow');

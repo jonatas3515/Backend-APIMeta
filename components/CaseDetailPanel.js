@@ -131,6 +131,7 @@ export default function CaseDetailPanel({
   }
 
   const daysLeft = daysUntilDeadline(caseItem?.deadline_date);
+  const isClosed = caseItem?.status === 'encerrado' || caseItem?.status === 'arquivado';
   const linkedConversation = conversations?.find((c) => c.id === caseItem?.conversation_id);
   const hasProcessData = Boolean(
     caseItem?.process_number ||
@@ -372,7 +373,7 @@ export default function CaseDetailPanel({
                   {caseItem.deadline_date ? (
                     <>
                       {formatDate(caseItem.deadline_date)}
-                      {daysLeft !== null && (
+                      {daysLeft !== null && !isClosed && (
                         <span className={`ml-2 ${daysLeft < 0 ? 'text-red-600 font-bold' : daysLeft < 7 ? 'text-orange-600 font-medium' : 'text-gray-400'}`}>
                           ({daysLeft < 0 ? `${Math.abs(daysLeft)}d atrasado` : `${daysLeft}d restantes`})
                         </span>

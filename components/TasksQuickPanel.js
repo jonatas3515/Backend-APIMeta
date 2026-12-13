@@ -142,7 +142,7 @@ export default function TasksQuickPanel() {
           className={`text-xs px-2.5 py-1.5 rounded-md font-semibold transition shadow-sm ${
             showForm
               ? 'bg-gray-800 text-gray-300 hover:text-white border border-white/[0.10]'
-              : 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] hover:brightness-110'
+              : 'nc-btn-accent hover:brightness-110'
           }`}
           data-testid="tasks-add-btn"
         >

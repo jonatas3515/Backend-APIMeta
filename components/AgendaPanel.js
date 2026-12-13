@@ -307,7 +307,7 @@ export default function AgendaPanel() {
             onClick={() => setActiveTab('past')}
             className={`px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold transition flex items-center gap-1.5 ${
               activeTab === 'past'
-                ? 'bg-red-600 text-white shadow-sm ring-1 ring-red-400'
+                ? 'nc-btn-danger shadow-sm'
                 : 'bg-[#1E2022] text-gray-300 hover:text-white border border-[#2A2D2F]'
             }`}
             title="Mostrar prazos e compromissos que já passaram ou estão vencidos (Atalho: P)"

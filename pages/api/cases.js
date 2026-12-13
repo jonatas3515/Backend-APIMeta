@@ -5,7 +5,7 @@ import logger from '@/lib/logger';
 import { incrementMetric } from '@/lib/metrics';
 import { getCache, setCache, clearCacheByPrefix } from '@/lib/cache';
 import { applyCaseVisibilityScope, getCaseVisibilityScope, isCaseVisibleToUser } from '@/lib/caseVisibility';
-import { getCaseFeeFinancials, mergeFeeManagementConfig, parseCaseFee } from '@/lib/caseFeeHelper';
+import { getCaseFeeFinancials, mergeFeeManagementConfig, parseCaseFee, preserveCaseFeeReceiptMetadata } from '@/lib/caseFeeHelper';
 
 const ACTIVE_CLIENT_STATUSES = [
   'ativo',
@@ -568,6 +568,22 @@ async function handlePatch(req, res) {
         });
       }
     }
+    // Busca unica do registro atual para merge de fee_management e preservacao
+    // dos metadados auditaveis de recebimento em notes (triggers 093/095).
+    let existingCaseRow = null;
+    if (Object.prototype.hasOwnProperty.call(updates, 'fee_management') || Object.prototype.hasOwnProperty.call(updates, 'notes')) {
+      const tenantOfficeForRow = typeof getTenantOfficeId === 'function' ? getTenantOfficeId(req) : (req.user?.office_id || null);
+      let existingRowQuery = supabase
+        .from('cases')
+        .select('id, notes, fee_management, office_id')
+        .eq('id', id);
+      if (tenantOfficeForRow && !req.user?.is_master) existingRowQuery = existingRowQuery.eq('office_id', tenantOfficeForRow);
+      const { data: row, error: rowError } = await existingRowQuery.maybeSingle();
+      if (rowError) throw rowError;
+      if (!row) return res.status(403).json({ error: 'Caso não encontrado neste escritório.' });
+      existingCaseRow = row;
+    }
+
     const sanitizedUpdates = {};
     for (const field of CASE_UPDATABLE_FIELDS) {
       if (!Object.prototype.hasOwnProperty.call(updates, field)) continue;
@@ -579,20 +595,13 @@ async function handlePatch(req, res) {
         }
         sanitizedUpdates[field] = sanitized.value;
       } else if (field === 'fee_management') {
-        const tenantOfficeForFee = typeof getTenantOfficeId === 'function' ? getTenantOfficeId(req) : (req.user?.office_id || null);
-        let existingFeeQuery = supabase
-          .from('cases')
-          .select('id, fee_management, office_id')
-          .eq('id', id);
-        if (tenantOfficeForFee && !req.user?.is_master) existingFeeQuery = existingFeeQuery.eq('office_id', tenantOfficeForFee);
-        const { data: existingFeeCase, error: existingFeeError } = await existingFeeQuery.maybeSingle();
-        if (existingFeeError) throw existingFeeError;
-        if (!existingFeeCase) return res.status(403).json({ error: 'Caso não encontrado neste escritório.' });
-        const feeManagement = mergeFeeManagementConfig(existingFeeCase.fee_management, updates.fee_management);
+        const feeManagement = mergeFeeManagementConfig(existingCaseRow.fee_management, updates.fee_management);
         if (feeManagement.error) {
           return res.status(400).json({ error: feeManagement.error });
         }
         sanitizedUpdates[field] = feeManagement.value;
+      } else if (field === 'notes') {
+        sanitizedUpdates[field] = preserveCaseFeeReceiptMetadata(existingCaseRow.notes, updates.notes);
       } else {
         sanitizedUpdates[field] = updates[field];
       }

@@ -134,7 +134,7 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
                   <button
                     type="button"
                     onClick={closeModal}
-                    className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700"
+                    className="rounded-md nc-btn-danger px-3 py-1.5 text-xs font-semibold transition"
                   >
                     Fechar
                   </button>
@@ -199,7 +199,7 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="rounded-md nc-btn-danger px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {submitting ? 'Enviando...' : 'Enviar mensagem'}
                   </button>

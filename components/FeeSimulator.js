@@ -739,7 +739,7 @@ export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawy
                       </button>
                       <button
                         onClick={() => handleApprove(sim.id, 'reject')}
-                        className="px-2 py-1 bg-red-600 text-white rounded text-xs"
+                        className="px-2 py-1 nc-btn-danger rounded text-xs"
                       >
                         Rejeitar
                       </button>

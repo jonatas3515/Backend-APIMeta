@@ -61,7 +61,7 @@ export default function KnowledgeList({ documents, query, onQueryChange, onSearc
                 <button
                   type="button"
                   onClick={() => onDelete(doc.id)}
-                  className="rounded bg-red-600 px-3 py-1 text-white text-sm"
+                  className="rounded nc-btn-danger px-3 py-1 text-sm"
                   aria-label={`Excluir documento ${doc.title}`}
                 >
                   Excluir

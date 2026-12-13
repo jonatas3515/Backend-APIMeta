@@ -679,3 +679,43 @@ html[data-theme="light"] .nc-internal .nc-btn-danger {
   border-color: #FECACA;
 }
 html[data-theme="light"] .nc-internal .nc-btn-danger:hover { background-color: #FEE2E2; }
+
+/* Exportar Excel: verde suave nos dois temas */
+.nc-btn-excel {
+  background-color: rgba(16,185,129,0.10);
+  color: #34D399;
+  border: 1px solid rgba(16,185,129,0.20);
+}
+.nc-btn-excel:hover { background-color: rgba(16,185,129,0.16); }
+html[data-theme="light"] .nc-internal .nc-btn-excel {
+  background-color: #ECFDF5;
+  color: #047857;
+  border-color: #A7F3D0;
+}
+html[data-theme="light"] .nc-internal .nc-btn-excel:hover { background-color: #D1FAE5; }
+
+/* Botao primario na cor do escritorio: solido no escuro, suave/pastel no claro (piloto: Dashboard) */
+.nc-btn-accent {
+  background-color: var(--office-accent);
+  color: var(--office-accent-text, #000000);
+  border: 1px solid transparent;
+}
+html[data-theme="light"] .nc-internal .nc-btn-accent {
+  background-color: var(--office-accent-soft);
+  color: #18181B;
+  border-color: var(--office-accent-border);
+}
+
+/* FAB de busca global: escuro no Modo Escuro, branco no Modo Claro */
+.nc-fab {
+  background-color: rgba(27,29,30,0.9);
+  color: #9CA3AF;
+  border: 1px solid #2A2D2F;
+}
+.nc-fab:hover { background-color: #1B1D1E; color: #F3F4F6; }
+html[data-theme="light"] .nc-fab {
+  background-color: #FFFFFF;
+  color: #27272A;
+  border-color: rgba(0,0,0,0.10);
+}
+html[data-theme="light"] .nc-fab:hover { background-color: #F5F5F5; }

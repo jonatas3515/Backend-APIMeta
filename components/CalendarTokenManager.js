@@ -194,7 +194,7 @@ export default function CalendarTokenManager() {
 
               <button
                 onClick={handleDisable}
-                className="w-full px-4 py-2 bg-red-600 text-white font-medium rounded hover:bg-red-700 transition"
+                className="w-full px-4 py-2 nc-btn-danger font-medium rounded transition"
               >
                 🔒 Desabilitar Token
               </button>

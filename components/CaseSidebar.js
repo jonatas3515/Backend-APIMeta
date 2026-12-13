@@ -249,6 +249,7 @@ export default function CaseSidebar({ conversationId, userRole }) {
           <div className="space-y-3">
             {cases.map((caseItem) => {
               const daysLeft = daysUntilDeadline(caseItem.deadline_date);
+              const isClosedCase = caseItem.status === 'encerrado' || caseItem.status === 'arquivado';
               return (
                 <div key={caseItem.id} className="p-3 bg-[#1B1D1E] border rounded">
                   <div className="flex justify-between items-start mb-2">
@@ -279,11 +280,13 @@ export default function CaseSidebar({ conversationId, userRole }) {
                     </div>
 
                     {caseItem.deadline_date && (
-                      <div className={`p-2 rounded ${daysLeft < 0 ? 'bg-red-50 text-red-700' : daysLeft < 7 ? 'bg-orange-50 text-orange-700' : 'bg-blue-50 text-blue-700'}`}>
+                      <div className={`p-2 rounded ${isClosedCase ? 'bg-gray-800/60 text-gray-300' : daysLeft < 0 ? 'bg-red-50 text-red-700' : daysLeft < 7 ? 'bg-orange-50 text-orange-700' : 'bg-blue-50 text-blue-700'}`}>
                         <p className="font-semibold">{formatDate(caseItem.deadline_date)}</p>
-                        <p className="text-xs">
-                          {daysLeft < 0 ? `${Math.abs(daysLeft)} dias atrasado` : `${daysLeft} dias`}
-                        </p>
+                        {!isClosedCase && (
+                          <p className="text-xs">
+                            {daysLeft < 0 ? `${Math.abs(daysLeft)} dias atrasado` : `${daysLeft} dias`}
+                          </p>
+                        )}
                         {caseItem.deadline_type && (
                           <p className="text-xs mt-1">{caseItem.deadline_type}</p>
                         )}

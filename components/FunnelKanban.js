@@ -10,24 +10,25 @@ import CaseSuggestionBanner from './CaseSuggestionBanner';
 import CaseCreationModal from './CaseCreationModal';
 import CaseLinkModal from './CaseLinkModal';
 import ConfirmModal from './ConfirmModal';
+import NavIcon from './NavIcons';
 import { navigateToCase } from '../lib/router';
 import { FUNNEL_STAGES as BASE_FUNNEL_STAGES, normalizeFunnelStage } from '../lib/funnelStages';
 
 // Etapas padronizadas do funil (fonte única em lib/funnelStages.js)
 const STAGE_COLORS = {
-  lead_novo: 'bg-slate-900/90 border-b border-slate-700/60 text-slate-100',
-  intake_em_andamento: 'bg-blue-950/70 border-b border-blue-800/60 text-blue-100',
-  intake_concluido: 'bg-emerald-950/70 border-b border-emerald-800/60 text-emerald-100',
-  proposta_enviada: 'bg-yellow-950/70 border-b border-yellow-800/60 text-yellow-100',
-  contrato_assinado: 'bg-purple-950/70 border-b border-purple-800/60 text-purple-100',
-  acao_protocolada: 'bg-amber-950/70 border-b border-amber-800/60 text-amber-100',
-  aguardando_decisao: 'bg-rose-950/70 border-b border-rose-800/60 text-rose-100',
-  encerrado: 'bg-gray-900/90 border-b border-gray-800 text-gray-300'
+  lead_novo: 'nc-badge nc-badge-neutral',
+  intake_em_andamento: 'nc-badge nc-badge-blue',
+  intake_concluido: 'nc-badge nc-badge-emerald',
+  proposta_enviada: 'nc-badge nc-badge-yellow',
+  contrato_assinado: 'nc-badge nc-badge-purple',
+  acao_protocolada: 'nc-badge nc-badge-amber',
+  aguardando_decisao: 'nc-badge nc-badge-rose',
+  encerrado: 'nc-badge nc-badge-neutral'
 };
 
 const FUNNEL_STAGES = BASE_FUNNEL_STAGES.map(stage => ({
   ...stage,
-  color: STAGE_COLORS[stage.id] || 'bg-gray-100'
+  color: STAGE_COLORS[stage.id] || 'nc-badge nc-badge-neutral'
 }));
 
 export default function FunnelKanban({ conversations = [], onSelectConversation }) {
@@ -244,7 +245,7 @@ export default function FunnelKanban({ conversations = [], onSelectConversation 
       {/* Filtros */}
       <div className="bg-[#1B1D1E] p-4 border-b border-gray-800 shadow-sm">
         <div className="flex flex-wrap justify-between items-center gap-3 mb-3">
-          <h2 className="text-xl font-bold text-white">🎯 Funil de Atendimento</h2>
+          <h2 className="text-xl font-bold text-white flex items-center gap-2"><NavIcon name="funnel" size={20} /> Funil de Atendimento</h2>
           <div className="flex items-center gap-3">
             <span className="text-sm text-gray-400">Total: <strong className="text-white">{totalConversations}</strong> conversas</span>
             <ExportButtons
@@ -287,7 +288,7 @@ export default function FunnelKanban({ conversations = [], onSelectConversation 
               {/* Header da coluna */}
               <div className={`p-3.5 ${stage.color} rounded-t-xl`}>
                 <div className="flex justify-between items-center">
-                  <h3 className="font-bold text-sm text-white tracking-wide">{stage.label}</h3>
+                  <h3 className="font-bold text-sm tracking-wide">{stage.label}</h3>
                   <span className="bg-[#1E2022] text-gray-200 border border-[#2A2D2F] text-xs px-2.5 py-0.5 rounded-full font-bold">
                     {stage.items.length}
                   </span>

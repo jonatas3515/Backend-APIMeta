@@ -189,7 +189,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           onClick={() => setView('executive')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm flex items-center gap-2 ${
             view === 'executive'
-              ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)]'
+              ? 'nc-btn-accent'
               : 'bg-[#1B1D1E] text-gray-400 hover:text-white border border-white/[0.06] hover:border-white/[0.15]'
           }`}
         >
@@ -199,7 +199,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           onClick={() => setView('funil')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm flex items-center gap-2 ${
             view === 'funil'
-              ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)]'
+              ? 'nc-btn-accent'
               : 'bg-[#1B1D1E] text-gray-400 hover:text-white border border-white/[0.06] hover:border-white/[0.15]'
           }`}
         >
@@ -260,7 +260,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
           {/* Ação Primária na cor de destaque do escritório */}
           <button
             onClick={() => navigate('cases', '&new=1')}
-            className="p-2.5 rounded-md bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] font-semibold text-xs shadow-sm transition flex items-center justify-center gap-1.5"
+            className="p-2.5 rounded-md nc-btn-accent hover:brightness-110 font-semibold text-xs shadow-sm transition flex items-center justify-center gap-1.5"
             data-testid="action-new-case"
           >
             <NavIcon name="plus" size={14} /> Novo Caso
@@ -311,7 +311,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
               <tbody className="divide-y divide-gray-800/80">
                 {upcoming.map((c) => (
                   <tr key={c.id} className="hover:bg-white/[0.08]/40 transition">
-                    <td className={`py-3 font-semibold ${compareDateOnly(c.deadline_date, todayDateOnly()) < 0 ? 'text-red-400' : 'text-[var(--office-accent-fg)]'}`}>
+                    <td className={`py-3 font-semibold ${compareDateOnly(c.deadline_date, todayDateOnly()) < 0 ? 'text-red-400' : 'text-white'}`}>
                       {shortDate(c.deadline_date)}
                     </td>
                     <td className="py-3 text-white font-medium">{c.title}</td>
@@ -319,7 +319,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
                     <td className="py-3 text-right">
                       <button
                         onClick={() => navigate('cases', `&caseId=${c.id}`)}
-                        className="text-xs text-[var(--office-accent-fg)] hover:brightness-110 hover:underline font-semibold"
+                        className="text-xs text-white hover:underline font-semibold"
                       >
                         Abrir →
                       </button>
