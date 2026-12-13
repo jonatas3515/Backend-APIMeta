@@ -32,7 +32,7 @@ export default function PrioridadesPanel() {
     // Somente as colunas necessárias: casos ativos com prazo definido
     let caseQuery = supabase
       .from('cases')
-      .select('id,title,client_name,case_type,process_number,court,case_value,deadline_date,deadline_type,status')
+      .select('id,title,case_type,process_number,court,case_value,deadline_date,deadline_type,status,conversations(client_name)')
       .not('deadline_date', 'is', null)
       .neq('status', 'encerrado')
       .neq('status', 'arquivado');
@@ -60,7 +60,7 @@ export default function PrioridadesPanel() {
             rawId: c.id,
             origin: 'case',
             tipo: isHearing ? 'Audiência' : (isFee ? 'Honorário' : 'Prazo'),
-            cliente: c.client_name || c.title,
+            cliente: c.conversations?.client_name || c.title,
             titulo: c.title,
             processo: c.process_number,
             tribunal: c.court,
