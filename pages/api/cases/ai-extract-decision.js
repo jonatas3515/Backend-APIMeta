@@ -2,6 +2,7 @@ import { withAuth } from '@/lib/auth';
 import { askGeminiJson } from '@/lib/ai';
 import { safeError } from '@/lib/safeLogger';
 import { canAccessFeature } from '@/lib/plans';
+import { sanitizeDecisionExtraction } from '@/lib/decisionTaskPolicy';
 
 function extractJson(text) {
   if (!text) return null;
@@ -82,6 +83,7 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem markdown em volta, sem introdu�
   "prazo": {
     "identificado": false,
     "tipo": "<tipo de prazo, ex: Recurso Inominado, Apelação, Cumprimento de Sentença, Agravo Interno, Manifestação ou null>",
+    "destinatario": "<autor | reu | ambos | null — para QUEM o prazo/intimação corre>",
     "dias": null,
     "tipo_dias": "<úteis | corridos | null>",
     "sugestao_data_limite": "<AAAA-MM-DD estimada se calculável, ou null>"
@@ -101,6 +103,9 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem markdown em volta, sem introdu�
   "tarefas_sugeridas": [
     "<diligência 1 a ser realizada>",
     "<diligência 2 a ser realizada>"
+  ],
+  "tarefas_obsoletas_sugeridas": [
+    "<título EXATO de uma tarefa aberta existente (listada no contexto) que este ato tornou obsoleta — opcional, retorne [] se nenhuma>"
   ]
 }
 
@@ -128,7 +133,9 @@ Regras Cruciais:
    - PROIBIÇÃO DE TAREFAS PASSIVAS: NUNCA crie tarefas de mera espera ou acompanhamento passivo como "Aguardar manifestação...", "Aguardar cumprimento voluntário...", "Acompanhar intimação...", "Acompanhar citação...", "Acompanhar apreciação judicial...", "Monitorar andamento...". Crie apenas providências práticas reais (audiências com data, peças/defesas/recursos com prazo, contato/orientação ao cliente ou execução). Se não houver providência prática para o advogado agora, retorne 'tarefas_sugeridas': [].
    
    A) SE O ESCRITÓRIO REPRESENTA O RÉU / EXECUTADO (DEFESA):
-      * Se houver ordem de SISBAJUD / bloqueio judicial / penhora de ativos contra a parte executada:
+      * Só sugira tarefa quando houver AÇÃO PRÁTICA REAL DA DEFESA: intimação dirigida ao nosso cliente/advogados exigindo providência, bloqueio/penhora EFETIVADO e vigente contra a cliente, audiência futura designada, ou decisão desfavorável com prazo recursal do réu.
+      * Se a ordem de SISBAJUD / bloqueio / penhora foi NEGATIVA, CANCELADA ou DESBLOQUEADA (inclusive por valor irrisório) e a intimação for dirigida apenas ao exequente, retorne 'tarefas_sugeridas': [] — não há providência prática para a defesa agora.
+      * Se houver ordem de SISBAJUD / bloqueio judicial / penhora de ativos EFETIVADA E VIGENTE contra a parte executada:
         - NUNCA diga para comemorar ou recolher o dinheiro! O dinheiro a ser bloqueado é da cliente defendida!
         - Crie tarefas práticas como: "Avaliar cabimento de impugnação ao cumprimento de sentença por impenhorabilidade (salário / poupança até 40 salários mínimos) ou excesso de execução."
         - "Contatar e orientar a cliente executada sobre a ordem de bloqueio judicial (SISBAJUD)."
@@ -146,6 +153,15 @@ Regras Cruciais:
         - "Participar da [tipo da audiência] designada para [data e hora] e preparar/orientar o cliente."
       * Se houver prazo aberto para o escritório peticionar:
         - "Apresentar [tipo da peça, ex: Contestação, Contrarrazões, Impugnação, Recurso] até [data limite ou prazo]."
+
+   D) TITULARIDADE DO PRAZO ('prazo.destinatario') — REGRA OBRIGATÓRIA:
+      * Identifique SEMPRE para QUEM o prazo/intimação foi aberto: 'autor', 'reu', 'ambos' ou null.
+      * Se o prazo corre EXCLUSIVAMENTE para a parte contrária à que o escritório representa (ex: "Intime-se o exequente para manifestar-se sobre o desbloqueio" quando defendemos a executada), preencha 'prazo.destinatario' com o polo contrário ('autor' se representamos o réu, 'reu' se representamos o autor) e NÃO crie tarefa de prazo — esse prazo NÃO será lançado no caso.
+      * Prazo para 'ambos' (ambas as partes intimadas a se manifestar) continua sendo prazo do escritório.
+
+   E) ANTI-DUPLICIDADE E TAREFAS OBSOLETAS:
+      * Se o 'Contexto do Caso Atual' listar tarefas abertas já existentes, NÃO repita nenhuma delas em 'tarefas_sugeridas' (nenhuma variação do mesmo título/sentido).
+      * Se este ato tornou alguma tarefa aberta obsoleta (ex: bloqueio SISBAJUD cancelado/desbloqueado torna obsoleta a tarefa "Avaliar impenhorabilidade/excesso de execução"), copie o título EXATO dela em 'tarefas_obsoletas_sugeridas'. A decisão final de concluir/cancelar é SEMPRE do advogado — apenas sinalize.
 6. REGRAS CRÍTICAS PARA 'tipo_de_prazo', 'audiencia' E EVENTOS PASSADOS:
    - ATENÇÃO MÁXIMA A HISTÓRICO PROCESSUAL: Em extratos de sistemas judiciais (Projudi, PJe, e-SAJ), os eventos mais recentes aparecem no topo com numeração maior (ex: evento 103, 102... ou evento 227, 226...). Dê prioridade total aos eventos mais recentes do topo!
    - NUNCA identifique audiências que já foram REALIZADAS, REDESIGNADAS NO PASSADO ou CANCELADAS como audiência futura! Se no histórico constar "Audiência de Conciliação Realizada" em datas passadas (2025, início de 2026, etc.), a 'audiencia.identificada' DEVE SER FALSE.
@@ -200,7 +216,7 @@ async function handler(req, res) {
     });
   }
 
-  const { text, caseContext } = req.body || {};
+  const { text, caseContext, openTasks } = req.body || {};
   if (!text || !text.trim()) {
     return res.status(400).json({ error: 'Texto da decisão ou despacho é obrigatório.' });
   }
@@ -259,13 +275,12 @@ async function handler(req, res) {
       }
     }
 
-    // Filtro determinístico contra tarefas passivas (ex: aguardar, acompanhar intimação/citação)
-    const PASSIVE_TASK_RE = /^(aguardar|acompanhar\s+(intima[cç][aã]o|cita[cç][aã]o|publica[cç][aã]o|aprecia[cç][aã]o|andamento|despacho|juntada|prazo\s+da\s+parte)|monitorar\s+andamento|verificar\s+andamento)/i;
-    if (Array.isArray(parsed.tarefas_sugeridas)) {
-      parsed.tarefas_sugeridas = parsed.tarefas_sugeridas
-        .map((t) => (typeof t === 'string' ? t.trim() : ''))
-        .filter((t) => t.length > 0 && !PASSIVE_TASK_RE.test(t));
-    }
+    // Pós-processamento determinístico: filtro de tarefas passivas, titularidade do prazo
+    // (parte contrária -> para_parte_contraria), anti-duplicidade e normalização de obsoletas
+    const sanitizedOpenTasks = Array.isArray(openTasks)
+      ? openTasks.filter((t) => t && typeof t === 'object').slice(0, 50).map((t) => ({ id: t.id, title: t.title }))
+      : [];
+    sanitizeDecisionExtraction(parsed, { caseContext, openTasks: sanitizedOpenTasks });
 
     // Normalização e proteção matemática de valores (Garantia de integridade)
     if (parsed.valores) {

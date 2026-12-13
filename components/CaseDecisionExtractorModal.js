@@ -4,6 +4,7 @@ import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { buildSuccumbencyFeeManagement, serializeAwardedValueIntoNotes } from '../lib/caseFeeHelper';
 import { resolveDecisionDeadline } from '../lib/decisionDeadline';
+import { shouldPreselectSuggestedTask } from '../lib/decisionTaskPolicy';
 import { useAuth } from '../lib/useAuth';
 import { canAccessFeature, isTrialActive, calculateTrialDaysRemaining } from '../lib/plans';
 import { TrialBanner } from './FeatureGate';
@@ -186,6 +187,21 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         }
       }
 
+      // Tarefas abertas do caso (somente id/título, mesmo escritório) -> anti-duplicidade no contexto da IA
+      let openTasksList = [];
+      let openTasksCaseId = null;
+      if (effectiveCase?.id) {
+        try {
+          const { data: openTasks } = await supabase
+            .from('tasks')
+            .select('id, title, status, due_date, priority')
+            .eq('case_id', effectiveCase.id)
+            .in('status', ['pendente', 'em_andamento']);
+          openTasksList = openTasks || [];
+          openTasksCaseId = effectiveCase.id;
+        } catch (_) {}
+      }
+
       let caseContext = '';
       if (effectiveCase) {
         const isDefendingReu = effectiveCase.client_role === 'reu' || (effectiveCase.title && /executad/i.test(effectiveCase.title));
@@ -208,14 +224,25 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         ].filter(Boolean).join('\n');
       }
 
+      if (openTasksList.length > 0) {
+        caseContext += `\n- Tarefas abertas já existentes neste caso (NÃO sugira duplicadas; se este ato tornou alguma obsoleta, cite-a em 'tarefas_obsoletas_sugeridas'):\n`
+          + openTasksList.map((t) => `  · [${t.id}] ${t.title}`).join('\n');
+      }
+
       const res = await apiJson('/api/cases/ai-extract-decision', {
         method: 'POST',
-        body: JSON.stringify({ text: text.trim(), caseContext })
+        body: JSON.stringify({
+          text: text.trim(),
+          caseContext,
+          openTasks: openTasksList.map((t) => ({ id: t.id, title: t.title }))
+        })
       });
 
       if (res && res.analysis) {
         const ana = res.analysis;
         setAnalysis(ana);
+        // Prazo exclusivo da parte contrária: não lançar no caso (desmarcado por padrão)
+        setApplyDeadline(!ana?.prazo?.para_parte_contraria);
 
         // Se ainda não tinha encontrado effectiveCase antes do envio, busca agora com o CNJ extraído pela IA
         if (!effectiveCase) {
@@ -330,7 +357,9 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         const defaultDeadlineDate = ana.prazo?.sugestao_data_limite || '';
 
         (ana.tarefas_sugeridas || []).forEach((tTitle, i) => {
-          initialTasks[i] = true;
+          // Só pré-marca tarefas vinculadas a prazo nosso ou audiência futura;
+          // orientativas ("Contatar...", "Avaliar cabimento...") ficam desmarcadas por padrão
+          initialTasks[i] = shouldPreselectSuggestedTask(tTitle);
           generatedUids[i] = storedDraft?.taskUids?.[i] || newUid();
           const isHearingTask = /audi[êe]ncia/i.test(String(tTitle || ''));
           let suggestedDate = '';
@@ -370,12 +399,15 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         } catch (_) {}
 
         if (effectiveCase?.id) {
-          const { data: openTasks } = await supabase
-            .from('tasks')
-            .select('id, title, status, due_date, priority')
-            .eq('case_id', effectiveCase.id)
-            .in('status', ['pendente', 'em_andamento']);
-          const list = openTasks || [];
+          let list = openTasksList;
+          if (openTasksCaseId !== effectiveCase.id) {
+            const { data: openTasks } = await supabase
+              .from('tasks')
+              .select('id, title, status, due_date, priority')
+              .eq('case_id', effectiveCase.id)
+              .in('status', ['pendente', 'em_andamento']);
+            list = openTasks || [];
+          }
           setExistingOpenTasks(list);
           const initActions = {};
           list.forEach((t) => { initActions[t.id] = { action: 'manter', reason: '' }; });
@@ -433,7 +465,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
 
       let deadlineDate = null;
       let deadlineType = null;
-      if (applyDeadline) {
+      if (applyDeadline && !analysis?.prazo?.para_parte_contraria) {
         const resolvedDeadline = resolveDecisionDeadline(analysis);
         deadlineType = resolvedDeadline.deadlineType;
         deadlineDate = resolvedDeadline.deadlineDate;
@@ -1376,17 +1408,24 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                     <span className="font-bold flex items-center gap-1.5 text-white">
                       <span>⏳</span> Prazo & Providência
                     </span>
-                    {analysis.prazo?.identificado ? (
+                    {analysis.prazo?.para_parte_contraria ? (
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-[#181A1B] text-gray-400 border border-gray-700">Parte contrária</span>
+                    ) : analysis.prazo?.identificado ? (
                       <span className="text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Prazo Ativo</span>
                     ) : (
                       <span className="text-[10px] px-2 py-0.5 rounded bg-[#181A1B] text-gray-400 border border-gray-700">Sem prazo fixado</span>
                     )}
                   </div>
+                  {analysis.prazo?.para_parte_contraria && (
+                    <p className="mb-2 text-[11px] text-gray-400 bg-[#181A1B] border border-gray-700 rounded p-1.5">
+                      Prazo correndo para a parte contrária — sem prazo para o escritório.
+                    </p>
+                  )}
                   {analysis.prazo?.identificado ? (
                     <div className="space-y-1 text-gray-300">
                       <p><strong>Ato/Prazo:</strong> {analysis.prazo.tipo || 'Intimação'}</p>
                       <p><strong>Duração:</strong> {analysis.prazo.dias ? `${analysis.prazo.dias} dias ${analysis.prazo.tipo_dias || ''}` : 'Conforme lei'}</p>
-                      {analysis.prazo.sugestao_data_limite && (
+                      {analysis.prazo.sugestao_data_limite && !analysis.prazo?.para_parte_contraria && (
                         <p className="text-amber-700 font-bold">Data sugerida: {analysis.prazo.sugestao_data_limite}</p>
                       )}
                     </div>
@@ -1519,10 +1558,18 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                   <div className="space-y-2">
                     {existingOpenTasks.map((t) => {
                       const cfg = existingTaskActions[t.id] || { action: 'manter', reason: '' };
+                      const suggestedObsolete = (analysis?.tarefas_obsoletas_sugeridas || []).some((o) => o && o.id === t.id);
                       return (
                         <div key={t.id} className="p-2.5 bg-[#1B1D1E] rounded-lg border border-gray-800 space-y-2 text-xs">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-gray-100 font-medium">{t.title}</span>
+                            <span className="text-gray-100 font-medium flex items-center gap-2 flex-wrap">
+                              {t.title}
+                              {suggestedObsolete && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300 border border-amber-700/50 font-bold">
+                                  IA sugere concluir — possível obsoleta
+                                </span>
+                              )}
+                            </span>
                             <select
                               value={cfg.action}
                               onChange={(e) => setExistingTaskActions({
@@ -1630,9 +1677,20 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                     <input type="checkbox" checked={applyPhase} onChange={(e) => setApplyPhase(e.target.checked)} className="rounded text-indigo-600" />
                     <span>Definir Fase Processual como "{analysis.fase_sugerida || 'execucao'}"</span>
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" checked={applyDeadline} onChange={(e) => setApplyDeadline(e.target.checked)} className="rounded text-indigo-600" />
-                    <span>Lançar Prazo / Audiência no Caso</span>
+                  <label className={`flex items-center gap-2 ${analysis.prazo?.para_parte_contraria ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}>
+                    <input
+                      type="checkbox"
+                      checked={applyDeadline && !analysis.prazo?.para_parte_contraria}
+                      disabled={!!analysis.prazo?.para_parte_contraria}
+                      onChange={(e) => setApplyDeadline(e.target.checked)}
+                      className="rounded text-indigo-600"
+                    />
+                    <span>
+                      Lançar Prazo / Audiência no Caso
+                      {analysis.prazo?.para_parte_contraria && (
+                        <span className="text-gray-500"> (prazo da parte contrária — não lançado)</span>
+                      )}
+                    </span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" checked={applyFees} onChange={(e) => setApplyFees(e.target.checked)} className="rounded text-indigo-600" />
