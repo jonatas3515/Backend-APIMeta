@@ -3,6 +3,7 @@ import { useAuth } from '../lib/useAuth';
 import FeeServiceAdmin from './FeeServiceAdmin';
 import FeeTablesManager from './FeeTablesManager';
 import FeeSimulator from './FeeSimulator';
+import NavIcon from './NavIcons';
 
 export default function FeeAdminPanel({ initialView = 'services' }) {
   const { profile } = useAuth();
@@ -19,17 +20,17 @@ export default function FeeAdminPanel({ initialView = 'services' }) {
   if (!isAdminOrLawyer) {
     return (
       <div className="p-6 bg-[#1B1D1E] rounded-xl border border-red-900/40 shadow">
-        <p className="text-sm text-red-400 font-medium">🚫 Acesso restrito</p>
+        <p className="text-sm text-red-400 font-medium flex items-center gap-1.5"><NavIcon name="ban" size={14} /> Acesso restrito</p>
         <p className="text-sm text-gray-400 mt-1">Esta função é restrita a administradores e advogados.</p>
       </div>
     );
   }
 
   const tabs = [
-    { key: 'services', label: '📋 Serviços', visible: isAdminOrLawyer },
-    { key: 'reference-tables', label: '📊 Tabela OAB', visible: isAdminOrLawyer },
-    { key: 'simulations', label: '💰 Simulações', visible: isAdminOrLawyer },
-    { key: 'tracking', label: '📈 Acompanhamento', visible: isAdminOrLawyer }
+    { key: 'services', label: 'Serviços', icon: 'tasks', visible: isAdminOrLawyer },
+    { key: 'reference-tables', label: 'Tabela OAB', icon: 'scale', visible: isAdminOrLawyer },
+    { key: 'simulations', label: 'Simulações', icon: 'money', visible: isAdminOrLawyer },
+    { key: 'tracking', label: 'Acompanhamento', icon: 'chart', visible: isAdminOrLawyer }
   ].filter((t) => t.visible);
 
   return (
@@ -40,13 +41,13 @@ export default function FeeAdminPanel({ initialView = 'services' }) {
             <button
               key={tab.key}
               onClick={() => setActiveView(tab.key)}
-              className={`px-3 sm:px-6 py-2.5 sm:py-3 font-medium text-xs sm:text-sm border-b-2 flex-shrink-0 whitespace-nowrap transition ${
+              className={`px-3 sm:px-6 py-2.5 sm:py-3 font-medium text-xs sm:text-sm border-b-2 flex-shrink-0 whitespace-nowrap transition inline-flex items-center gap-1.5 ${
                 activeView === tab.key
                   ? 'text-nc-yellow border-nc-yellow font-bold'
                   : 'text-gray-400 border-transparent hover:text-white'
               }`}
             >
-              {tab.label}
+              <NavIcon name={tab.icon} size={13} /> {tab.label}
             </button>
           ))}
         </div>

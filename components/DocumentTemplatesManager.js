@@ -312,10 +312,10 @@ export default function DocumentTemplatesManager() {
               setShowAiModal(true);
               setAiError(null);
             }}
-            className="px-2.5 py-1.5 bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-semibold rounded-md text-xs transition shadow-sm flex items-center gap-1.5 group cursor-pointer"
+            className="px-2.5 py-1.5 nc-btn-accent font-semibold rounded-md text-xs transition shadow-sm flex items-center gap-1.5 group cursor-pointer"
           >
             <span className="inline-flex items-center gap-1.5"><NavIcon name="bot" size={14} /> Extrair com IA</span>
-            <span className="text-[10px] bg-slate-950 text-amber-400 px-1.5 py-0.5 rounded font-black tracking-wide">
+            <span className="text-[10px] nc-badge nc-badge-neutral px-1.5 py-0.5 rounded font-black tracking-wide">
               ENTERPRISE
             </span>
           </button>
@@ -353,7 +353,7 @@ export default function DocumentTemplatesManager() {
                 <div>
                   <h3 className="font-bold text-gray-100 text-base flex items-center gap-2">
                     Agente IA de Padronização de Peças
-                    <span className="text-[10px] bg-amber-400/20 text-amber-400 border border-amber-500/40 px-1.5 py-0.5 rounded font-black">
+                    <span className="text-[10px] nc-badge nc-badge-amber px-1.5 py-0.5 rounded font-black">
                       ENTERPRISE
                     </span>
                   </h3>
@@ -383,7 +383,7 @@ export default function DocumentTemplatesManager() {
                   onClick={() => setAiInputMode('file')}
                   className={`flex-1 py-1.5 px-3 rounded-md text-xs font-semibold transition ${
                     aiInputMode === 'file'
-                      ? 'bg-amber-500 text-slate-950 font-bold'
+                      ? 'nc-btn-accent font-bold'
                       : 'text-gray-400 hover:text-gray-200'
                   }`}
                 >
@@ -394,7 +394,7 @@ export default function DocumentTemplatesManager() {
                   onClick={() => setAiInputMode('text')}
                   className={`flex-1 py-1.5 px-3 rounded-md text-xs font-semibold transition ${
                     aiInputMode === 'text'
-                      ? 'bg-amber-500 text-slate-950 font-bold'
+                      ? 'nc-btn-accent font-bold'
                       : 'text-gray-400 hover:text-gray-200'
                   }`}
                 >
@@ -424,7 +424,7 @@ export default function DocumentTemplatesManager() {
                         Suporta minutas de petições, procurações, contratos de honorários e declarações.
                       </p>
                       {selectedFile && (
-                        <span className="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded mt-2">
+                        <span className="text-xs nc-badge nc-badge-emerald px-2 py-0.5 rounded mt-2">
                           <NavIcon name="check" size={13} className="inline" /> Arquivo pronto para análise ({(selectedFile.size / 1024).toFixed(1)} KB)
                         </span>
                       )}
@@ -479,11 +479,11 @@ export default function DocumentTemplatesManager() {
                 type="button"
                 onClick={handleExtractWithAi}
                 disabled={aiLoading}
-                className="px-2.5 py-1.5 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-semibold rounded-md text-xs transition shadow-sm flex items-center gap-1.5 disabled:opacity-50"
+                className="px-2.5 py-1.5 nc-btn-accent font-semibold rounded-md text-xs transition shadow-sm flex items-center gap-1.5 disabled:opacity-50"
               >
                 {aiLoading ? (
                   <>
-                    <span className="animate-spin text-base">⏳</span>
+                    <span className="animate-spin inline-flex"><NavIcon name="hourglass" size={14} /></span>
                     <span>{aiProgressText || 'Processando com IA...'}</span>
                   </>
                 ) : (
@@ -595,7 +595,7 @@ export default function DocumentTemplatesManager() {
             </button>
             <button
               onClick={handleSaveTemplate}
-              className="px-5 py-2 bg-green-600 hover:bg-green-500 text-white font-bold rounded text-xs transition shadow-md"
+              className="px-5 py-2 nc-btn-accent font-bold rounded text-xs transition shadow-md"
             >
               <span className="inline-flex items-center gap-1.5"><NavIcon name="check" size={13} /> Salvar Template</span>
             </button>
@@ -606,7 +606,7 @@ export default function DocumentTemplatesManager() {
       {/* LISTAGEM DE TEMPLATES */}
       {loading ? (
         <div className="text-center py-12 text-gray-500 space-y-2">
-          <div className="animate-spin text-2xl">⏳</div>
+          <div className="flex justify-center"><NavIcon name="hourglass" size={24} /></div>
           <p className="text-sm">Carregando modelos do escritório...</p>
         </div>
       ) : filteredTemplates.length === 0 ? (
@@ -644,17 +644,17 @@ export default function DocumentTemplatesManager() {
 
                   <div className="flex flex-wrap gap-2 mb-3">
                     {template.legal_area && (
-                      <span className="text-[11px] px-2 py-0.5 bg-blue-950/70 text-blue-300 border border-blue-800/60 rounded-md font-medium">
+                      <span className="text-[11px] px-2 py-0.5 nc-badge nc-badge-blue rounded-md font-medium">
                         {template.legal_area}
                       </span>
                     )}
                     {template.case_type && (
-                      <span className="text-[11px] px-2 py-0.5 bg-emerald-950/70 text-emerald-300 border border-emerald-800/60 rounded-md font-medium">
+                      <span className="text-[11px] px-2 py-0.5 nc-badge nc-badge-emerald rounded-md font-medium">
                         {template.case_type}
                       </span>
                     )}
                     {hasPlaceholders && (
-                      <span className="text-[11px] px-2 py-0.5 bg-amber-950/50 text-amber-300 border border-amber-800/50 rounded-md font-mono">
+                      <span className="text-[11px] px-2 py-0.5 nc-badge nc-badge-amber rounded-md font-mono">
                         {template.placeholders.length} variáveis
                       </span>
                     )}
@@ -677,13 +677,13 @@ export default function DocumentTemplatesManager() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleEditTemplate(template)}
-                      className="px-3 py-1 bg-blue-950/60 text-blue-300 border border-blue-800/60 rounded text-xs hover:bg-blue-900/60 transition"
+                      className="px-3 py-1 nc-btn rounded text-xs font-semibold transition"
                     >
                       Editar
                     </button>
                     <button
                       onClick={() => handleDeleteTemplate(template.id)}
-                      className="px-3 py-1 bg-red-950/40 text-red-300 border border-red-800/60 rounded text-xs hover:bg-red-900/60 transition"
+                      className="px-3 py-1 nc-btn-danger rounded text-xs font-semibold transition"
                     >
                       Deletar
                     </button>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
 import FeeTablesManager from './FeeTablesManager';
 import { todayDateOnly } from '../lib/dateOnly';
+import NavIcon from './NavIcons';
 
 const BILLING_MODELS = ['fixo', 'percentual', 'entrada_parcelas', 'por_etapa', 'sob_consulta'];
 const RULE_TYPES = ['complexidade', 'urgencia', 'etapa', 'volume_documental', 'deslocamento', 'desconto'];
@@ -158,7 +159,7 @@ export default function FeeServiceAdmin({ viewMode = null }) {
 
   return (
     <div className="p-4 space-y-4 h-full w-full overflow-y-auto min-w-0">
-      <h2 className="font-bold text-base sm:text-lg">💰 Tabela de Honorários</h2>
+      <h2 className="font-bold text-base sm:text-lg flex items-center gap-2"><NavIcon name="money" size={18} /> Tabela de Honorários</h2>
 
       {message && (
         <div className={`p-3 rounded text-sm ${message.type === 'error' ? 'bg-red-950/60 text-red-300 border border-red-800/60' : 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60'}`}>
@@ -217,11 +218,11 @@ export default function FeeServiceAdmin({ viewMode = null }) {
           <textarea placeholder="Observações" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="w-full bg-[#181A1B] border border-gray-800 text-gray-100 placeholder-gray-500 rounded-lg p-2 text-sm focus:border-nc-yellow focus:outline-none" rows={2} />
 
           <div className="flex gap-2">
-            <button onClick={handleSaveService} disabled={loading} className="px-4 py-2 bg-nc-yellow text-nc-black font-bold rounded-lg hover:bg-yellow-500 disabled:opacity-50 text-sm transition">
+            <button onClick={handleSaveService} disabled={loading} className="px-4 py-2 nc-btn-accent font-bold rounded-lg disabled:opacity-50 text-sm transition">
               {loading ? 'Salvando...' : 'Salvar serviço'}
             </button>
             {selected && (
-              <button onClick={() => handleDeleteService(selected.id)} className="px-4 py-2 bg-red-950/60 text-red-300 border border-red-800/60 rounded-lg hover:bg-red-900/50 text-sm transition">
+              <button onClick={() => handleDeleteService(selected.id)} className="px-4 py-2 nc-btn-danger rounded-lg text-sm font-semibold transition">
                 Remover
               </button>
             )}
@@ -240,7 +241,7 @@ export default function FeeServiceAdmin({ viewMode = null }) {
                 </select>
                 <div className="flex gap-2">
                   <input type="number" placeholder="Valor" value={ruleForm.adjustment_value} onChange={(e) => setRuleForm({ ...ruleForm, adjustment_value: e.target.value })} className="flex-1 min-w-0 bg-[#181A1B] border border-gray-800 text-gray-100 placeholder-gray-500 rounded-lg p-2 text-sm focus:border-nc-yellow focus:outline-none" />
-                  <button onClick={handleSaveRule} className="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-bold flex-shrink-0 transition">+</button>
+                  <button onClick={handleSaveRule} className="px-3 py-2 nc-btn-accent rounded-lg text-sm font-bold flex-shrink-0 transition">+</button>
                 </div>
               </div>
               <div className="space-y-1">

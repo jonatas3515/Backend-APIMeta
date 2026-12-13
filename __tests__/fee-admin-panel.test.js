@@ -30,22 +30,22 @@ const FeeAdminPanel = require('../components/FeeAdminPanel').default;
 describe('FeeAdminPanel - navegação de abas', () => {
   test('renderiza todas as abas para admin', () => {
     render(React.createElement(FeeAdminPanel, { initialView: 'services' }));
-    expect(screen.getByText('📋 Serviços')).toBeInTheDocument();
-    expect(screen.getByText('📊 Tabela OAB')).toBeInTheDocument();
-    expect(screen.getByText('💰 Simulações')).toBeInTheDocument();
-    expect(screen.getByText('📈 Acompanhamento')).toBeInTheDocument();
+    expect(screen.getByText('Serviços')).toBeInTheDocument();
+    expect(screen.getByText('Tabela OAB')).toBeInTheDocument();
+    expect(screen.getByText('Simulações')).toBeInTheDocument();
+    expect(screen.getByText('Acompanhamento')).toBeInTheDocument();
   });
 
   test('abre na view inicial passada por prop', () => {
     render(React.createElement(FeeAdminPanel, { initialView: 'reference-tables' }));
-    const button = screen.getByText('📊 Tabela OAB');
+    const button = screen.getByText('Tabela OAB');
     expect(button).toHaveClass('border-nc-yellow');
     expect(button).toHaveClass('text-nc-yellow');
   });
 
   test('clicar em uma aba alterna a view', () => {
     render(React.createElement(FeeAdminPanel, { initialView: 'services' }));
-    const simTab = screen.getByText('💰 Simulações');
+    const simTab = screen.getByText('Simulações');
     fireEvent.click(simTab);
     expect(simTab).toHaveClass('border-nc-yellow');
   });

@@ -86,7 +86,7 @@ export default function CaseRoutinesPanel({ caseId, conversationId, userRole }) 
     <div className="space-y-6">
       {message && (
         <div
-          className={`p-3 rounded text-sm ${message.type === 'error' ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}
+          className={`p-3 rounded text-sm border ${message.type === 'error' ? 'bg-red-950/60 text-red-300 border-red-800/60' : 'bg-emerald-950/60 text-emerald-300 border-emerald-800/60'}`}
           role={message.type === 'error' ? 'alert' : 'status'}
           aria-live="polite"
         >
@@ -99,7 +99,7 @@ export default function CaseRoutinesPanel({ caseId, conversationId, userRole }) 
 
         {!hasConversation && (
           <p
-            className="p-3 mb-3 text-sm text-yellow-800 bg-yellow-100 rounded"
+            className="p-3 mb-3 text-sm bg-amber-950/40 text-amber-300 border border-amber-800/50 rounded"
             role="alert"
             aria-live="polite"
           >
@@ -127,7 +127,7 @@ export default function CaseRoutinesPanel({ caseId, conversationId, userRole }) 
           </select>
           
           {selectedRoutineData && (
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded text-sm">
+            <div className="p-3 bg-[#181A1B] border border-[#2A2D2F] rounded text-sm">
               <p className="font-medium mb-1">{selectedRoutineData.name}</p>
               <p className="text-gray-400 mb-2">{selectedRoutineData.description}</p>
               <p className="font-medium text-xs mb-1">Passos:</p>
@@ -143,7 +143,7 @@ export default function CaseRoutinesPanel({ caseId, conversationId, userRole }) 
             onClick={() => setShowConfirm(true)}
             disabled={!selectedRoutine || !canApply || !hasConversation}
             title={canApply ? '' : 'Aplicação de rotinas é restrita a administradores/advogados.'}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+            className="px-4 py-2 nc-btn-accent rounded font-bold disabled:opacity-50"
           >
             Aplicar Rotina
           </button>
@@ -167,7 +167,7 @@ export default function CaseRoutinesPanel({ caseId, conversationId, userRole }) 
               <button
                 onClick={() => setSelectedRoutine(routines[0]?.id || '')}
                 disabled={routines.length === 0}
-                className="text-xs px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                className="text-xs px-3 py-1.5 nc-btn-accent rounded font-semibold disabled:opacity-50"
               >
                 Aplicar rotina
               </button>
@@ -179,10 +179,10 @@ export default function CaseRoutinesPanel({ caseId, conversationId, userRole }) 
               <div key={exec.id} className="p-3 border rounded bg-[#1B1D1E]">
                 <div className="flex justify-between items-start mb-2">
                   <p className="font-medium text-sm">{exec.legal_routines?.name || 'Rotina'}</p>
-                  <span className={`px-2 py-1 rounded text-xs ${
-                    exec.status === 'completed' ? 'bg-green-100 text-green-800' :
-                    exec.status === 'failed' ? 'bg-red-100 text-red-800' :
-                    'bg-yellow-100 text-yellow-800'
+                  <span className={`px-2 py-1 rounded text-xs nc-badge ${
+                    exec.status === 'completed' ? 'nc-badge-emerald' :
+                    exec.status === 'failed' ? 'nc-badge-red' :
+                    'nc-badge-yellow'
                   }`}>
                     {exec.status}
                   </span>
@@ -225,14 +225,14 @@ export default function CaseRoutinesPanel({ caseId, conversationId, userRole }) 
                 <button
                   onClick={handleApplyRoutine}
                   disabled={loading}
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                  className="flex-1 px-4 py-2 nc-btn-accent rounded font-bold disabled:opacity-50"
                 >
                   {loading ? 'Aplicando...' : 'Confirmar'}
                 </button>
                 <button
                   onClick={() => setShowConfirm(false)}
                   disabled={loading}
-                  className="px-4 py-2 bg-gray-200 text-gray-100 rounded hover:bg-gray-300"
+                  className="px-4 py-2 nc-btn rounded font-semibold"
                 >
                   Cancelar
                 </button>

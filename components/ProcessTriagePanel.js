@@ -16,13 +16,13 @@ const TRIAGE_STATUS_LABELS = {
 };
 
 const STATUS_STYLES = {
-  novo: 'bg-yellow-950/40 text-yellow-300 border-yellow-800/50',
-  em_analise: 'bg-blue-950/40 text-blue-300 border-blue-800/50',
-  revisado: 'bg-emerald-950/40 text-emerald-300 border-emerald-800/50',
-  ignorado: 'bg-gray-800 text-gray-400 border-gray-700',
-  convertido_em_nota: 'bg-purple-950/40 text-purple-300 border-purple-800/50',
-  convertido_em_lembrete: 'bg-pink-950/40 text-pink-300 border-pink-800/50',
-  convertido_em_agenda: 'bg-amber-950/40 text-amber-300 border-amber-800/50'
+  novo: 'nc-badge nc-badge-yellow',
+  em_analise: 'nc-badge nc-badge-blue',
+  revisado: 'nc-badge nc-badge-emerald',
+  ignorado: 'nc-badge nc-badge-neutral',
+  convertido_em_nota: 'nc-badge nc-badge-purple',
+  convertido_em_lembrete: 'nc-badge nc-badge-rose',
+  convertido_em_agenda: 'nc-badge nc-badge-amber'
 };
 
 const PRIORITY_LABELS = {
@@ -33,10 +33,10 @@ const PRIORITY_LABELS = {
 };
 
 const PRIORITY_STYLES = {
-  baixa: 'bg-blue-950/40 text-blue-300 border-blue-800/50',
-  media: 'bg-yellow-950/40 text-yellow-300 border-yellow-800/50',
-  alta: 'bg-amber-950/40 text-amber-300 border-amber-800/50',
-  urgente: 'bg-red-950/40 text-red-300 border-red-800/50'
+  baixa: 'nc-badge nc-badge-blue',
+  media: 'nc-badge nc-badge-yellow',
+  alta: 'nc-badge nc-badge-amber',
+  urgente: 'nc-badge nc-badge-red'
 };
 
 const PRIORITY_WEIGHT = { urgente: 0, alta: 1, media: 2, baixa: 3 };
@@ -635,7 +635,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
     <div className="w-full flex-1 flex flex-col bg-[#181A1B] text-gray-100" data-testid="triage-panel">
       <div className="bg-[#1B1D1E] border-b border-white/[0.06] p-4">
         <h1 className="text-2xl font-bold text-white"><span className="inline-flex items-center gap-2"><NavIcon name="clock" size={22} /> Central de Triagem Processual</span></h1>
-        <div className="mt-2 p-3 bg-blue-950/20 border border-blue-500/20 rounded-xl text-xs md:text-sm text-blue-200/90" role="note" data-testid="triage-disclaimer">
+        <div className="mt-2 p-3 bg-[#1E2022] border border-[#2A2D2F] rounded-xl text-xs md:text-sm text-gray-300" role="note" data-testid="triage-disclaimer">
           Esta central reúne movimentações processuais para revisão humana. Sugestões de classificação e prioridade são apenas apoio operacional; confirme sempre no processo e no sistema oficial do tribunal. Nenhum prazo ou evento é criado automaticamente.
         </div>
       </div>
@@ -650,11 +650,11 @@ export default function ProcessTriagePanel({ movementId, profile }) {
         <div className="bg-[#1B1D1E] border-b border-white/[0.06] p-4">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             {[
-              { key: 'total', label: 'Total', value: stats.total || 0, class: 'bg-[#1E2022] border-white/[0.06] text-gray-200' },
-              { key: 'new', label: 'Novas', value: stats.by_status?.novo || 0, class: 'bg-yellow-950/20 border-yellow-800/40 text-yellow-300' },
-              { key: 'analyzing', label: 'Em análise', value: stats.by_status?.em_analise || 0, class: 'bg-blue-950/20 border-blue-800/40 text-blue-300' },
-              { key: 'urgent', label: 'Alta/Urgente', value: (stats.by_priority?.alta || 0) + (stats.by_priority?.urgente || 0), class: 'bg-red-950/20 border-red-800/40 text-red-300' },
-              { key: 'mine', label: 'Minhas pendências', value: stats.my_pendencies || 0, class: 'bg-purple-950/20 border-purple-800/40 text-purple-300' }
+              { key: 'total', label: 'Total', value: stats.total || 0, class: 'bg-[#1E2022] border-[#2A2D2F] text-gray-200' },
+              { key: 'new', label: 'Novas', value: stats.by_status?.novo || 0, class: 'bg-[#1E2022] border-[#2A2D2F] text-gray-200' },
+              { key: 'analyzing', label: 'Em análise', value: stats.by_status?.em_analise || 0, class: 'bg-[#1E2022] border-[#2A2D2F] text-gray-200' },
+              { key: 'urgent', label: 'Alta/Urgente', value: (stats.by_priority?.alta || 0) + (stats.by_priority?.urgente || 0), class: ((stats.by_priority?.alta || 0) + (stats.by_priority?.urgente || 0)) > 0 ? 'bg-red-950/40 border-red-800/60 text-red-300' : 'bg-[#1E2022] border-[#2A2D2F] text-gray-200' },
+              { key: 'mine', label: 'Minhas pendências', value: stats.my_pendencies || 0, class: 'bg-[#1E2022] border-[#2A2D2F] text-gray-200' }
             ].map((c) => (
               <button
                 key={c.key}
@@ -761,7 +761,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
                 onClick={() => openDetail(mov)}
                 className={cx(
                   'bg-[#1E2022] border rounded-xl p-4 cursor-pointer transition hover:border-nc-yellow/60',
-                  isHighlighted ? 'ring-2 ring-yellow-400 border-yellow-400 bg-yellow-950/20' : 'border-[#2A2D2F]'
+                  isHighlighted ? 'ring-2 ring-yellow-400 border-yellow-400' : 'border-[#2A2D2F]'
                 )}
               >
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
@@ -770,7 +770,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
                       <span className={cx('text-xs font-semibold px-2 py-1 rounded border', statusClass)}>{TRIAGE_STATUS_LABELS[mov.triage_status] || mov.triage_status}</span>
                       <span className={cx('text-xs font-medium px-2 py-1 rounded border', priorityClass)}>{PRIORITY_LABELS[mov.priority] || 'Média'}</span>
                       {classificationLabel && (
-                        <span className="text-xs px-2 py-1 rounded bg-blue-950/40 text-blue-300 border border-blue-800/50">
+                        <span className="text-xs px-2 py-1 rounded nc-badge nc-badge-blue">
                           {isSuggestion ? `Sugestão: ${classificationLabel}` : classificationLabel}
                         </span>
                       )}
@@ -929,12 +929,12 @@ export default function ProcessTriagePanel({ movementId, profile }) {
               </div>
 
               {aiAnalysis && (
-                <div className="bg-indigo-50 border border-indigo-200 p-3 rounded text-sm" data-testid="ai-analysis-box">
-                  <div className="font-semibold text-indigo-800 mb-1"><NavIcon name="bot" size={14} className="inline" /> Análise da IA — apoio operacional, confirme no sistema oficial do tribunal</div>
+                <div className="bg-[#1E2022] border border-[#2A2D2F] p-3 rounded text-sm" data-testid="ai-analysis-box">
+                  <div className="font-semibold text-gray-100 mb-1"><NavIcon name="bot" size={14} className="inline" /> Análise da IA — apoio operacional, confirme no sistema oficial do tribunal</div>
                   {aiAnalysis.summary && (
-                    <p className="text-indigo-900 mb-2" data-testid="ai-analysis-summary">{aiAnalysis.summary}</p>
+                    <p className="text-gray-200 mb-2" data-testid="ai-analysis-summary">{aiAnalysis.summary}</p>
                   )}
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-indigo-800">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-gray-300">
                     {aiAnalysis.suggested_action && (
                       <span>Ação sugerida: <strong data-testid="ai-analysis-action">{aiAnalysis.suggested_action}</strong></span>
                     )}
@@ -952,9 +952,9 @@ export default function ProcessTriagePanel({ movementId, profile }) {
               )}
 
               {suggestion && (
-                <div className="bg-yellow-50 border border-yellow-200 p-3 rounded text-sm" data-testid="suggestion-box">
-                  <div className="font-semibold text-yellow-800 mb-1"><NavIcon name="warning" size={13} className="inline" /> {suggestion.disclaimer}</div>
-                  <div className="text-yellow-700">Classificação sugerida: <strong>{CLASSIFICATION_LABELS[suggestion.suggested_classification]}</strong> | Prioridade sugerida: <strong>{PRIORITY_LABELS[suggestion.suggested_priority]}</strong></div>
+                <div className="bg-[#1E2022] border border-[#2A2D2F] p-3 rounded text-sm" data-testid="suggestion-box">
+                  <div className="font-semibold text-gray-100 mb-1"><NavIcon name="warning" size={13} className="inline" /> {suggestion.disclaimer}</div>
+                  <div className="text-gray-300">Classificação sugerida: <strong>{CLASSIFICATION_LABELS[suggestion.suggested_classification]}</strong> | Prioridade sugerida: <strong>{PRIORITY_LABELS[suggestion.suggested_priority]}</strong></div>
                 </div>
               )}
 

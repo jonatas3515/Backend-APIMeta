@@ -19,8 +19,8 @@ describe('ModelsAndRoutinesPanel - permissoes e abas', () => {
   test('admin ve botoes de Modelos e Rotinas', () => {
     const ModelsAndRoutinesPanel = require('../components/ModelsAndRoutinesPanel').default;
     const { container } = render(React.createElement(ModelsAndRoutinesPanel, { userRole: 'admin' }));
-    expect(container.textContent).toContain('📄 Modelos de Documento');
-    expect(container.textContent).toContain('🔄 Rotinas Jurídicas');
+    expect(container.textContent).toContain('Modelos de Documento');
+    expect(container.textContent).toContain('Rotinas Jurídicas');
   });
 
   test('estagiario ve mensagem de permissao negada', () => {
@@ -28,7 +28,7 @@ describe('ModelsAndRoutinesPanel - permissoes e abas', () => {
     const { container } = render(React.createElement(ModelsAndRoutinesPanel, { userRole: 'estagiario' }));
     expect(container.textContent).toContain('Acesso restrito');
     expect(container.textContent).toContain('restrita a administradores e advogados');
-    expect(container.textContent).not.toContain('📄 Modelos de Documento');
+    expect(container.textContent).not.toContain('Modelos de Documento');
   });
 
   test('alterna entre abas Modelos e Rotinas', () => {

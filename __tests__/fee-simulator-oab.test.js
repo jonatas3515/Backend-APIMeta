@@ -70,7 +70,7 @@ describe('FeeSimulator - OAB e simulacao', () => {
 
   test('renderiza formulario de simulacao', async () => {
     const { container } = render(React.createElement(FeeSimulator, { caseId: 'case-1', caseData: { legal_area: 'Civel' }, userRole: 'admin' }));
-    await waitFor(() => expect(container.textContent).toContain('💰 Simular Honorários'));
+    await waitFor(() => expect(container.textContent).toContain('Simular Honorários'));
     expect(container.querySelector('select')).toBeInTheDocument();
   });
 

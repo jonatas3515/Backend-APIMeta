@@ -34,17 +34,17 @@ describe('FeeAdminPanel - permissoes', () => {
   test('admin ve todas as abas e pode editar', () => {
     useAuth.mockReturnValue({ profile: { role: 'admin' } });
     const { container } = render(React.createElement(FeeAdminPanel, { initialView: 'services' }));
-    expect(container.textContent).toContain('📋 Serviços');
-    expect(container.textContent).toContain('📊 Tabela OAB');
-    expect(container.textContent).toContain('💰 Simulações');
-    expect(container.textContent).toContain('📈 Acompanhamento');
+    expect(container.textContent).toContain('Serviços');
+    expect(container.textContent).toContain('Tabela OAB');
+    expect(container.textContent).toContain('Simulações');
+    expect(container.textContent).toContain('Acompanhamento');
   });
 
   test('advogado ve todas as abas e pode simular', () => {
     useAuth.mockReturnValue({ profile: { role: 'advogado' } });
     const { container } = render(React.createElement(FeeAdminPanel, { initialView: 'services' }));
-    expect(container.textContent).toContain('📋 Serviços');
-    expect(container.textContent).toContain('💰 Simulações');
+    expect(container.textContent).toContain('Serviços');
+    expect(container.textContent).toContain('Simulações');
   });
 
   test('estagiario nao acessa Honorarios', () => {

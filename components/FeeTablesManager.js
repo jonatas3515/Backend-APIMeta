@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { validatePreview } from '../lib/feeTableValidation';
+import NavIcon from './NavIcons';
 const TABLE_TYPES = [
   { key: 'oab', label: 'Tabela da OAB' },
   { key: 'escritorio', label: 'Tabela do Escritório' }
@@ -253,7 +254,7 @@ export default function FeeTablesManager({ viewMode = null }) {
 
   return (
     <div className="p-4 border border-gray-800 rounded-xl bg-[#1B1D1E] space-y-4">
-      <h3 className="font-bold text-base sm:text-lg text-white">📤 Tabelas de referência</h3>
+      <h3 className="font-bold text-base sm:text-lg text-white flex items-center gap-2"><NavIcon name="upload" size={18} /> Tabelas de referência</h3>
       <p className="text-xs text-gray-400">
         Envie a tabela da OAB ou os valores cobrados pelo escritório. Os dados ficam salvos para consulta futura.
       </p>
@@ -265,7 +266,7 @@ export default function FeeTablesManager({ viewMode = null }) {
       )}
 
       <div className="space-y-3">
-        <h4 className="font-semibold text-sm text-white">🔍 Itens da Tabela da OAB</h4>
+        <h4 className="font-semibold text-sm text-white flex items-center gap-1.5"><NavIcon name="search" size={14} /> Itens da Tabela da OAB</h4>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <input
             placeholder="Área jurídica"
@@ -298,7 +299,7 @@ export default function FeeTablesManager({ viewMode = null }) {
                   const uploadSection = document.getElementById('fee-table-upload');
                   uploadSection?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className="text-xs px-3 py-1.5 bg-nc-yellow text-nc-black font-bold rounded-lg hover:bg-yellow-500 transition"
+                className="text-xs px-3 py-1.5 nc-btn-accent font-bold rounded-lg transition"
               >
                 Enviar tabela da OAB
               </button>
@@ -374,7 +375,7 @@ export default function FeeTablesManager({ viewMode = null }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div id="fee-table-upload" className="border border-gray-800 rounded-xl p-3.5 bg-[#181A1B] space-y-3">
-          <h4 className="font-semibold text-sm text-white">⬆️ Enviar nova tabela</h4>
+          <h4 className="font-semibold text-sm text-white flex items-center gap-1.5"><NavIcon name="upload" size={14} /> Enviar nova tabela</h4>
 
           <div>
             <label className="block text-sm font-medium text-gray-300">Tipo</label>
@@ -414,7 +415,7 @@ export default function FeeTablesManager({ viewMode = null }) {
             <div className="border border-gray-800 rounded-lg bg-[#1B1D1E] p-2 text-xs space-y-2">
               <div className="flex gap-2 flex-wrap">
                 <span className="font-semibold text-white">Linhas: {previewValidation.rowCount}</span>
-                <span className={`px-2 py-0.5 rounded text-xs ${previewValidation.valid ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/50' : 'bg-red-950/60 text-red-300 border border-red-800/50'}`}>
+                <span className={`px-2 py-0.5 rounded text-xs nc-badge ${previewValidation.valid ? 'nc-badge-emerald' : 'nc-badge-red'}`}>
                   {previewValidation.valid ? 'Colunas válidas' : 'Colunas inválidas'}
                 </span>
               </div>
@@ -454,14 +455,14 @@ export default function FeeTablesManager({ viewMode = null }) {
           <button
             onClick={handleUpload}
             disabled={uploading}
-            className="px-4 py-2 bg-nc-yellow text-nc-black font-bold rounded-lg hover:bg-yellow-500 disabled:opacity-50 text-sm transition"
+            className="px-4 py-2 nc-btn-accent font-bold rounded-lg disabled:opacity-50 text-sm transition"
           >
             {uploading ? 'Salvando...' : 'Salvar tabela'}
           </button>
         </div>
 
         <div className="border border-gray-800 rounded-xl p-3.5 bg-[#181A1B] space-y-3">
-          <h4 className="font-semibold text-sm text-white">📂 Tabelas salvas</h4>
+          <h4 className="font-semibold text-sm text-white flex items-center gap-1.5"><NavIcon name="folder" size={14} /> Tabelas salvas</h4>
           {TABLE_TYPES.map((t) => (
             <div key={t.key}>
               <h5 className="font-medium text-sm mb-1 text-gray-300">{t.label}</h5>

@@ -4,6 +4,7 @@ import { apiJson } from '../lib/apiClient';
 import { getErrorMessage } from '../lib/errorMessage';
 
 import { calculateRegionalSuggestion, calculateOabDiscount, calculateSuggestionRange, rankServiceMatches } from '../lib/feeSuggestion';
+import NavIcon from './NavIcons';
 
 export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawyer = null, showTracking = false, hideForm = false }) {
   const { addToast } = useToast();
@@ -339,11 +340,11 @@ export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawy
 
   return (
     <div className="p-4 bg-[#1B1D1E] rounded-lg border border-gray-800 shadow-sm space-y-4 max-h-[80vh] overflow-y-auto">
-      <h3 className="font-bold text-base sm:text-lg flex items-center gap-2">💰 Simular Honorários</h3>
+      <h3 className="font-bold text-base sm:text-lg flex items-center gap-2"><NavIcon name="money" size={18} /> Simular Honorários</h3>
 
       {services.length === 0 && (
-        <div className="p-3 bg-yellow-50 text-yellow-800 rounded text-sm">
-          <p className="font-semibold mb-1">⚠️ Nenhum serviço ativo encontrado</p>
+        <div className="p-3 bg-[#1E2022] border border-amber-500/40 rounded text-sm">
+          <p className="font-semibold mb-1 flex items-center gap-1.5"><NavIcon name="warning" size={13} /> Nenhum serviço ativo encontrado</p>
           <p className="text-xs">
             Verifique se há serviços cadastrados na aba <strong>Honorários</strong> e se estão marcados como <strong>Ativos</strong>.
             {caseData?.legal_area && (
@@ -551,7 +552,7 @@ export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawy
           <button
             onClick={handleCalculate}
             disabled={loading || !selectedService || (useOabBase && oabAmbiguous && !oabReference)}
-            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 text-sm"
+            className="flex-1 px-4 py-2 nc-btn-accent rounded font-bold disabled:opacity-50 text-sm"
           >
             {loading ? 'Calculando...' : 'Calcular sugestão'}
           </button>
@@ -567,10 +568,10 @@ export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawy
               {useOabBase ? 'Cálculo baseado na tabela OAB' : 'Cálculo baseado no catálogo interno'}
             </p>
             {useOabBase && oabReference && (
-              <span className="text-xs bg-emerald-950/60 text-emerald-300 border border-emerald-800/50 px-2 py-0.5 rounded">OAB</span>
+              <span className="text-xs nc-badge nc-badge-emerald px-2 py-0.5 rounded">OAB</span>
             )}
             {!useOabBase && (
-              <span className="text-xs bg-blue-950/60 text-blue-300 border border-blue-800/50 px-2 py-0.5 rounded">Catálogo</span>
+              <span className="text-xs nc-badge nc-badge-blue px-2 py-0.5 rounded">Catálogo</span>
             )}
           </div>
           <div className="text-sm space-y-1">
@@ -662,7 +663,7 @@ export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawy
                   onClick={() => handleSave('enviada')}
                   disabled={saving}
                   title={saving ? 'Salvando...' : 'Enviar proposta ao cliente'}
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 text-sm"
+                  className="flex-1 px-4 py-2 nc-btn-accent rounded font-semibold disabled:opacity-50 text-sm"
                 >
                   {saving ? 'Salvando...' : 'Enviar proposta'}
                 </button>
@@ -670,7 +671,7 @@ export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawy
                   onClick={() => handleSave('convertida_em_proposta')}
                   disabled={saving}
                   title={saving ? 'Salvando...' : 'Gerar proposta final'}
-                  className="flex-1 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 text-sm"
+                  className="flex-1 px-4 py-2 nc-btn-accent rounded font-semibold disabled:opacity-50 text-sm"
                 >
                   {saving ? 'Salvando...' : 'Gerar proposta'}
                 </button>
@@ -691,7 +692,7 @@ export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawy
                 setMessage(null);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="text-xs px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
+              className="text-xs px-2 py-1 nc-btn rounded font-semibold"
             >
               Nova simulação
             </button>
@@ -707,7 +708,7 @@ export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawy
                   setSelectedService('');
                   setMessage(null);
                 }}
-                className="text-xs px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700"
+                className="text-xs px-3 py-1.5 nc-btn rounded font-semibold"
               >
                 Nova simulação
               </button>
@@ -733,7 +734,7 @@ export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawy
                     <div className="flex gap-2">
                       <button
                         onClick={() => handleApprove(sim.id, 'approve')}
-                        className="px-2 py-1 bg-green-600 text-white rounded text-xs"
+                        className="px-2 py-1 nc-btn-accent rounded text-xs font-semibold"
                       >
                         Aprovar
                       </button>
@@ -746,7 +747,7 @@ export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawy
                     </div>
                   )}
                   {sim.status === 'aprovada' && (
-                    <span className="text-xs bg-emerald-950/60 text-emerald-300 border border-emerald-800/50 px-2 py-1 rounded">Aprovada</span>
+                    <span className="text-xs nc-badge nc-badge-emerald px-2 py-1 rounded">Aprovada</span>
                   )}
                 </div>
               </div>

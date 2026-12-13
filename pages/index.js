@@ -394,11 +394,23 @@ export default function Home() {
   };
 
   const handleLogin = () => {
+    // Novo login sempre abre na aba Chat (Conversas); o replace limpa ?tab=
+    // herdado da sessão anterior tanto da URL quanto do estado do router.
+    setActiveTab('chat');
+    setChatView('conversas');
+    if (router.asPath !== '/') {
+      router.replace('/', undefined, { shallow: true });
+    }
     fetchConversations();
   };
 
   const handleLogout = async () => {
+    setActiveTab('chat');
+    setChatView('conversas');
     await signOut();
+    if (typeof window !== 'undefined') {
+      router.replace('/', undefined, { shallow: true });
+    }
   };
 
   const handleDeleteConversation = async (conv) => {

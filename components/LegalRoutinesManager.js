@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import NavIcon from './NavIcons';
 
 const LEGAL_AREAS = [
   'Direito Trabalhista',
@@ -171,7 +172,7 @@ export default function LegalRoutinesManager() {
   return (
     <div className="p-6 bg-[#1B1D1E] rounded-lg shadow">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold">⚖️ Rotinas Jurídicas</h2>
+        <h2 className="text-2xl font-bold flex items-center gap-2"><NavIcon name="scale" size={22} /> Rotinas Jurídicas</h2>
         <button
           onClick={() => {
             setShowForm(true);
@@ -187,9 +188,9 @@ export default function LegalRoutinesManager() {
               reminders_to_create: []
             });
           }}
-          className="px-2.5 py-1.5 bg-nc-yellow text-nc-black font-semibold rounded-md text-xs hover:bg-yellow-400 transition"
+          className="px-2.5 py-1.5 nc-btn-accent font-semibold rounded-md text-xs transition inline-flex items-center gap-1"
         >
-          + Nova Rotina
+          <NavIcon name="plus" size={12} /> Nova Rotina
         </button>
       </div>
 
@@ -260,7 +261,7 @@ export default function LegalRoutinesManager() {
                   />
                   <button
                     onClick={() => removeStep(idx)}
-                    className="px-3 py-2 bg-red-950/40 text-red-300 border border-red-800/60 rounded hover:bg-red-900/60 transition"
+                    className="px-3 py-2 nc-btn-danger rounded font-semibold transition"
                   >
                     Remover
                   </button>
@@ -306,7 +307,7 @@ export default function LegalRoutinesManager() {
           <div className="flex gap-2">
             <button
               onClick={handleSaveRoutine}
-              className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+              className="px-4 py-2 nc-btn-accent rounded font-bold"
             >
               Salvar
             </button>
@@ -340,13 +341,13 @@ export default function LegalRoutinesManager() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleEditRoutine(routine)}
-                    className="px-3 py-1 bg-blue-950/60 text-blue-300 border border-blue-800/60 rounded text-sm hover:bg-blue-900/60 transition"
+                    className="px-3 py-1 nc-btn rounded text-sm font-semibold transition"
                   >
                     Editar
                   </button>
                   <button
                     onClick={() => handleDeleteRoutine(routine.id)}
-                    className="px-3 py-1 bg-red-950/40 text-red-300 border border-red-800/60 rounded text-sm hover:bg-red-900/60 transition"
+                    className="px-3 py-1 nc-btn-danger rounded text-sm font-semibold transition"
                   >
                     Deletar
                   </button>
@@ -355,17 +356,17 @@ export default function LegalRoutinesManager() {
 
               <div className="flex gap-3 mb-3">
                 {routine.legal_area && (
-                  <span className="text-xs px-2 py-1 bg-blue-950/60 text-blue-300 border border-blue-800/50 rounded">
+                  <span className="text-xs px-2 py-1 nc-badge nc-badge-blue rounded">
                     {routine.legal_area}
                   </span>
                 )}
                 {routine.case_type && (
-                  <span className="text-xs px-2 py-1 bg-emerald-950/60 text-emerald-300 border border-emerald-800/50 rounded">
+                  <span className="text-xs px-2 py-1 nc-badge nc-badge-emerald rounded">
                     {routine.case_type}
                   </span>
                 )}
                 {routine.funnel_stage && (
-                  <span className="text-xs px-2 py-1 bg-purple-100 text-purple-800 rounded">
+                  <span className="text-xs px-2 py-1 nc-badge nc-badge-purple rounded">
                     {routine.funnel_stage}
                   </span>
                 )}
@@ -383,8 +384,8 @@ export default function LegalRoutinesManager() {
               )}
 
               {routine.documents_to_generate && routine.documents_to_generate.length > 0 && (
-                <p className="text-sm text-gray-400">
-                  📄 {routine.documents_to_generate.length} documento(s) a gerar
+                <p className="text-sm text-gray-400 inline-flex items-center gap-1.5">
+                  <NavIcon name="file" size={13} /> {routine.documents_to_generate.length} documento(s) a gerar
                 </p>
               )}
             </div>
