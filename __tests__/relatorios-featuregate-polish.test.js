@@ -46,7 +46,7 @@ describe('RelatoriosPanel — padronização', () => {
     expect(src).toMatch(/CaseFeeReceiptModal/);
     expect(src).toMatch(/handleMarcarRecebido/);
     expect(src).toMatch(/getCaseFeeFinancials/);
-    expect(src).toMatch(/bg-emerald-600/); // botão Receber semântico preservado
+    expect(src).toMatch(/nc-btn-excel/); // botão Receber semântico preservado (verde suave)
   });
 });
 

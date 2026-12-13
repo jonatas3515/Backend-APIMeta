@@ -41,23 +41,23 @@ function mockFetch(scenario) {
     }
     if (url.includes('/api/triage?action=list')) {
       if (scenario === 'empty') {
-        return { ok: true, json: async () => ({ movements: [], total: 0, totalPages: 1 }) };
+        return { ok: true, json: async () => ({ movements: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 1 } }) };
       }
       if (scenario === 'error') {
         return { ok: false, status: 500, json: async () => ({ error: 'Erro interno sintético' }) };
       }
       if (scenario === 'partial-list-fails') {
         // Primeira página resolve; simulação de load more abaixo
-        return { ok: true, json: async () => ({ movements: MOCK_MOVEMENTS, total: 1, totalPages: 1 }) };
+        return { ok: true, json: async () => ({ movements: MOCK_MOVEMENTS, pagination: { page: 1, limit: 20, total: 1, totalPages: 1 } }) };
       }
       if (scenario === 'two-pages') {
         const page = url.includes('page=2') ? 2 : 1;
         if (page === 1) {
-          return { ok: true, json: async () => ({ movements: MOCK_MOVEMENTS, total: 2, totalPages: 2 }) };
+          return { ok: true, json: async () => ({ movements: MOCK_MOVEMENTS, pagination: { page: 1, limit: 20, total: 2, totalPages: 2 } }) };
         }
         return { ok: false, status: 500, json: async () => ({ error: 'Falha ao carregar mais' }) };
       }
-      return { ok: true, json: async () => ({ movements: MOCK_MOVEMENTS, total: 1, totalPages: 1 }) };
+      return { ok: true, json: async () => ({ movements: MOCK_MOVEMENTS, pagination: { page: 1, limit: 20, total: 1, totalPages: 1 } }) };
     }
     return { ok: true, json: async () => ({}) };
   });

@@ -183,10 +183,12 @@ export function setupTriage(options = {}) {
       const pageMovements = movements.slice(start, end);
       return buildResponse({
         movements: pageMovements,
-        total: totalCount,
-        page: pageNum,
-        limit,
-        totalPages: totalPageCount
+        pagination: {
+          page: pageNum,
+          limit,
+          total: totalCount,
+          totalPages: totalPageCount
+        }
       });
     }
 

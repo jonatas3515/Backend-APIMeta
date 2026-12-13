@@ -177,6 +177,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
   const [partialError, setPartialError] = useState(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
   const [filters, setFilters] = useState({
     triage_status: '',
     legal_classification: '',
@@ -219,7 +220,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
   }, []);
 
   const buildParams = (pageNum = 1) => {
-    const params = new URLSearchParams({ action: 'list', page: String(pageNum), limit: '25' });
+    const params = new URLSearchParams({ action: 'list', page: String(pageNum), limit: '20' });
     Object.entries(filters).forEach(([key, value]) => {
       if (value) {
         if (key === 'assigned_user_id') {
@@ -267,7 +268,10 @@ export default function ProcessTriagePanel({ movementId, profile }) {
     setPartialError(null);
     try {
       const data = await apiJson(`/api/triage?${buildParams(pageNum)}`, { method: 'GET' });
-      const next = (data && data.movements) || [];
+      if (!data || !Array.isArray(data.movements)) {
+        throw new Error('Resposta inválida da API de triagem');
+      }
+      const next = data.movements;
       if (append) {
         setMovements((prev) => {
           const existing = new Set(prev.map((m) => m.id));
@@ -280,7 +284,9 @@ export default function ProcessTriagePanel({ movementId, profile }) {
       } else {
         setMovements(next);
       }
-      setTotalPages(data.totalPages || 1);
+      const pg = (data && data.pagination) || {};
+      setTotalPages(pg.totalPages || 1);
+      setTotalItems(pg.total || next.length);
       setPage(pageNum);
     } catch (err) {
       console.error('[TRIAGE] Erro ao carregar movimentações');
@@ -701,7 +707,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); if (page !== 1) fetchMovements(1, false); }}
             placeholder="Buscar por classificação, status, tribunal, área ou id"
             className="nc-input text-sm"
             data-testid="triage-search"
@@ -829,7 +835,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
         {!loading && !error && totalPages > 1 && (
           <div className="py-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/[0.06]/80 mt-6 px-2">
             <div className="text-xs text-gray-400">
-              Página <strong className="text-white">{page}</strong> de <strong className="text-white">{totalPages}</strong> (25 por página)
+              Página <strong className="text-white">{page}</strong> de <strong className="text-white">{totalPages}</strong> (20 por página) · <strong className="text-white">{totalItems}</strong> movimentações
             </div>
             <div className="flex items-center gap-1.5 flex-wrap justify-center">
               <button

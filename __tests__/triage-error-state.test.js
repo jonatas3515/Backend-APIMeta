@@ -50,7 +50,7 @@ function mockFetchResponse(type) {
       if (type === 'invalid-json') {
         return { ok: true, json: async () => { throw new Error('JSON inválido'); } };
       }
-      return { ok: true, json: async () => ({ movements: MOCK_MOVEMENTS, totalPages: 1 }) };
+      return { ok: true, json: async () => ({ movements: MOCK_MOVEMENTS, pagination: { page: 1, limit: 20, total: MOCK_MOVEMENTS.length, totalPages: 1 } }) };
     }
     if (url.includes('/api/triage?id=')) {
       return { ok: true, json: async () => ({ movement: MOCK_MOVEMENTS[0], history: [] }) };

@@ -311,19 +311,19 @@ export default function FunnelKanban({ conversations = [], onSelectConversation 
                         <p className="text-xs text-gray-400 mt-0.5">{conv.client_phone}</p>
                       </div>
                       {conv.mode === 'human' && (
-                        <span className="text-[10px] bg-amber-950/50 text-amber-300 border border-amber-800/60 px-2 py-0.5 rounded font-semibold ml-1">👤 Humano</span>
+                        <span className="text-[10px] nc-badge nc-badge-amber px-2 py-0.5 rounded font-semibold ml-1 inline-flex items-center gap-1"><NavIcon name="user" size={10} /> Humano</span>
                       )}
                     </div>
 
                     {conv.legal_area && (
-                      <span className="inline-block text-xs px-2 py-0.5 bg-blue-950/50 text-blue-300 border border-blue-800/60 rounded font-medium mb-2">
+                      <span className="inline-block text-xs px-2 py-0.5 nc-badge nc-badge-blue rounded font-medium mb-2">
                         {conv.legal_area}
                       </span>
                     )}
 
                     {conv.has_case && (
-                      <span className="inline-block text-xs px-2 py-0.5 bg-emerald-950/50 text-emerald-300 border border-emerald-800/60 rounded font-medium ml-1 mb-2">
-                        📋 Com caso
+                      <span className="text-xs px-2 py-0.5 nc-badge nc-badge-emerald rounded font-medium ml-1 mb-2 inline-flex items-center gap-1">
+                        <NavIcon name="file" size={10} /> Com caso
                       </span>
                     )}
 
@@ -336,9 +336,9 @@ export default function FunnelKanban({ conversations = [], onSelectConversation 
                               e.stopPropagation();
                               handleOpenCase(conv);
                             }}
-                            className="w-full text-xs px-2 py-1.5 bg-emerald-950/50 text-emerald-300 border border-emerald-800/60 rounded-lg hover:bg-emerald-900/50 transition font-medium"
+                            className="w-full text-xs px-2 py-1.5 nc-btn-excel rounded-lg transition font-medium inline-flex items-center justify-center gap-1.5"
                           >
-                            ⚖️ Abrir caso vinculado
+                            <NavIcon name="scale" size={12} /> Abrir caso vinculado
                           </button>
                         ) : (
                           <>
@@ -349,24 +349,24 @@ export default function FunnelKanban({ conversations = [], onSelectConversation 
                                     e.stopPropagation();
                                     handleCreateCase(conv);
                                   }}
-                                  className="flex-1 text-xs px-2 py-1.5 bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 rounded-lg hover:bg-yellow-500/30 transition font-medium"
+                                  className="flex-1 text-xs px-2 py-1.5 nc-btn-accent rounded-lg transition font-medium inline-flex items-center justify-center gap-1.5"
                                 >
-                                  ⚖️ Criar caso
+                                  <NavIcon name="scale" size={12} /> Criar caso
                                 </button>
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleLinkCase(conv);
                                   }}
-                                  className="flex-1 text-xs px-2 py-1.5 bg-[#181A1B] text-gray-200 border border-[#2A2D2F] rounded-lg hover:bg-gray-800 transition font-medium"
+                                  className="flex-1 text-xs px-2 py-1.5 nc-btn rounded-lg transition font-medium inline-flex items-center justify-center gap-1.5"
                                 >
-                                  🔗 Vincular
+                                  <NavIcon name="link" size={12} /> Vincular
                                 </button>
                               </div>
                             )}
                             {['acao_protocolada', 'aguardando_decisao', 'encerrado'].includes(conv.funnel_stage) && !activeCases[conv.id] && (
                               <div className="text-xs text-orange-600 bg-orange-50 border border-orange-200 rounded px-2 py-1.5 mt-1">
-                                ⚠️ Inconsistência: estágio avançado sem caso
+                                <NavIcon name="warning" size={12} className="inline-block align-[-1px]" /> Inconsistência: estágio avançado sem caso
                               </div>
                             )}
                           </>

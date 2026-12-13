@@ -187,7 +187,7 @@ async function getStats(req, res) {
   try {
     let query = supabase
       .from('process_movements')
-      .select('triage_status, priority, legal_classification, assigned_user_id', { count: 'exact' });
+      .select('triage_status, priority, legal_classification, assigned_user_id, case_process:case_processes!inner(id, case:cases!inner(id))', { count: 'exact' });
 
     if (!req.user?.is_master) {
       query = query.eq('office_id', officeId);

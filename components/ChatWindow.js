@@ -1398,8 +1398,8 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                 msg.direction === 'inbound'
                   ? 'bg-[#1E2022] text-gray-100 border border-white/[0.06]'
                   : msg.sender_type === 'bot'
-                  ? 'bg-[#1E2022] text-gray-100 border border-white/[0.10]'
-                  : 'bg-[var(--office-accent-soft)] text-gray-100 border border-[var(--office-accent-border)]'
+                  ? 'bg-[#1E2022] text-gray-100 border border-white/[0.10] border-l-[3px] border-l-[var(--office-accent)]'
+                  : 'bg-[var(--office-accent-soft)] text-gray-100 border border-[var(--office-accent-border)] border-l-[3px] border-l-[var(--office-accent)]'
               }`}
             >
               {/* Se for áudio sem media_url */}

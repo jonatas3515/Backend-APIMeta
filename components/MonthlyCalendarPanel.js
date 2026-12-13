@@ -364,7 +364,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                             {day.getDate()}
                           </span>
                           {dayBdays.length > 0 && (
-                            <span className="text-[9px] font-bold text-emerald-400 bg-emerald-950/50 px-1 py-0.5 rounded border border-emerald-800/50 inline-flex items-center gap-0.5">
+                            <span className="text-[9px] font-bold nc-badge nc-badge-emerald px-1 py-0.5 rounded inline-flex items-center gap-0.5">
                               ({dayBdays.length}) <NavIcon name="cake" size={9} />
                             </span>
                           )}
@@ -381,10 +381,10 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                           {dayCases.slice(0, 2).map((c) => (
                             <p
                               key={c.id}
-                              className={`text-[9px] rounded px-1 truncate ${
+                              className={`text-[9px] rounded px-1 truncate nc-badge ${
                                 Number(c.case_value) > 0
-                                  ? 'bg-emerald-950/40 text-emerald-300 border border-emerald-800/50'
-                                  : 'bg-gray-800 text-gray-300 border border-gray-700'
+                                  ? 'nc-badge-emerald'
+                                  : 'nc-badge-neutral'
                               }`}
                               title={c.title}
                             >
@@ -451,7 +451,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                                   href={appUrl}
                                   target={isMobile ? '_blank' : undefined}
                                   rel="noopener noreferrer"
-                                  className="w-full text-center flex items-center justify-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shadow-sm"
+                                  className="w-full text-center flex items-center justify-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded nc-btn-excel font-bold transition shadow-sm"
                                   data-testid={`whatsapp-btn-${b.id}`}
                                 >
                                   <NavIcon name="chat" size={11} /> Enviar no WhatsApp ({isMobile ? 'WhatsApp' : 'App'})
