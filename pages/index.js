@@ -408,9 +408,6 @@ export default function Home() {
     setActiveTab('chat');
     setChatView('conversas');
     await signOut();
-    if (typeof window !== 'undefined') {
-      router.replace('/', undefined, { shallow: true });
-    }
   };
 
   const handleDeleteConversation = async (conv) => {
