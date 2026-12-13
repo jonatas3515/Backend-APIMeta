@@ -28,6 +28,7 @@ const STATUS_LABELS = {
 };
 
 const EMPTY_FORM = { title: '', description: '', priority: 'media', due_date: '', case_id: '', client_name: '' };
+const PAGE_SIZE = 25;
 
 function statusOf(task) {
   return task.status || (task.done ? 'concluida' : 'pendente');
@@ -44,6 +45,8 @@ export default function TarefasPanel() {
   const [filterStatus, setFilterStatus] = useState('todas');
   const [filterClient, setFilterClient] = useState('');
   const [search, setSearch] = useState('');
+  const [view, setView] = useState('aberto'); // 'aberto' | 'concluidas'
+  const [page, setPage] = useState(1);
   const [modal, setModal] = useState(null); // { mode: 'new' | 'edit', form, id }
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
@@ -197,11 +200,39 @@ export default function TarefasPanel() {
   }, [tasks, filterStatus, filterPriority, filterClient, search]);
 
   const pendentes = useMemo(() => filtered.filter((t) => statusOf(t) !== 'concluida' && statusOf(t) !== 'cancelada'), [filtered]);
-  const concluidas = useMemo(() => filtered.filter((t) => statusOf(t) === 'concluida'), [filtered]);
-  const atrasadas = useMemo(() => pendentes.filter((t) => classificar(t) === 'atrasada'), [pendentes]);
-  const deHoje = useMemo(() => pendentes.filter((t) => classificar(t) === 'hoje'), [pendentes]);
-  const proximos = useMemo(() => pendentes.filter((t) => classificar(t) === 'proximos'), [pendentes]);
-  const outras = useMemo(() => pendentes.filter((t) => classificar(t) === 'outras'), [pendentes]);
+  const fechadas = useMemo(() => filtered.filter((t) => statusOf(t) === 'concluida' || statusOf(t) === 'cancelada'), [filtered]);
+  const atrasadasAll = useMemo(() => pendentes.filter((t) => classificar(t) === 'atrasada'), [pendentes]);
+
+  // Paginação: 25 tarefas por página na aba ativa; volta para a página 1
+  // sempre que aba ou filtros/busca mudam.
+  const listForView = view === 'concluidas' ? fechadas : pendentes;
+  const totalPages = Math.max(1, Math.ceil(listForView.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = useMemo(
+    () => listForView.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [listForView, safePage]
+  );
+
+  useEffect(() => { setPage(1); }, [view, filterStatus, filterPriority, filterClient, search]);
+
+  const atrasadas = useMemo(() => pageItems.filter((t) => classificar(t) === 'atrasada'), [pageItems]);
+  const deHoje = useMemo(() => pageItems.filter((t) => classificar(t) === 'hoje'), [pageItems]);
+  const proximos = useMemo(() => pageItems.filter((t) => classificar(t) === 'proximos'), [pageItems]);
+  const outras = useMemo(() => pageItems.filter((t) => classificar(t) === 'outras'), [pageItems]);
+
+  const pageNumbers = useMemo(() => {
+    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    const set = new Set([1, 2, totalPages - 1, totalPages, safePage - 1, safePage, safePage + 1].filter((p) => p >= 1 && p <= totalPages));
+    const arr = [...set].sort((a, b) => a - b);
+    const out = [];
+    let prev = 0;
+    for (const p of arr) {
+      if (p - prev > 1) out.push('…');
+      out.push(p);
+      prev = p;
+    }
+    return out;
+  }, [totalPages, safePage]);
 
   const renderCard = (t) => {
     const st = statusOf(t);
@@ -334,13 +365,13 @@ export default function TarefasPanel() {
             <div className="text-3xl font-bold text-blue-400">{pendentes.length}</div>
             <div className="text-xs text-gray-400 mt-1 font-medium">Tarefas Pendentes</div>
           </div>
-          <div className={`rounded-xl p-4 text-center shadow-sm border ${atrasadas.length > 0 ? 'bg-red-950/20 border-red-800/40' : 'bg-[#1B1D1E] border-gray-800'}`}>
-            <div className={`text-3xl font-bold ${atrasadas.length > 0 ? 'text-red-400' : 'text-gray-300'}`}>{atrasadas.length}</div>
+          <div className={`rounded-xl p-4 text-center shadow-sm border ${atrasadasAll.length > 0 ? 'bg-red-950/20 border-red-800/40' : 'bg-[#1B1D1E] border-gray-800'}`}>
+            <div className={`text-3xl font-bold ${atrasadasAll.length > 0 ? 'text-red-400' : 'text-gray-300'}`}>{atrasadasAll.length}</div>
             <div className="text-xs text-gray-400 mt-1 font-medium">Atrasadas</div>
           </div>
           <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl p-4 text-center shadow-sm">
-            <div className="text-3xl font-bold text-emerald-400">{concluidas.length}</div>
-            <div className="text-xs text-gray-400 mt-1 font-medium">Tarefas Concluídas</div>
+            <div className="text-3xl font-bold text-emerald-400">{fechadas.length}</div>
+            <div className="text-xs text-gray-400 mt-1 font-medium">Concluídas / Canceladas</div>
           </div>
           <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl p-4 text-center shadow-sm">
             <div className="text-3xl font-bold text-gray-200">{filtered.length}</div>
@@ -406,10 +437,30 @@ export default function TarefasPanel() {
           </div>
         </div>
 
-        {/* Seções agrupadas por urgência */}
+        {/* Abas: Em aberto / Concluídas */}
+        <div className="flex items-center gap-2 flex-wrap" data-testid="tasks-tabs">
+          <button
+            type="button"
+            data-testid="tasks-tab-open"
+            onClick={() => setView('aberto')}
+            className={`${view === 'aberto' ? 'nc-btn-accent font-bold' : 'nc-btn font-semibold'} px-3 py-1.5 rounded-md text-xs transition shadow-sm inline-flex items-center gap-1.5`}
+          >
+            <NavIcon name="clock" size={12} /> Em aberto ({pendentes.length})
+          </button>
+          <button
+            type="button"
+            data-testid="tasks-tab-done"
+            onClick={() => setView('concluidas')}
+            className={`${view === 'concluidas' ? 'nc-btn-accent font-bold' : 'nc-btn font-semibold'} px-3 py-1.5 rounded-md text-xs transition shadow-sm inline-flex items-center gap-1.5`}
+          >
+            <NavIcon name="check" size={12} /> Concluídas ({fechadas.length})
+          </button>
+        </div>
+
+        {/* Lista da aba ativa (paginada em 25 itens) */}
         {loading ? (
           <p className="text-center py-8 text-gray-500 text-sm">Carregando tarefas...</p>
-        ) : (
+        ) : view === 'aberto' ? (
           <div className="space-y-6">
             {atrasadas.length > 0 && (
               <div className="bg-[#1B1D1E] rounded-xl border border-red-900/40 p-4 shadow-sm">
@@ -447,39 +498,82 @@ export default function TarefasPanel() {
               </div>
             )}
 
-            {pendentes.length === 0 && concluidas.length === 0 && (
-              <div className="bg-[#1B1D1E] rounded-xl border border-dashed border-[#2A2D2F] p-8 text-center text-gray-500 shadow-sm">
-                <div className="w-12 h-12 nc-badge nc-badge-neutral rounded-full flex items-center justify-center mx-auto mb-3">
-                  <NavIcon name="note" size={20} />
+            {pageItems.length === 0 && (
+              filtered.length === 0 ? (
+                <div className="bg-[#1B1D1E] rounded-xl border border-dashed border-[#2A2D2F] p-8 text-center text-gray-500 shadow-sm">
+                  <div className="w-12 h-12 nc-badge nc-badge-neutral rounded-full flex items-center justify-center mx-auto mb-3">
+                    <NavIcon name="note" size={20} />
+                  </div>
+                  <h4 className="font-semibold text-gray-100 text-sm mb-1">Nenhuma tarefa cadastrada ainda</h4>
+                  <p className="text-xs text-gray-500 mb-4 max-w-md mx-auto">
+                    Organize diligências, protocolos, contatos com clientes e tarefas internas do escritório vinculadas aos casos ou avulsas.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={openNew}
+                    className="nc-btn-accent px-4 py-2 font-bold rounded-lg text-xs shadow inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <NavIcon name="plus" size={12} /> Criar Primeira Tarefa
+                  </button>
                 </div>
-                <h4 className="font-semibold text-gray-100 text-sm mb-1">Nenhuma tarefa cadastrada ainda</h4>
-                <p className="text-xs text-gray-500 mb-4 max-w-md mx-auto">
-                  Organize diligências, protocolos, contatos com clientes e tarefas internas do escritório vinculadas aos casos ou avulsas.
-                </p>
-                <button
-                  type="button"
-                  onClick={openNew}
-                  className="nc-btn-accent px-4 py-2 font-bold rounded-lg text-xs shadow inline-flex items-center gap-1.5 transition-colors"
-                >
-                  <NavIcon name="plus" size={12} /> Criar Primeira Tarefa
-                </button>
-              </div>
+              ) : (
+                <div className="bg-[#1B1D1E] rounded-xl border border-gray-800 p-8 text-center text-gray-500 shadow-sm">
+                  <p>Nenhuma tarefa em aberto com os filtros atuais.</p>
+                </div>
+              )
             )}
-
-            {pendentes.length === 0 && concluidas.length > 0 && (
-              <div className="bg-[#1B1D1E] rounded-xl border border-gray-800 p-8 text-center text-gray-500 shadow-sm">
-                <p>Nenhuma tarefa pendente com os filtros atuais (todas as tarefas estão concluídas!).</p>
-              </div>
-            )}
-
-            {concluidas.length > 0 && (
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {pageItems.length > 0 ? (
               <div className="bg-[#1B1D1E] rounded-xl border border-gray-800 p-4 shadow-sm">
                 <h3 className="text-sm font-bold text-emerald-400 mb-3 flex items-center gap-2">
-                  <NavIcon name="check" size={14} /> Concluídas ({concluidas.length})
+                  <NavIcon name="check" size={14} /> Concluídas / Canceladas ({fechadas.length})
                 </h3>
-                <div className="space-y-3">{concluidas.map(renderCard)}</div>
+                <div className="space-y-3">{pageItems.map(renderCard)}</div>
+              </div>
+            ) : (
+              <div className="bg-[#1B1D1E] rounded-xl border border-gray-800 p-8 text-center text-gray-500 shadow-sm">
+                <p>Nenhuma tarefa concluída ou cancelada com os filtros atuais.</p>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Paginação (25 por página) */}
+        {!loading && totalPages > 1 && (
+          <div className="flex items-center justify-center gap-1.5 flex-wrap" data-testid="tasks-pagination">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage(safePage - 1)}
+              className="nc-btn px-2.5 py-1.5 rounded-md text-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1"
+              data-testid="tasks-page-prev"
+            >
+              <NavIcon name="arrow-in" size={12} /> Anterior
+            </button>
+            {pageNumbers.map((p, i) => (p === '…' ? (
+              <span key={`e${i}`} className="px-1.5 text-xs text-gray-500">…</span>
+            ) : (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPage(p)}
+                className={`${p === safePage ? 'nc-btn-accent font-bold' : 'nc-btn font-semibold'} px-2.5 py-1.5 rounded-md text-xs transition`}
+                data-testid={`tasks-page-${p}`}
+              >
+                {p}
+              </button>
+            )))}
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage(safePage + 1)}
+              className="nc-btn px-2.5 py-1.5 rounded-md text-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1"
+              data-testid="tasks-page-next"
+            >
+              Próxima <NavIcon name="arrow-out" size={12} />
+            </button>
           </div>
         )}
 

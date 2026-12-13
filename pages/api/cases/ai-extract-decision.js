@@ -159,7 +159,13 @@ Regras Cruciais:
       * Se o prazo corre EXCLUSIVAMENTE para a parte contrária à que o escritório representa (ex: "Intime-se o exequente para manifestar-se sobre o desbloqueio" quando defendemos a executada), preencha 'prazo.destinatario' com o polo contrário ('autor' se representamos o réu, 'reu' se representamos o autor) e NÃO crie tarefa de prazo — esse prazo NÃO será lançado no caso.
       * Prazo para 'ambos' (ambas as partes intimadas a se manifestar) continua sendo prazo do escritório.
 
-   E) ANTI-DUPLICIDADE E TAREFAS OBSOLETAS:
+   E) CALENDÁRIO FORENSE (ART. 219, 220 E 224 DO CPC):
+      * Dias de recesso forense (20 de dezembro a 20 de janeiro, inclusive, em todos os anos) NÃO contam em prazos de dias úteis.
+      * Feriados nacionais (fixos e móveis como Carnaval, Sexta-feira Santa e Corpus Christi) e fins de semana NÃO contam em prazos de dias úteis.
+      * Em prazo de dias corridos, se o vencimento cair em sábado, domingo, feriado ou recesso, prorroga-se para o primeiro dia útil seguinte.
+      * Ao sugerir 'sugestao_data_limite' a partir de 'data_ato' + 'dias' + 'tipo_dias', aplique essas regras (ex.: intimação em dezembro com prazo que atravessa o recesso só retoma a contagem em 21/01).
+
+   F) ANTI-DUPLICIDADE E TAREFAS OBSOLETAS:
       * Se o 'Contexto do Caso Atual' listar tarefas abertas já existentes, NÃO repita nenhuma delas em 'tarefas_sugeridas' (nenhuma variação do mesmo título/sentido).
       * Se este ato tornou alguma tarefa aberta obsoleta (ex: bloqueio SISBAJUD cancelado/desbloqueado torna obsoleta a tarefa "Avaliar impenhorabilidade/excesso de execução"), copie o título EXATO dela em 'tarefas_obsoletas_sugeridas'. A decisão final de concluir/cancelar é SEMPRE do advogado — apenas sinalize.
 6. REGRAS CRÍTICAS PARA 'tipo_de_prazo', 'audiencia' E EVENTOS PASSADOS:
