@@ -5,6 +5,7 @@ import { safeError } from '../lib/safeLogger';
 import useRefreshOnFocus from '../lib/useRefreshOnFocus';
 import AgendaPanel from './AgendaPanel';
 import { parseDateOnlyLocal } from '../lib/dateOnly';
+import NavIcon from './NavIcons';
 
 const FERIADOS = {
   '01-01': 'Confraternização Universal',
@@ -226,17 +227,17 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
       }).catch((error) => null);
 
       if (!data || data.deadline_date !== null) {
-        setFeedbackMsg('⚠️ Não foi possível confirmar a baixa (o prazo pode ter sido alterado por outro usuário).');
+        setFeedbackMsg({ type: 'error', text: 'Não foi possível confirmar a baixa (o prazo pode ter sido alterado por outro usuário).' });
         setTimeout(() => setFeedbackMsg(null), 5000);
         return;
       }
 
       setCases((prev) => prev.map((c) => (c.id === caseItem.id ? { ...c, deadline_date: null, deadline_type: null } : c)));
-      setFeedbackMsg(`✓ Audiência/prazo de "${caseItem.title}" marcado como cumprido! O processo permanece ativo.`);
+      setFeedbackMsg({ type: 'success', text: `Audiência/prazo de "${caseItem.title}" marcado como cumprido! O processo permanece ativo.` });
       setTimeout(() => setFeedbackMsg(null), 4000);
     } catch (e) {
       safeError('calendar_cumprir_error', e, { component: 'MonthlyCalendarPanel' });
-      setFeedbackMsg('⚠️ Erro ao confirmar a baixa do prazo no banco. A pendência foi mantida.');
+      setFeedbackMsg({ type: 'error', text: 'Erro ao confirmar a baixa do prazo no banco. A pendência foi mantida.' });
       setTimeout(() => setFeedbackMsg(null), 5000);
     }
   };
@@ -248,7 +249,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-800">
           <div>
             <h1 className="text-xl md:text-2xl font-bold flex items-center gap-2 text-white">
-              <span>🗓️</span> Calendário & Agenda de Prazos
+              <NavIcon name="calendar" size={20} /> Calendário & Agenda de Prazos
             </h1>
             <p className="text-xs text-gray-400 mt-0.5">
               Visualização integrada da grade mensal, aniversariantes do escritório e prazos da agenda detalhada
@@ -260,40 +261,43 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
               onClick={() => setViewMode('unificado')}
               className={`px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 ${
                 viewMode === 'unificado'
-                  ? 'bg-nc-yellow text-nc-black shadow-sm'
+                  ? 'nc-btn-accent shadow-sm'
                   : 'text-gray-400 hover:text-white hover:bg-gray-800/40'
               }`}
               title="Exibe o calendário mensal em cima e a lista da agenda logo abaixo"
+              data-testid="cal-view-unificado"
             >
-              <span>🌟</span> Visão Unificada
+              <NavIcon name="sparkles" size={12} /> Visão Unificada
             </button>
             <button
               onClick={() => setViewMode('calendar')}
               className={`px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 ${
                 viewMode === 'calendar'
-                  ? 'bg-nc-yellow text-nc-black shadow-sm'
+                  ? 'nc-btn-accent shadow-sm'
                   : 'text-gray-400 hover:text-white hover:bg-gray-800/40'
               }`}
+              data-testid="cal-view-calendar"
             >
-              <span>🗓️</span> Grade Mensal
+              <NavIcon name="calendar" size={12} /> Grade Mensal
             </button>
             <button
               onClick={() => setViewMode('agenda')}
               className={`px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 ${
                 viewMode === 'agenda'
-                  ? 'bg-nc-yellow text-nc-black shadow-sm'
+                  ? 'nc-btn-accent shadow-sm'
                   : 'text-gray-400 hover:text-white hover:bg-gray-800/40'
               }`}
+              data-testid="cal-view-agenda"
             >
-              <span>📋</span> Agenda & Prazos
+              <NavIcon name="tasks" size={12} /> Agenda & Prazos
             </button>
           </div>
         </div>
 
         {/* FEEDBACK DE AÇÃO */}
         {feedbackMsg && (
-          <div className="p-3 rounded-lg bg-green-50 border border-green-200 text-green-700 text-sm font-medium animate-fadeIn">
-            ✓ {feedbackMsg}
+          <div className={`p-3 rounded-lg text-sm font-medium animate-fadeIn border ${feedbackMsg.type === 'error' ? 'bg-red-50 border-red-200 text-red-700' : 'bg-green-50 border-green-200 text-green-700'}`}>
+            {feedbackMsg.text}
           </div>
         )}
 
@@ -305,14 +309,14 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
               <div className="lg:col-span-3 bg-[#1B1D1E] rounded-xl border border-gray-800 p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-4 bg-[#1E2022] border-b border-gray-800 text-gray-100 rounded-t-lg -m-5 mb-5 px-5 py-3">
                   <h2 className="text-lg font-bold capitalize text-white flex items-center gap-2">
-                    <span>📅</span> {MONTH_NAMES[month]} {year}
+                    <NavIcon name="calendar" size={16} /> {MONTH_NAMES[month]} {year}
                   </h2>
                   <div className="flex items-center gap-1.5">
-                    <button onClick={() => setCursor(new Date(year - 1, month, 1))} className="px-2.5 py-1 rounded bg-[#181A1B] border border-gray-700 hover:bg-gray-800 text-gray-200 text-xs font-bold" title="Ano anterior">«</button>
-                    <button onClick={prev} className="px-2.5 py-1 rounded bg-[#181A1B] border border-gray-700 hover:bg-gray-800 text-gray-200 text-xs font-bold" title="Mês anterior">‹</button>
-                    <button onClick={goToday} className="px-2.5 py-1 rounded bg-nc-yellow text-nc-black hover:bg-yellow-400 text-xs font-bold shadow-sm">Hoje</button>
-                    <button onClick={next} className="px-2.5 py-1 rounded bg-[#181A1B] border border-gray-700 hover:bg-gray-800 text-gray-200 text-xs font-bold" title="Próximo mês">›</button>
-                    <button onClick={() => setCursor(new Date(year + 1, month, 1))} className="px-2.5 py-1 rounded bg-[#181A1B] border border-gray-700 hover:bg-gray-800 text-gray-200 text-xs font-bold" title="Próximo ano">»</button>
+                    <button onClick={() => setCursor(new Date(year - 1, month, 1))} className="px-2.5 py-1 rounded nc-btn text-xs font-bold" title="Ano anterior">«</button>
+                    <button onClick={prev} className="px-2.5 py-1 rounded nc-btn text-xs font-bold" title="Mês anterior">‹</button>
+                    <button onClick={goToday} className="px-2.5 py-1 rounded nc-btn-accent text-xs font-bold shadow-sm">Hoje</button>
+                    <button onClick={next} className="px-2.5 py-1 rounded nc-btn text-xs font-bold" title="Próximo mês">›</button>
+                    <button onClick={() => setCursor(new Date(year + 1, month, 1))} className="px-2.5 py-1 rounded nc-btn text-xs font-bold" title="Próximo ano">»</button>
                   </div>
                 </div>
 
@@ -360,8 +364,8 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                             {day.getDate()}
                           </span>
                           {dayBdays.length > 0 && (
-                            <span className="text-[9px] font-bold text-emerald-400 bg-emerald-950/50 px-1 py-0.5 rounded border border-emerald-800/50">
-                              ({dayBdays.length}) 🎂
+                            <span className="text-[9px] font-bold text-emerald-400 bg-emerald-950/50 px-1 py-0.5 rounded border border-emerald-800/50 inline-flex items-center gap-0.5">
+                              ({dayBdays.length}) <NavIcon name="cake" size={9} />
                             </span>
                           )}
                         </div>
@@ -384,7 +388,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                               }`}
                               title={c.title}
                             >
-                              {Number(c.case_value) > 0 ? '💰' : '⏰'} {c.title}
+                              <NavIcon name={Number(c.case_value) > 0 ? 'money' : 'clock'} size={9} className="inline-block align-[-1px]" /> {c.title}
                             </p>
                           ))}
                           {dayCases.length > 2 && (
@@ -400,7 +404,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                 {monthFeriados.length > 0 && (
                   <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
                     <h4 className="text-xs font-bold text-red-800 mb-1 flex items-center gap-1">
-                      <span>🇧🇷</span> Feriados Nacionais do Mês
+                      <NavIcon name="flag" size={12} /> Feriados Nacionais do Mês
                     </h4>
                     <ul className="text-[11px] text-red-700 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1">
                       {monthFeriados.map((f) => (
@@ -418,7 +422,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                 {/* Aniversariantes */}
                 <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-sm p-4">
                   <h3 className="font-bold text-sm text-white mb-3 flex items-center gap-2">
-                    <span>🎂</span> Aniversariantes - {selectedDay.toLocaleDateString('pt-BR')}
+                    <NavIcon name="cake" size={14} /> Aniversariantes - {selectedDay.toLocaleDateString('pt-BR')}
                   </h3>
                   {selectedBirthdays.length === 0 ? (
                     <p className="text-xs text-gray-500 text-center py-3">Nenhum aniversariante neste dia.</p>
@@ -439,7 +443,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                           <li key={b.id} className="text-xs text-gray-200 bg-[#1E2022] p-2.5 rounded-lg border border-[#2A2D2F] space-y-2">
                             <div className="flex items-center justify-between">
                               <span className="font-semibold text-white">{b.client_name || 'Cliente'}</span>
-                              <span className="text-[10px] text-amber-400 font-bold bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-800/50">🎂 Aniversário</span>
+                              <span className="nc-badge nc-badge-amber px-1.5 py-0.5 text-[10px] font-bold inline-flex items-center gap-1"><NavIcon name="cake" size={10} /> Aniversário</span>
                             </div>
                             {cleanPhone && (
                               <div className="space-y-1.5 pt-1">
@@ -450,7 +454,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                                   className="w-full text-center flex items-center justify-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shadow-sm"
                                   data-testid={`whatsapp-btn-${b.id}`}
                                 >
-                                  <span>💬</span> Enviar no WhatsApp ({isMobile ? 'WhatsApp' : 'App'})
+                                  <NavIcon name="chat" size={11} /> Enviar no WhatsApp ({isMobile ? 'WhatsApp' : 'App'})
                                 </a>
                                 {!isMobile && (
                                   <a
@@ -475,7 +479,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                 {/* Prazos do dia selecionado */}
                 <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-sm p-4">
                   <h3 className="font-bold text-sm text-white mb-3 flex items-center gap-2">
-                    <span>⏰</span> Prazos de {selectedDay.toLocaleDateString('pt-BR')}
+                    <NavIcon name="clock" size={14} /> Prazos de {selectedDay.toLocaleDateString('pt-BR')}
                   </h3>
                   {selectedDeadlines.length === 0 ? (
                     <p className="text-xs text-gray-500 text-center py-3">Nenhum prazo neste dia.</p>
@@ -488,16 +492,16 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                             {c.client_name && <p className="text-[11px] text-gray-400">Cliente: {c.client_name}</p>}
                             {Number(c.case_value) > 0 && (
                               <p className="text-[11px] font-bold text-emerald-400 mt-0.5">
-                                💰 {Number(c.case_value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                <NavIcon name="money" size={11} className="inline-block align-[-1px]" /> {Number(c.case_value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                               </p>
                             )}
                           </div>
                           <button
                             onClick={() => handleMarcarCumprido(c)}
-                            className="text-[10px] px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold whitespace-nowrap shadow-sm"
+                            className="text-[10px] px-2 py-1 rounded nc-btn-accent font-bold whitespace-nowrap shadow-sm inline-flex items-center gap-1"
                             title="Marcar como cumprido"
                           >
-                            ✓ Cumprir
+                            <NavIcon name="check" size={10} /> Cumprir
                           </button>
                         </li>
                       ))}
@@ -516,7 +520,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
               <div className="flex items-center gap-3 mb-4 pt-2">
                 <div className="h-px bg-gray-800 flex-1" />
                 <span className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
-                  <span>📋</span> Detalhamento da Agenda & Prazos
+                  <NavIcon name="tasks" size={12} /> Detalhamento da Agenda & Prazos
                 </span>
                 <div className="h-px bg-gray-800 flex-1" />
               </div>

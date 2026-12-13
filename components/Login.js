@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../lib/useAuth';
+import NavIcon from './NavIcons';
 
 const REMEMBER_EMAIL_KEY = 'nc_remember_email';
+const FORGOT_GENERIC_MSG = 'Se este e-mail estiver cadastrado e ativo, você receberá um link para redefinir sua senha.';
 
 export default function Login({ onLogin }) {
   const [email, setEmail] = useState('');
@@ -10,6 +12,10 @@ export default function Login({ onLogin }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotSent, setForgotSent] = useState(false);
+  const [forgotError, setForgotError] = useState('');
   const { signIn } = useAuth();
 
   useEffect(() => {
@@ -48,6 +54,104 @@ export default function Login({ onLogin }) {
       setLoading(false);
     }
   };
+
+  const handleForgot = async (e) => {
+    e.preventDefault();
+    if (forgotLoading) return;
+    setForgotError('');
+    setForgotSent(false);
+    setForgotLoading(true);
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setForgotSent(true);
+      } else {
+        setForgotError(data?.error || 'Não foi possível enviar o e-mail de redefinição. Tente novamente.');
+      }
+    } catch {
+      setForgotError('Não foi possível enviar o e-mail de redefinição. Tente novamente.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  if (forgotMode) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-nc-black">
+        <img
+          src="/JusJNC_White.png"
+          alt="JusJNC"
+          className="h-28 w-auto mx-auto mb-3 object-contain"
+        />
+        <h1 className="text-center text-white text-xl md:text-2xl font-bold tracking-tight mb-1">Recuperar acesso</h1>
+        <p className="text-center text-gray-200 text-sm md:text-base font-medium mb-6">Enviaremos um link de redefinição para o seu e-mail</p>
+
+        <div className="bg-[#1B1D1E] rounded-nc shadow-card p-8 w-full max-w-md border border-[#2A2D2F]">
+          {forgotSent ? (
+            <div className="space-y-4">
+              <div className="bg-[#1E2022] border border-emerald-500/40 text-emerald-300 px-4 py-3 rounded-nc text-sm" data-testid="forgot-sent">
+                {FORGOT_GENERIC_MSG}
+              </div>
+              <button
+                type="button"
+                onClick={() => { setForgotMode(false); setForgotSent(false); }}
+                className="w-full nc-btn font-semibold py-2.5 rounded-lg transition inline-flex items-center justify-center gap-2"
+              >
+                <NavIcon name="back" size={14} /> Voltar ao login
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleForgot} className="space-y-6">
+              <div>
+                <label className="block text-sm font-semibold text-gray-100 mb-2">
+                  Email cadastrado
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="nc-input py-3"
+                  placeholder="seu@email.com"
+                  required
+                  data-testid="forgot-email"
+                />
+              </div>
+
+              {forgotError && (
+                <div className="bg-[#1E2022] border border-red-400 text-red-700 px-4 py-3 rounded-nc" role="alert">
+                  {forgotError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={forgotLoading || !email.trim()}
+                className="w-full nc-btn-accent font-bold py-3 rounded-lg transition disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                data-testid="forgot-submit"
+              >
+                <NavIcon name="send" size={14} /> {forgotLoading ? 'Enviando...' : 'Enviar link de redefinição'}
+              </button>
+
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => { setForgotMode(false); setForgotError(''); }}
+                  className="text-xs text-gray-400 hover:text-gray-100 transition inline-flex items-center gap-1.5"
+                >
+                  <NavIcon name="back" size={12} /> Voltar ao login
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-nc-black">
@@ -93,7 +197,7 @@ export default function Login({ onLogin }) {
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-100"
               >
-                {showPassword ? '👁️' : '👁️‍🗨️'}
+                <NavIcon name="eye" size={16} />
               </button>
             </div>
           </div>
@@ -124,6 +228,17 @@ export default function Login({ onLogin }) {
           >
             {loading ? 'Entrando...' : 'Entrar'}
           </button>
+
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={() => setForgotMode(true)}
+              className="text-xs text-gray-400 hover:text-nc-yellow transition inline-flex items-center gap-1.5"
+              data-testid="forgot-password-link"
+            >
+              <NavIcon name="lock" size={12} /> Esqueci minha senha
+            </button>
+          </div>
         </form>
         <div className="mt-4 text-center">
           <a href="/" className="text-xs text-gray-400 hover:text-gray-100 transition">

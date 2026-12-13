@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
+import NavIcon from './NavIcons';
 
 const DOC_TYPES = ['modelo_peca', 'clausula', 'tese', 'checklist', 'jurisprudencia'];
 const STATUS_OPTIONS = ['rascunho', 'revisado', 'aprovado'];
@@ -120,7 +121,7 @@ export default function KnowledgeBaseManager() {
     if (newStatus === 'aprovado') {
       const ok = window.confirm(
         'Aprovar este documento?\n\n' +
-        '⚠️ Revise anonimização, artigos e jurisprudência antes de aprovar.\n' +
+        'Revise anonimização, artigos e jurisprudência antes de aprovar.\n' +
         'Após a aprovação, ele passará a ser utilizado pelo Assistente IA.'
       );
       if (!ok) return;
@@ -148,9 +149,9 @@ export default function KnowledgeBaseManager() {
 
   const statusBadge = (status) => {
     const colors = {
-      rascunho: 'bg-[#1E2022] text-gray-300 border border-gray-700',
-      revisado: 'bg-yellow-950/60 text-yellow-300 border border-yellow-800/50',
-      aprovado: 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/50'
+      rascunho: 'nc-badge nc-badge-neutral',
+      revisado: 'nc-badge nc-badge-amber',
+      aprovado: 'nc-badge nc-badge-emerald'
     };
     return (
       <span className={`text-xs px-2 py-1 rounded ${colors[status] || colors.rascunho}`}>
@@ -163,9 +164,11 @@ export default function KnowledgeBaseManager() {
     <div className="w-full min-w-0 max-w-full overflow-x-hidden p-3 sm:p-6 bg-nc-surface min-h-full max-h-screen overflow-y-auto pb-24 md:pb-6">
       <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-4 mb-6">
         <div>
-          <h2 className="text-2xl font-bold">📚 Base de Conhecimento (RAG)</h2>
-          <p className="text-sm text-yellow-600 mt-1">
-            ⚠️ Revise anonimização, artigos e jurisprudência antes de aprovar.
+          <h2 className="text-2xl font-bold flex items-center gap-2"><NavIcon name="knowledge" size={22} /> Base de Conhecimento (RAG)</h2>
+          <p className="text-sm mt-1 flex items-center gap-1.5">
+            <span className="nc-badge nc-badge-amber px-2 py-0.5 text-xs font-semibold inline-flex items-center gap-1">
+              <NavIcon name="warning" size={11} /> Revise anonimização, artigos e jurisprudência antes de aprovar.
+            </span>
           </p>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto">
@@ -189,9 +192,9 @@ export default function KnowledgeBaseManager() {
             </select>
             <button
               onClick={openCreate}
-              className="flex-1 sm:flex-none px-2.5 py-1.5 bg-nc-yellow text-nc-black font-semibold rounded-md hover:bg-yellow-400 text-xs whitespace-nowrap transition"
+              className="flex-1 sm:flex-none px-2.5 py-1.5 nc-btn-accent font-semibold rounded-md text-xs whitespace-nowrap transition inline-flex items-center gap-1"
             >
-              + Novo
+              <NavIcon name="plus" size={12} /> Novo
             </button>
           </div>
         </div>
@@ -261,9 +264,9 @@ export default function KnowledgeBaseManager() {
             <button
               onClick={handleSave}
               disabled={saving}
-              className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
+              className="px-4 py-2 nc-btn-accent rounded font-bold disabled:opacity-50 inline-flex items-center gap-1.5"
             >
-              {saving ? 'Salvando...' : 'Salvar'}
+              <NavIcon name="save" size={13} /> {saving ? 'Salvando...' : 'Salvar'}
             </button>
             <button
               onClick={closeForm}
@@ -298,24 +301,24 @@ export default function KnowledgeBaseManager() {
                   {doc.status !== 'aprovado' && (
                     <button
                       onClick={() => handleStatusChange(doc.id, 'aprovado')}
-                      className="text-xs px-2.5 py-1.5 bg-green-600 text-white rounded hover:bg-green-700"
+                      className="text-xs px-2.5 py-1.5 nc-btn-accent rounded font-semibold inline-flex items-center gap-1"
                     >
-                      Aprovar
+                      <NavIcon name="check" size={11} /> Aprovar
                     </button>
                   )}
                   {doc.status !== 'rascunho' && (
                     <button
                       onClick={() => handleStatusChange(doc.id, 'rascunho')}
-                      className="text-xs px-2.5 py-1.5 bg-yellow-600 text-white rounded hover:bg-yellow-700"
+                      className="text-xs px-2.5 py-1.5 nc-btn rounded font-semibold inline-flex items-center gap-1"
                     >
-                      Voltar a rascunho
+                      <NavIcon name="back" size={11} /> Voltar a rascunho
                     </button>
                   )}
                   <button
                     onClick={() => openEdit(doc)}
-                    className="text-xs px-2.5 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700"
+                    className="text-xs px-2.5 py-1.5 nc-btn rounded font-semibold inline-flex items-center gap-1"
                   >
-                    Editar
+                    <NavIcon name="pencil" size={11} /> Editar
                   </button>
                 </div>
               </div>
@@ -323,7 +326,7 @@ export default function KnowledgeBaseManager() {
               <div className="flex flex-wrap gap-1 max-w-full overflow-hidden mb-2">
                 {statusBadge(doc.status)}
                 {Array.isArray(doc.tags) && doc.tags.map(tag => (
-                  <span key={tag} className="text-xs px-2 py-1 bg-[#1E2022] text-gray-300 border border-gray-700 rounded">
+                  <span key={tag} className="nc-badge nc-badge-neutral text-xs px-2 py-1 rounded">
                     {tag}
                   </span>
                 ))}

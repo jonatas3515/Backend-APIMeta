@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { apiJson } from '../lib/apiClient';
+import NavIcon from './NavIcons';
 
 const AREAS = ['', 'civel', 'trabalhista', 'previdenciario', 'administrativo', 'consumidor', 'familia', 'tributario'];
 const TIPOS = ['', 'modelo_peca', 'clausula', 'tese', 'checklist', 'jurisprudencia'];
@@ -66,7 +67,7 @@ export default function OfficeAIAssistant() {
         document.execCommand('copy');
         document.body.removeChild(el);
       }
-      showFeedback('📋 Resposta copiada!');
+      showFeedback('Resposta copiada!');
     } catch (err) {
       showFeedback('Não foi possível copiar. Selecione o texto manualmente.');
     }
@@ -114,7 +115,7 @@ export default function OfficeAIAssistant() {
             content: saveForm.content
           })
         });
-        showFeedback('✅ Salvo como rascunho na Base de Conhecimento!');
+        showFeedback('Salvo como rascunho na Base de Conhecimento!');
       } else if (saveModal === 'template') {
         await apiJson('/api/templates', {
           method: 'POST',
@@ -125,7 +126,7 @@ export default function OfficeAIAssistant() {
             template_text: saveForm.template_text
           })
         });
-        showFeedback('✅ Salvo na biblioteca de Modelos de Documento!');
+        showFeedback('Salvo na biblioteca de Modelos de Documento!');
       }
       closeSaveModal();
     } catch (err) {
@@ -169,7 +170,7 @@ export default function OfficeAIAssistant() {
   return (
     <div className="w-full h-full flex flex-col bg-[#181A1B] text-gray-100">
       <div className="p-4 border-b border-gray-800 bg-[#1B1D1E] z-10">
-        <h1 className="text-2xl font-bold text-white mb-1">🧠 Assistente IA do Escritório</h1>
+        <h1 className="text-2xl font-bold text-white mb-1 flex items-center gap-2"><NavIcon name="bot" size={22} /> Assistente IA do Escritório</h1>
         <p className="text-xs text-gray-400">
           Consulte a base de conhecimento para rascunhos, modelos, teses e argumentos.
         </p>
@@ -233,9 +234,9 @@ export default function OfficeAIAssistant() {
           <button
             type="submit"
             disabled={loading || !query.trim()}
-            className="px-5 py-2.5 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-black font-bold rounded-xl text-sm shadow-sm transition disabled:opacity-50"
+            className="px-5 py-2.5 nc-btn-accent font-bold rounded-xl text-sm shadow-sm transition disabled:opacity-50 inline-flex items-center gap-1.5"
           >
-            {loading ? 'Consultando...' : 'Consultar IA'}
+            <NavIcon name="sparkles" size={14} /> {loading ? 'Consultando...' : 'Consultar IA'}
           </button>
           <span className="text-xs text-gray-500">
             As respostas são auxiliares e devem ser revisadas pelo advogado.
@@ -263,26 +264,26 @@ export default function OfficeAIAssistant() {
               <div className="flex gap-2">
                 <button
                   onClick={handleCopy}
-                  className="text-xs px-3 py-1.5 bg-[#1E2022] border border-[#2A2D2F] text-gray-300 hover:text-white rounded-lg hover:border-gray-600 transition"
+                  className="text-xs px-3 py-1.5 nc-btn rounded-lg transition inline-flex items-center gap-1 font-semibold"
                   title="Copiar resposta"
                 >
-                  📋 Copiar
+                  <NavIcon name="copy" size={11} /> Copiar
                 </button>
                 <button
                   onClick={openKnowledgeModal}
-                  className="text-xs px-3 py-1.5 bg-[#1E2022] border border-[#2A2D2F] text-gray-300 hover:text-white rounded-lg hover:border-gray-600 transition"
+                  className="text-xs px-3 py-1.5 nc-btn rounded-lg transition inline-flex items-center gap-1 font-semibold"
                   title="Salvar como rascunho na Base de Conhecimento"
                   data-testid="btn-save-knowledge"
                 >
-                  💾 Salvar na Base
+                  <NavIcon name="save" size={11} /> Salvar na Base
                 </button>
                 <button
                   onClick={openTemplateModal}
-                  className="text-xs px-3 py-1.5 bg-[#1E2022] border border-[#2A2D2F] text-gray-300 hover:text-white rounded-lg hover:border-gray-600 transition"
+                  className="text-xs px-3 py-1.5 nc-btn rounded-lg transition inline-flex items-center gap-1 font-semibold"
                   title="Salvar na biblioteca de modelos"
                   data-testid="btn-save-template"
                 >
-                  📄 Salvar como Modelo
+                  <NavIcon name="file" size={11} /> Salvar como Modelo
                 </button>
               </div>
             </div>
@@ -323,7 +324,7 @@ export default function OfficeAIAssistant() {
               />
               <div className="flex justify-end gap-2">
                 <button onClick={closeSaveModal} className="px-3 py-1.5 text-sm bg-gray-800 border border-gray-700 text-gray-300 rounded-lg" disabled={saving}>Cancelar</button>
-                <button onClick={confirmSave} className="px-4 py-1.5 text-sm bg-nc-yellow text-nc-black font-bold rounded-lg disabled:opacity-60" disabled={saving || !saveForm.title?.trim() || !saveForm.content?.trim()} data-testid="knowledge-confirm">
+                <button onClick={confirmSave} className="px-4 py-1.5 text-sm nc-btn-accent font-bold rounded-lg disabled:opacity-60" disabled={saving || !saveForm.title?.trim() || !saveForm.content?.trim()} data-testid="knowledge-confirm">
                   {saving ? 'Salvando...' : 'Salvar rascunho'}
                 </button>
               </div>
@@ -363,7 +364,7 @@ export default function OfficeAIAssistant() {
               />
               <div className="flex justify-end gap-2">
                 <button onClick={closeSaveModal} className="px-3 py-1.5 text-sm bg-gray-800 border border-gray-700 text-gray-300 rounded-lg" disabled={saving}>Cancelar</button>
-                <button onClick={confirmSave} className="px-4 py-1.5 text-sm bg-nc-yellow text-nc-black font-bold rounded-lg disabled:opacity-60" disabled={saving || !saveForm.name?.trim() || !saveForm.template_text?.trim()} data-testid="template-confirm">
+                <button onClick={confirmSave} className="px-4 py-1.5 text-sm nc-btn-accent font-bold rounded-lg disabled:opacity-60" disabled={saving || !saveForm.name?.trim() || !saveForm.template_text?.trim()} data-testid="template-confirm">
                   {saving ? 'Salvando...' : 'Salvar modelo'}
                 </button>
               </div>
@@ -376,7 +377,7 @@ export default function OfficeAIAssistant() {
             <h2 className="text-sm font-semibold text-white mb-2">Fontes consultadas</h2>
             <ul className="space-y-2">
               {sources.map((s, i) => (
-                <li key={`${s.title}-${s.type}-${i}`} className="text-xs text-gray-400 border-l-2 border-blue-500 pl-2">
+                <li key={`${s.title}-${s.type}-${i}`} className="text-xs text-gray-400 border-l-2 border-[var(--office-accent)] pl-2">
                   <strong>{s.title}</strong>
                   <span className="block text-gray-500">
                     {s.type} {s.area ? `· ${s.area}` : ''} {s.tribunal ? `· ${s.tribunal}` : ''}

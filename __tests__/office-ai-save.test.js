@@ -47,7 +47,7 @@ async function askWithFilters() {
 describe('OfficeAIAssistant - salvar resposta da IA', () => {
   test('exibe botoes de copiar, salvar na base e salvar como modelo apos resposta', async () => {
     await askWithFilters();
-    expect(screen.getByText('📋 Copiar')).toBeInTheDocument();
+    expect(screen.getByText('Copiar')).toBeInTheDocument();
     expect(screen.getByTestId('btn-save-knowledge')).toBeInTheDocument();
     expect(screen.getByTestId('btn-save-template')).toBeInTheDocument();
   });

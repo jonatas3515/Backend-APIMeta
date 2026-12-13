@@ -17,13 +17,18 @@ async function getUserFromToken(req) {
   return data.user;
 }
 
-async function canUseAssistant(userId) {
+const MATRIZ_OFFICE_ID = '00000000-0000-0000-0000-000000000001';
+
+async function getAssistantProfile(userId) {
   const { data } = await supabaseServer
     .from('users')
-    .select('role, is_active')
+    .select('role, is_active, office_id, is_master')
     .eq('auth_user_id', userId)
     .single();
-  return data?.is_active === true && ['admin', 'advogado', 'estagiario'].includes(data.role);
+  if (!data || data.is_active !== true || !['admin', 'advogado', 'estagiario'].includes(data.role)) {
+    return null;
+  }
+  return data;
 }
 
 function buildContext(chunks, maxChars = MAX_CONTEXT_LENGTH) {
@@ -51,10 +56,15 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'Não autenticado' });
   }
 
-  const allowed = await canUseAssistant(user.id);
-  if (!allowed) {
+  const profile = await getAssistantProfile(user.id);
+  if (!profile) {
     return res.status(403).json({ error: 'Permissão negada' });
   }
+  // Isolamento multi-escritório: usuários comuns só consultam documentos do
+  // próprio escritório; master/matriz mantém visão global.
+  const scopedOfficeId = (profile.is_master || profile.office_id === MATRIZ_OFFICE_ID)
+    ? null
+    : profile.office_id;
 
   const { query, area = null, tribunal = null, type = null } = req.body || {};
   const safeQuery = (query || '').trim().slice(0, MAX_QUERY_LENGTH);
@@ -76,7 +86,8 @@ export default async function handler(req, res) {
       area,
       tribunal,
       type,
-      limit: 8
+      limit: 8,
+      officeId: scopedOfficeId
     });
 
     safeLog('info', 'rag_search', {

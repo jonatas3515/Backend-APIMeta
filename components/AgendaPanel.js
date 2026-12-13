@@ -11,6 +11,7 @@ import { validateInternalNotificationRoute } from '../lib/notificationHelpers';
 import ExportButtons from './ExportButtons';
 import { exportAgendaPdf, exportAgendaExcel } from '../lib/export';
 import CaseCalendarSync from './CaseCalendarSync';
+import NavIcon from './NavIcons';
 
 export default function AgendaPanel() {
   const router = useRouter();
@@ -266,29 +267,29 @@ export default function AgendaPanel() {
     }
   };
 
-  const getPriorityIcon = (priority) => {
+  const getPriorityDot = (priority) => {
     switch (priority) {
       case 'alta':
-        return '🔴';
+        return 'bg-red-500';
       case 'media':
-        return '🟡';
+        return 'bg-amber-500';
       case 'baixa':
-        return '🟢';
+        return 'bg-blue-500';
       default:
-        return '⚪';
+        return 'bg-slate-500';
     }
   };
 
   const getItemTypeIcon = (itemType) => {
     switch (itemType) {
       case 'case_deadline':
-        return '⚖️';
+        return 'gavel';
       case 'reminder':
-        return '🔔';
+        return 'bell';
       case 'case_event':
-        return '📅';
+        return 'calendar';
       default:
-        return '📌';
+        return 'pin';
     }
   };
 
@@ -301,62 +302,62 @@ export default function AgendaPanel() {
     <div className="w-full bg-[#1B1D1E] rounded-xl border border-gray-800 text-gray-100 shadow-sm">
       {/* Header */}
       <div className="border-b border-gray-800 p-4">
-        <h2 className="text-xl sm:text-2xl font-bold mb-2 sm:mb-4 text-white">📅 Agenda</h2>
+        <h2 className="text-xl sm:text-2xl font-bold mb-2 sm:mb-4 text-white flex items-center gap-2"><NavIcon name="calendar" size={20} /> Agenda</h2>
         <div className="flex gap-2 flex-wrap mb-4">
           <button
             onClick={() => setActiveTab('past')}
             className={`px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold transition flex items-center gap-1.5 ${
               activeTab === 'past'
-                ? 'nc-btn-danger shadow-sm'
+                ? 'nc-btn-accent shadow-sm'
                 : 'bg-[#1E2022] text-gray-300 hover:text-white border border-[#2A2D2F]'
             }`}
             title="Mostrar prazos e compromissos que já passaram ou estão vencidos (Atalho: P)"
           >
-            <span>⏪</span> Já Passados
+            <NavIcon name="back" size={13} /> Já Passados
           </button>
           <button
             onClick={() => setActiveTab('today')}
             className={`px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold transition flex items-center gap-1.5 ${
               activeTab === 'today'
-                ? 'bg-nc-yellow text-nc-black shadow-sm font-bold'
+                ? 'nc-btn-accent shadow-sm font-bold'
                 : 'bg-[#1E2022] text-gray-300 hover:text-white border border-[#2A2D2F]'
             }`}
             title="Prazos e compromissos de hoje (Atalho: H)"
           >
-            <span>📆</span> Hoje
+            <NavIcon name="clock" size={13} /> Hoje
           </button>
           <button
             onClick={() => setActiveTab('week')}
             className={`px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold transition flex items-center gap-1.5 ${
               activeTab === 'week'
-                ? 'bg-nc-yellow text-nc-black shadow-sm font-bold'
+                ? 'nc-btn-accent shadow-sm font-bold'
                 : 'bg-[#1E2022] text-gray-300 hover:text-white border border-[#2A2D2F]'
             }`}
             title="Prazos para os próximos 7 dias (Atalho: 7)"
           >
-            <span>📊</span> Próximos 7 dias
+            <NavIcon name="calendar" size={13} /> Próximos 7 dias
           </button>
           <button
             onClick={() => setActiveTab('month')}
             className={`px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold transition flex items-center gap-1.5 ${
               activeTab === 'month'
-                ? 'bg-nc-yellow text-nc-black shadow-sm font-bold'
+                ? 'nc-btn-accent shadow-sm font-bold'
                 : 'bg-[#1E2022] text-gray-300 hover:text-white border border-[#2A2D2F]'
             }`}
             title="Prazos para os próximos 30 dias (Atalho: 3 0)"
           >
-            <span>📈</span> Próximos 30 dias
+            <NavIcon name="chart" size={13} /> Próximos 30 dias
           </button>
           <button
             onClick={() => setActiveTab('quarter')}
             className={`px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold transition flex items-center gap-1.5 ${
               activeTab === 'quarter'
-                ? 'bg-nc-yellow text-nc-black shadow-sm font-bold'
+                ? 'nc-btn-accent shadow-sm font-bold'
                 : 'bg-[#1E2022] text-gray-300 hover:text-white border border-[#2A2D2F]'
             }`}
             title="Prazos para os próximos 90 dias (Atalho: 9 0)"
           >
-            <span>🗓️</span> Próximos 90 dias
+            <NavIcon name="tasks" size={13} /> Próximos 90 dias
           </button>
         </div>
 
@@ -395,9 +396,10 @@ export default function AgendaPanel() {
           <button
             onClick={generateSummary}
             disabled={generatingSummary}
-            className="px-4 py-2 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-black rounded-lg disabled:opacity-50 text-sm font-bold shadow-sm transition"
+            className="px-4 py-2 nc-btn-accent rounded-lg disabled:opacity-50 text-sm font-bold shadow-sm transition inline-flex items-center gap-1.5"
           >
-            {generatingSummary ? '⏳ Gerando...' : '✨ Gerar Resumo com IA'}
+            <NavIcon name={generatingSummary ? 'hourglass' : 'sparkles'} size={14} />
+            {generatingSummary ? 'Gerando...' : 'Gerar Resumo com IA'}
           </button>
 
           <ExportButtons
@@ -446,20 +448,20 @@ export default function AgendaPanel() {
                 <button
                   onClick={handleCopyIcal}
                   disabled={!icalUrl}
-                    className="px-3 py-1.5 text-sm bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
+                    className="px-3 py-1.5 text-sm nc-btn-accent rounded disabled:opacity-50 font-semibold"
                 >
                   Copiar link iCal
                 </button>
                 <button
                   onClick={handleRegenerateIcal}
-                  className="px-3 py-1.5 text-sm bg-[#181A1B] hover:bg-[#2A2D2F] text-gray-200 rounded border border-[#2A2D2F] transition"
+                  className="px-3 py-1.5 text-sm nc-btn rounded font-semibold transition"
                 >
                   Novo link
                 </button>
                 <button
                   onClick={handleSyncSelected}
                   disabled={syncing || selectedItems.size === 0}
-                  className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                  className="px-3 py-1.5 text-sm nc-btn-accent rounded disabled:opacity-50 font-semibold"
                 >
                   {syncing ? 'Sincronizando...' : `Sincronizar selecionados (${selectedItems.size})`}
                 </button>
@@ -467,7 +469,7 @@ export default function AgendaPanel() {
                   <button
                     onClick={handleSyncAll}
                     disabled={batchSyncing}
-                    className="px-3 py-1.5 text-sm bg-indigo-600 text-white rounded hover:bg-indigo-700 disabled:opacity-50"
+                    className="px-3 py-1.5 text-sm nc-btn-accent rounded disabled:opacity-50 font-semibold"
                   >
                     {batchSyncing ? 'Sincronizando...' : 'Sincronizar Todos os Prazos'}
                   </button>
@@ -480,17 +482,17 @@ export default function AgendaPanel() {
 
       {/* Resumo */}
       {summary && (
-        <div className="p-4 bg-purple-50 border-b border-purple-200">
+        <div className="p-4 bg-[#1E2022] border-b border-[#2A2D2F]">
           <div className="flex justify-between items-start mb-2">
-            <h3 className="font-bold text-purple-900">📝 Resumo da Agenda</h3>
+            <h3 className="font-bold text-gray-100 flex items-center gap-1.5"><NavIcon name="note" size={14} /> Resumo da Agenda</h3>
             <button
               onClick={copyToClipboard}
-              className="text-xs bg-purple-600 text-white px-2 py-1 rounded hover:bg-purple-700"
+              className="text-xs nc-btn px-2 py-1 rounded inline-flex items-center gap-1 font-semibold"
             >
-              📋 Copiar
+              <NavIcon name="copy" size={11} /> Copiar
             </button>
           </div>
-          <p className="text-sm text-purple-800">{summary}</p>
+          <p className="text-sm text-gray-300">{summary}</p>
         </div>
       )}
 
@@ -521,7 +523,7 @@ export default function AgendaPanel() {
                       >
                         <div className="w-full flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2 mb-1.5" data-testid="agenda-item" data-item-type={item.item_type} data-item-id={item.case_id || item.event_id || item.conversation_id || item.id}>
-                            <span className="text-base flex-shrink-0">{getItemTypeIcon(item.item_type)}</span>
+                            <span className="text-base flex-shrink-0 text-gray-300"><NavIcon name={getItemTypeIcon(item.item_type)} size={15} /></span>
                             <span
                               className="font-semibold cursor-pointer hover:underline text-white text-sm sm:text-base break-words"
                               onClick={() => handleItemClick(item)}
@@ -567,13 +569,13 @@ export default function AgendaPanel() {
                                 type="checkbox"
                                 checked={selectedItems.has(`${item.item_type}:${item.case_id}`)}
                                 onChange={() => toggleSelectedItem(item)}
-                                className="h-4 w-4 rounded border-[#2A2D2F] text-blue-600 focus:ring-blue-500"
+                                className="h-4 w-4 rounded border-[#2A2D2F] accent-[var(--office-accent)]"
                                 title="Selecionar para sincronização em lote"
                               />
                               <span className="md:hidden">Selecionar</span>
                             </label>
                             <div className="flex items-center gap-1">
-                              <span className="text-sm md:text-base">{getPriorityIcon(item.priority)}</span>
+                              <span className={`w-2.5 h-2.5 rounded-full inline-block ${getPriorityDot(item.priority)}`} />
                               <span className="text-xs font-semibold capitalize text-gray-300">{item.priority}</span>
                             </div>
                           </div>

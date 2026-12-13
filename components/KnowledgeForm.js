@@ -86,7 +86,7 @@ export default function KnowledgeForm({ onSubmit, initial = {} }) {
 
       <button
         type="submit"
-        className="rounded bg-blue-600 px-4 py-2 text-white"
+        className="rounded nc-btn-accent px-4 py-2 font-bold"
         aria-label="Cadastrar documento"
       >
         Cadastrar
