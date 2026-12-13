@@ -22,7 +22,9 @@ function supabaseBuilder() {
     maybeSingle: jest.fn(() => chain),
     single: jest.fn(() => chain),
     then: (onFulfilled) => {
-      const next = global.__supabaseQueue ? global.__supabaseQueue.shift() : { data: null, error: null };
+      const next = global.__supabaseQueue && global.__supabaseQueue.length
+        ? global.__supabaseQueue.shift()
+        : { data: null, error: null };
       return onFulfilled ? onFulfilled(next) : Promise.resolve(next);
     }
   };

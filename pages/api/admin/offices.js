@@ -1,4 +1,5 @@
 import { withAuth, supabaseAdmin } from '@/lib/auth';
+import { DEFAULT_OFFICE_ID } from '@/lib/officeContext';
 import logger from '@/lib/logger';
 import { PLANS } from '@/lib/plans';
 
@@ -100,13 +101,14 @@ async function handler(req, res) {
       return res.status(405).json({ error: 'Método não permitido' });
     }
 
-    const { office_id, action, plan, days, name, phone, cnpj, valor, metodo, meses } = req.body || {};
+    const { office_id, action, plan, days, name, phone, cnpj, valor, metodo, meses, motivo } = req.body || {};
     if (!office_id || !action) {
       return res.status(400).json({ error: 'office_id e action são obrigatórios' });
     }
 
     const updates = { updated_at: new Date().toISOString() };
     let syncSubscription = null;
+    let trialAudit = null;
 
     if (action === 'activate' || action === 'unblock') {
       updates.status = 'active';
@@ -121,21 +123,36 @@ async function handler(req, res) {
       updates.plan = plan;
       syncSubscription = { plan, status: plan === 'trial' ? 'trialing' : 'active' };
     } else if (action === 'extend_trial' || action === 'grant_trial') {
-      const addDays = Number.isFinite(Number(days)) ? Number(days) : 30;
+      const addDays = Number.isFinite(Number(days))
+        ? Math.min(Math.max(Math.floor(Number(days)), 1), 365)
+        : 30;
       const { data: office, error: findError } = await supabaseAdmin
         .from('offices')
-        .select('trial_ends_at')
+        .select('trial_ends_at, name, plan')
         .eq('id', office_id)
         .single();
       if (findError || !office) {
         return res.status(404).json({ error: 'Escritório não encontrado' });
       }
-      const base = office.trial_ends_at && new Date(office.trial_ends_at) > new Date()
-        ? new Date(office.trial_ends_at)
-        : new Date();
+      // Nunca concede trial na matriz Neves & Costa
+      if (office_id === DEFAULT_OFFICE_ID || office.name?.includes('Neves & Costa')) {
+        return res.status(403).json({ error: 'Ação não permitida no escritório matriz' });
+      }
+      if (plan && !VALID_PLANS.includes(plan)) {
+        return res.status(400).json({ error: `Plano inválido. Válidos: ${VALID_PLANS.join(', ')}` });
+      }
+      const base = action === 'grant_trial'
+        ? new Date()
+        : (office.trial_ends_at && new Date(office.trial_ends_at) > new Date() ? new Date(office.trial_ends_at) : new Date());
       updates.trial_ends_at = new Date(base.getTime() + addDays * 24 * 60 * 60 * 1000).toISOString();
       updates.status = 'trial';
-      syncSubscription = { status: 'trialing', current_period_end: updates.trial_ends_at };
+      if (plan) updates.plan = plan;
+      syncSubscription = {
+        ...(plan ? { plan } : {}),
+        status: 'trialing',
+        current_period_end: updates.trial_ends_at
+      };
+      trialAudit = { days: addDays, plan: plan || office.plan, motivo: String(motivo || '').slice(0, 500) };
     } else if (action === 'add_payment') {
       const valorNum = Number(valor) || 99;
       const mesesNum = Number(meses) || 1;
@@ -176,12 +193,38 @@ async function handler(req, res) {
     }
 
     if (syncSubscription) {
-      const { error: syncError } = await supabaseAdmin
+      // Upsert seguro respeitando UNIQUE (office_id): atualiza a assinatura
+      // existente ou insere caso o escritório ainda não tenha registro.
+      const { data: existingSub } = await supabaseAdmin
         .from('subscriptions')
-        .update({ ...syncSubscription, updated_at: new Date().toISOString() })
-        .eq('office_id', office_id);
+        .select('id')
+        .eq('office_id', office_id)
+        .maybeSingle();
+      const syncError = existingSub
+        ? (await supabaseAdmin
+            .from('subscriptions')
+            .update({ ...syncSubscription, updated_at: new Date().toISOString() })
+            .eq('office_id', office_id)).error
+        : (await supabaseAdmin
+            .from('subscriptions')
+            .insert({ office_id, ...syncSubscription, created_at: new Date().toISOString() })).error;
       if (syncError && !/subscriptions/i.test(syncError.message || '')) {
         logger('warn', 'ADMIN_SUB_SYNC_WARN', { userId });
+      }
+    }
+
+    if (trialAudit) {
+      try {
+        await supabaseAdmin.from('audit_logs').insert({
+          user_id: userId || null,
+          entity_type: 'offices',
+          entity_id: office_id,
+          action: 'grant_trial',
+          details: trialAudit,
+          created_at: new Date().toISOString()
+        });
+      } catch (auditErr) {
+        logger('warn', 'ADMIN_TRIAL_AUDIT_WARN', { userId });
       }
     }
 

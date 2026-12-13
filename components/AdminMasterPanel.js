@@ -80,7 +80,7 @@ export default function AdminMasterPanel() {
   const [officeDetailTab, setOfficeDetailTab] = useState('equipe');
 
   // Modal de Período Grátis
-  const [modalPeriodoGratis, setModalPeriodoGratis] = useState({ show: false, office: null, dias: 30 });
+  const [modalPeriodoGratis, setModalPeriodoGratis] = useState({ show: false, office: null, plano: 'profissional', dias: 30, motivo: '' });
 
   // Modal de Pagamento Manual
   const [modalPagamento, setModalPagamento] = useState({ show: false, office: null, metodo: 'pix', valor: 99, meses: 1 });
@@ -219,8 +219,12 @@ export default function AdminMasterPanel() {
 
   const handleConfirmarPeriodoGratis = async () => {
     if (!modalPeriodoGratis.office) return;
-    await handleOfficeAction(modalPeriodoGratis.office.id, 'grant_trial', { days: modalPeriodoGratis.dias });
-    setModalPeriodoGratis({ show: false, office: null, dias: 30 });
+    await handleOfficeAction(modalPeriodoGratis.office.id, 'grant_trial', {
+      days: modalPeriodoGratis.dias,
+      plan: modalPeriodoGratis.plano,
+      motivo: modalPeriodoGratis.motivo
+    });
+    setModalPeriodoGratis({ show: false, office: null, plano: 'profissional', dias: 30, motivo: '' });
   };
 
   const handleConfirmarPagamento = async () => {
@@ -471,14 +475,14 @@ export default function AdminMasterPanel() {
   }, [pagamentos, filtroPagamento]);
 
   if (authLoading) {
-    return <div className="min-h-screen bg-[#0b0f17] flex items-center justify-center text-gray-400">Carregando painel admin...</div>;
+    return <div className="nc-internal min-h-screen bg-[#0b0f17] flex items-center justify-center text-gray-400">Carregando painel admin...</div>;
   }
 
   if (!authUser || !isMasterUser) {
     return (
-      <div className="min-h-screen bg-[#0b0f17] flex items-center justify-center text-white p-4">
+      <div className="nc-internal min-h-screen bg-[#0b0f17] flex items-center justify-center text-white p-4">
         <div className="text-center p-8 bg-gray-900 border border-gray-800 rounded-2xl max-w-md w-full">
-          <div className="text-4xl mb-4">🔒</div>
+          <div className="mb-4 flex justify-center"><NavIcon name="lock" size={36} className="text-gray-400" /></div>
           <h2 className="text-xl font-bold mb-2">Acesso Restrito</h2>
           <p className="text-gray-400 text-sm mb-6">Apenas administradores master do SaaS JusJNC possuem acesso a este painel global.</p>
           <a href="/" className="inline-block bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs transition">
@@ -553,7 +557,7 @@ export default function AdminMasterPanel() {
               : 'bg-neutral-800/60 border-neutral-600 text-neutral-200'
           }`} role="status">
             <span>{actionMsg.text}</span>
-            <button onClick={() => setActionMsg(null)} className="text-gray-400 hover:text-white">✕</button>
+            <button onClick={() => setActionMsg(null)} className="text-gray-400 hover:text-white"><NavIcon name="x" size={14} /></button>
           </div>
         )}
 
@@ -566,11 +570,11 @@ export default function AdminMasterPanel() {
             </div>
 
             {/* Banner Resumo dos últimos 30 dias */}
-            <div className="bg-gradient-to-r from-gray-900/80 via-gray-850 to-gray-900/80 border border-gray-700 rounded-xl p-5 shadow">
+            <div className="bg-gray-900/90 border border-gray-700 rounded-xl p-5 shadow">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-base font-semibold text-white flex items-center gap-2">
-                    <span>📊</span> Resumo dos últimos 30 dias
+                    <NavIcon name="chart" size={16} className="text-gray-300" /> Resumo dos últimos 30 dias
                   </h3>
                   <p className="text-gray-300 text-xs md:text-sm mt-1">
                     Receita do mês: <span className="text-white font-bold">{brl(metrics?.mrr || 0)}</span>
@@ -605,7 +609,7 @@ export default function AdminMasterPanel() {
 
               <div className="bg-gray-850/80 border border-gray-700 rounded-xl p-5">
                 <div className="flex items-center gap-3 mb-2">
-                  <span className="p-2 bg-neutral-700/70 text-neutral-200 rounded-lg text-sm font-bold">📈</span>
+                  <span className="p-2 bg-neutral-700/70 text-neutral-200 rounded-lg"><NavIcon name="chart" size={14} /></span>
                   <span className="text-gray-400 text-xs font-medium">Receita Anual</span>
                 </div>
                 <p className="text-2xl font-bold text-white">{brl(metrics?.arr || 0)}</p>
@@ -613,7 +617,7 @@ export default function AdminMasterPanel() {
 
               <div className="bg-gray-850/80 border border-gray-700 rounded-xl p-5">
                 <div className="flex items-center gap-3 mb-2">
-                  <span className="p-2 bg-neutral-700/70 text-neutral-200 rounded-lg text-sm font-bold">👥</span>
+                  <span className="p-2 bg-neutral-700/70 text-neutral-200 rounded-lg"><NavIcon name="people" size={14} /></span>
                   <span className="text-gray-400 text-xs font-medium">Escritórios</span>
                 </div>
                 <p className="text-2xl font-bold text-white">{offices.length}</p>
@@ -624,7 +628,7 @@ export default function AdminMasterPanel() {
 
               <div className="bg-gray-850/80 border border-gray-700 rounded-xl p-5">
                 <div className="flex items-center gap-3 mb-2">
-                  <span className="p-2 bg-red-500/15 text-red-300 rounded-lg text-sm font-bold">📊</span>
+                  <span className="p-2 bg-red-500/15 text-red-300 rounded-lg"><NavIcon name="chart" size={14} /></span>
                   <span className="text-gray-400 text-xs font-medium">Taxa de Conversão</span>
                 </div>
                 <p className="text-2xl font-bold text-white">{metrics?.conversion_rate ?? 100}.0%</p>
@@ -637,7 +641,7 @@ export default function AdminMasterPanel() {
                 onClick={carregarTudo}
                 className="px-2.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white rounded-md text-xs font-medium flex items-center gap-1.5 border border-gray-700 transition"
               >
-                <span>🔄</span> Atualizar
+                <NavIcon name="refresh" size={13} /> Atualizar
               </button>
             </div>
           </div>
@@ -658,13 +662,13 @@ export default function AdminMasterPanel() {
                 </button>
 
                 {/* Banner de informações do escritório */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-gradient-to-r from-gray-900 via-gray-850 to-gray-900 border border-gray-700/80 rounded-2xl p-6 shadow-inner">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-gray-900/90 border border-gray-700/80 rounded-2xl p-6 shadow-inner">
                   <div className="flex items-start gap-4">
                     <div className="w-16 h-16 rounded-2xl bg-gray-800 border border-gray-700 flex items-center justify-center text-3xl overflow-hidden flex-shrink-0">
                       {selectedOfficeDetail.logo_url ? (
                         <img src={selectedOfficeDetail.logo_url} alt="Logo" className="w-full h-full object-contain" />
                       ) : (
-                        <span>🏛️</span>
+                        <NavIcon name="landmark" size={30} className="text-gray-400" />
                       )}
                     </div>
                     <div>
@@ -679,18 +683,18 @@ export default function AdminMasterPanel() {
                         </span>
                         {selectedOfficeDetail.name?.includes('Neves & Costa') ? (
                           <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-500/15 text-red-300 border border-red-500/30">
-                            👑 Enterprise (Matriz)
+                            <NavIcon name="crown" size={11} className="inline" /> Enterprise (Matriz)
                           </span>
                         ) : selectedOfficeDetail.plan === 'trial' || (!selectedOfficeDetail.plan && selectedOfficeDetail.status === 'trial') ? (
                           (() => {
                             const days = calculateTrialDaysRemaining(selectedOfficeDetail.trial_ends_at);
                             return days > 0 ? (
                               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-500/10 text-red-300 border border-red-500/30">
-                                ⏳ Trial ({days} dias restantes)
+                                Trial ({days} dias restantes)
                               </span>
                             ) : (
                               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-950/60 text-red-300 border border-red-800/60">
-                                ❌ Trial (expirado)
+                                Trial (expirado)
                               </span>
                             );
                           })()
@@ -722,22 +726,22 @@ export default function AdminMasterPanel() {
                       }}
                       className="px-3 py-1.5 bg-neutral-700/70 hover:bg-neutral-600 text-neutral-100 rounded-lg text-xs font-semibold transition"
                     >
-                      ✏️ Editar
+                      <NavIcon name="pencil" size={12} className="inline" /> Editar
                     </button>
                     {!selectedOfficeDetail.name?.includes('Neves & Costa') && (
                       <>
                         <button
-                          onClick={() => setModalPeriodoGratis({ show: true, office: selectedOfficeDetail, dias: 30 })}
-                          className="px-3 py-1.5 bg-neutral-700/70 hover:bg-neutral-600 text-neutral-100 rounded-lg text-xs font-semibold transition"
-                          title="Liberar +30 dias de trial"
+                          onClick={() => setModalPeriodoGratis({ show: true, office: selectedOfficeDetail, plano: selectedOfficeDetail.plan && selectedOfficeDetail.plan !== 'trial' ? selectedOfficeDetail.plan : 'profissional', dias: 30, motivo: '' })}
+                          className="px-3 py-1.5 bg-neutral-700/70 hover:bg-neutral-600 text-neutral-100 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5"
+                          title="Liberar período de teste grátis"
                         >
-                          🎁 +30 Dias Trial
+                          <NavIcon name="rocket" size={12} /> Liberar Teste Grátis
                         </button>
                         <button
                           onClick={() => setModalPagamento({ show: true, office: selectedOfficeDetail, metodo: 'pix', valor: 99, meses: 1 })}
                           className="px-3 py-1.5 bg-red-500/15 hover:bg-red-500/25 text-red-300 rounded-lg text-xs font-semibold transition"
                         >
-                          💳 Registrar Pagamento
+                          <NavIcon name="money" size={12} className="inline" /> Registrar Pagamento
                         </button>
                       </>
                     )}
@@ -754,7 +758,7 @@ export default function AdminMasterPanel() {
                         : 'border-transparent text-gray-400 hover:text-white'
                     }`}
                   >
-                    👥 Integrantes da Equipe ({officeUsers.length})
+                    <NavIcon name="people" size={13} className="inline" /> Integrantes da Equipe ({officeUsers.length})
                   </button>
                   <button
                     onClick={() => setOfficeDetailTab('assinatura')}
@@ -764,7 +768,7 @@ export default function AdminMasterPanel() {
                         : 'border-transparent text-gray-400 hover:text-white'
                     }`}
                   >
-                    📜 Histórico & Assinatura
+                    <NavIcon name="file" size={13} className="inline" /> Histórico & Assinatura
                   </button>
                   <button
                     onClick={() => setOfficeDetailTab('pagamentos')}
@@ -774,7 +778,7 @@ export default function AdminMasterPanel() {
                         : 'border-transparent text-gray-400 hover:text-white'
                     }`}
                   >
-                    💳 Pagamentos & Faturas
+                    <NavIcon name="money" size={13} className="inline" /> Pagamentos & Faturas
                   </button>
                   <button
                     onClick={() => setOfficeDetailTab('metricas')}
@@ -784,7 +788,7 @@ export default function AdminMasterPanel() {
                         : 'border-transparent text-gray-400 hover:text-white'
                     }`}
                   >
-                    📊 Relatórios & Utilização
+                    <NavIcon name="chart" size={13} className="inline" /> Relatórios & Utilização
                   </button>
                 </div>
               </div>
@@ -831,7 +835,7 @@ export default function AdminMasterPanel() {
                                   u.role === 'estagiario' ? 'bg-neutral-700/60 text-neutral-200' :
                                   'bg-neutral-700/60 text-neutral-200'
                                 }`}>
-                                  {u.role === 'admin' ? '👑 Admin' : u.role === 'estagiario' ? '🎓 Estagiário' : '⚖️ Advogado'}
+                                  {u.role === 'admin' ? 'Admin' : u.role === 'estagiario' ? 'Estagiário' : 'Advogado'}
                                 </span>
                               </td>
                               <td className="px-5 py-3.5">
@@ -989,7 +993,7 @@ export default function AdminMasterPanel() {
 
                   <div className="p-5 rounded-xl bg-gray-900/60 border border-gray-700/60 text-xs text-gray-300">
                     <h5 className="font-bold mb-1 flex items-center gap-1.5 text-sm text-neutral-100">
-                      <span>ℹ️</span> Estrutura de Relatórios Individuais Preparada
+                      <NavIcon name="info" size={14} className="text-gray-400" /> Estrutura de Relatórios Individuais Preparada
                     </h5>
                     <p className="text-gray-400 leading-relaxed">
                       Esta página está preparada para receber relatórios analíticos aprofundados sobre quanto tempo o escritório utiliza o sistema, pagamentos históricos efetuados, planos contratados e métricas de desempenho individuais.
@@ -1114,25 +1118,25 @@ export default function AdminMasterPanel() {
                               {!isMatriz && (
                                 <>
                                   <button
-                                    onClick={() => setModalPeriodoGratis({ show: true, office: o, dias: 30 })}
+                                    onClick={() => setModalPeriodoGratis({ show: true, office: o, plano: o.plan && o.plan !== 'trial' ? o.plan : 'profissional', dias: 30, motivo: '' })}
                                     className="p-1.5 bg-neutral-700/70 hover:bg-neutral-600 text-neutral-200 rounded-md transition"
                                     title="Liberar período grátis"
                                   >
-                                    🎁
+                                    <NavIcon name="rocket" size={13} />
                                   </button>
                                   <button
                                     onClick={() => setModalPagamento({ show: true, office: o, metodo: 'pix', valor: 99, meses: 1 })}
                                     className="p-1.5 bg-neutral-700/70 hover:bg-neutral-600 text-neutral-200 rounded-md transition"
                                     title="Registrar pagamento manual"
                                   >
-                                    💳
+                                    <NavIcon name="money" size={13} />
                                   </button>
                                   <button
                                     onClick={() => handleOfficeAction(o.id, o.status === 'blocked' ? 'unblock' : 'block')}
                                     className="p-1.5 bg-red-500/15 hover:bg-red-500/25 text-red-300 rounded-md transition"
                                     title={o.status === 'blocked' ? 'Desbloquear' : 'Bloquear'}
                                   >
-                                    {o.status === 'blocked' ? '🔓' : '🔒'}
+                                    {o.status === 'blocked' ? <NavIcon name="unlock" size={13} /> : <NavIcon name="lock" size={13} />}
                                   </button>
                                 </>
                               )}
@@ -1142,7 +1146,7 @@ export default function AdminMasterPanel() {
                                 className="p-1.5 bg-red-600/20 hover:bg-red-600/40 text-red-400 rounded-md transition"
                                 title="Excluir escritório"
                               >
-                                🗑️
+                                <NavIcon name="trash" size={13} />
                               </button>
                             </div>
                           </td>
@@ -1330,7 +1334,7 @@ export default function AdminMasterPanel() {
                             className="p-1 bg-red-600/20 hover:bg-red-600/40 text-red-400 rounded-lg"
                             title="Excluir"
                           >
-                            🗑️
+                            <NavIcon name="trash" size={13} />
                           </button>
                         </div>
                       </td>
@@ -1564,14 +1568,14 @@ export default function AdminMasterPanel() {
                         className="p-1 text-gray-400 hover:text-white"
                         title="Editar"
                       >
-                        ✏️
+                        <NavIcon name="pencil" size={13} />
                       </button>
                       <button
                         onClick={() => handleDeleteModelo(m.id)}
                         className="p-1 text-gray-400 hover:text-red-400"
                         title="Excluir"
                       >
-                        🗑️
+                        <NavIcon name="trash" size={13} />
                       </button>
                     </div>
                   </div>
@@ -1591,7 +1595,7 @@ export default function AdminMasterPanel() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-700/60 pb-4">
               <div>
                 <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                  <span>🌐</span> Editor Completo da Landing Page & CMS
+                  <NavIcon name="sparkles" size={15} className="text-gray-300" /> Editor Completo da Landing Page & CMS
                 </h2>
                 <p className="text-gray-400 text-xs md:text-sm mt-1">
                   Gerencie todos os textos, dias de teste, ano de copyright, recursos (adicionar/excluir), planos e documentos legais
@@ -1603,7 +1607,7 @@ export default function AdminMasterPanel() {
                 disabled={savingLanding}
                 className="bg-red-600 hover:bg-red-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs md:text-sm flex items-center gap-2 transition shadow-lg shadow-red-600/30 disabled:opacity-50 self-start sm:self-auto"
               >
-                <span>💾</span> {savingLanding ? 'Salvando...' : 'Salvar Todas as Alterações'}
+                <NavIcon name="save" size={14} className="inline" /> {savingLanding ? 'Salvando...' : 'Salvar Todas as Alterações'}
               </button>
             </div>
 
@@ -1611,7 +1615,7 @@ export default function AdminMasterPanel() {
               {/* Card 1: Configurações Gerais & Dias de Teste */}
               <div className="bg-gray-900/60 border border-gray-700/60 rounded-xl p-5 space-y-4">
                 <h3 className="text-sm font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-2">
-                  <span>⚙️</span> 1. Configurações Gerais, Dias de Teste & Rodapé
+                  <NavIcon name="users" size={15} className="text-gray-300" /> 1. Configurações Gerais, Dias de Teste & Rodapé
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
@@ -1660,7 +1664,7 @@ export default function AdminMasterPanel() {
               {/* Card 2: Hero & Apresentação */}
               <div className="bg-gray-900/60 border border-gray-700/60 rounded-xl p-5 space-y-4">
                 <h3 className="text-sm font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-2">
-                  <span>🚀</span> 2. Hero & Apresentação Principal
+                  <NavIcon name="rocket" size={15} className="text-gray-300" /> 2. Hero & Apresentação Principal
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="md:col-span-2">
@@ -1723,7 +1727,7 @@ export default function AdminMasterPanel() {
               {/* Card 3: Contatos Oficiais & Foro Jurídico */}
               <div className="bg-gray-900/60 border border-gray-700/60 rounded-xl p-5 space-y-4">
                 <h3 className="text-sm font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-2">
-                  <span>🏢</span> 3. Informações de Contato Oficiais & Foro de Eleição
+                  <NavIcon name="building" size={15} className="text-gray-300" /> 3. Informações de Contato Oficiais & Foro de Eleição
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div>
@@ -1772,7 +1776,7 @@ export default function AdminMasterPanel() {
                 <div className="flex items-center justify-between border-b border-gray-800 pb-3">
                   <div>
                     <h3 className="text-sm font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-2">
-                      <span>✨</span> 4. Recursos da Landing Page (Features)
+                      <NavIcon name="sparkles" size={15} className="text-gray-300" /> 4. Recursos da Landing Page (Features)
                     </h3>
                     <p className="text-gray-400 text-xs mt-0.5">Adicione, edite textos ou exclua recursos exibidos aos clientes</p>
                   </div>
@@ -1796,7 +1800,7 @@ export default function AdminMasterPanel() {
                           className="text-red-400 hover:text-red-300 p-1 text-xs rounded hover:bg-red-500/10 transition"
                           title="Excluir recurso"
                         >
-                          🗑️ Excluir
+                          <NavIcon name="trash" size={12} className="inline" /> Excluir
                         </button>
                       </div>
 
@@ -1834,7 +1838,7 @@ export default function AdminMasterPanel() {
               <div className="bg-gray-900/60 border border-gray-700/60 rounded-xl p-5 space-y-4">
                 <div className="border-b border-gray-800 pb-3">
                   <h3 className="text-sm font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-2">
-                    <span>💳</span> 5. Planos da Landing Page
+                    <NavIcon name="money" size={15} className="text-gray-300" /> 5. Planos da Landing Page
                   </h3>
                   <p className="text-gray-400 text-xs mt-0.5">
                     Os preços e funcionalidades exibidos na Landing Page e na assinatura são gerenciados na tabela de planos.
@@ -1876,7 +1880,7 @@ export default function AdminMasterPanel() {
               {/* Card 6: Documentos Legais com Scroll */}
               <div className="bg-gray-900/60 border border-gray-700/60 rounded-xl p-5 space-y-4">
                 <h3 className="text-sm font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-2">
-                  <span>⚖️</span> 6. Documentos Legais Integrados
+                  <NavIcon name="scale" size={15} className="text-gray-300" /> 6. Documentos Legais Integrados
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
@@ -1910,7 +1914,7 @@ export default function AdminMasterPanel() {
                   disabled={savingLanding}
                   className="bg-red-600 hover:bg-red-700 text-white font-bold px-6 py-3 rounded-xl text-sm flex items-center gap-2 transition shadow-lg shadow-red-600/30 disabled:opacity-50"
                 >
-                  <span>💾</span> {savingLanding ? 'Salvando Alterações...' : 'Salvar Todas as Alterações na Landing Page'}
+                  <NavIcon name="save" size={14} className="inline" /> {savingLanding ? 'Salvando Alterações...' : 'Salvar Todas as Alterações na Landing Page'}
                 </button>
               </div>
             </form>
@@ -1926,7 +1930,7 @@ export default function AdminMasterPanel() {
               <h3 className="font-bold text-lg text-white">
                 {editingOffice ? 'Editar Escritório' : 'Novo Escritório'}
               </h3>
-              <button onClick={() => setModalOfficeForm(false)} className="text-gray-400 hover:text-white">✕</button>
+              <button onClick={() => setModalOfficeForm(false)} className="text-gray-400 hover:text-white"><NavIcon name="x" size={14} /></button>
             </div>
             <form onSubmit={handleSaveOffice} className="space-y-3">
               <div>
@@ -1964,11 +1968,16 @@ export default function AdminMasterPanel() {
                   value={officeFormData.plan}
                   onChange={(e) => setOfficeFormData({ ...officeFormData, plan: e.target.value })}
                   className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white focus:outline-none focus:border-red-500"
+                  data-testid="office-plan-select"
                 >
-                  <option value="trial">Trial (30 dias grátis)</option>
-                  <option value="basico">Básico (R$ 49/mês)</option>
-                  <option value="profissional">Profissional (R$ 99/mês)</option>
-                  <option value="enterprise">Enterprise (R$ 199/mês)</option>
+                  {(planos.length > 0
+                    ? planos.filter((p) => p.ativo || p.tipo === 'trial')
+                    : [{ tipo: 'trial', nome: 'Trial', preco_mensal: 0 }]
+                  ).map((p) => (
+                    <option key={p.tipo} value={p.tipo}>
+                      {p.tipo === 'trial' ? 'Trial (30 dias grátis)' : `${p.nome || p.tipo} (${brl(p.preco_mensal)}/mês)`}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="flex justify-end gap-2 pt-3">
@@ -1991,33 +2000,80 @@ export default function AdminMasterPanel() {
         </div>
       )}
 
-      {/* Modal 🎁 Liberar Período Grátis */}
+      {/* Modal Liberar Teste Grátis */}
       {modalPeriodoGratis.show && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
           <div className="bg-gray-900 border border-gray-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
             <h3 className="font-bold text-lg text-white flex items-center gap-2">
-              <span>🎁</span> Liberar Período Grátis
+              <NavIcon name="rocket" size={18} className="text-red-300" /> Liberar Teste Grátis
             </h3>
             <p className="text-xs text-gray-400">
               Escritório: <strong className="text-white">{modalPeriodoGratis.office?.name}</strong>
             </p>
             <div>
-              <label className="text-xs text-gray-400 font-semibold mb-1 block">Dias a adicionar:</label>
+              <label className="text-xs text-gray-400 font-semibold mb-1 block">Plano liberado no período</label>
               <select
-                value={modalPeriodoGratis.dias}
-                onChange={(e) => setModalPeriodoGratis({ ...modalPeriodoGratis, dias: Number(e.target.value) })}
+                value={modalPeriodoGratis.plano}
+                onChange={(e) => setModalPeriodoGratis({ ...modalPeriodoGratis, plano: e.target.value })}
                 className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white"
+                data-testid="trial-plan-select"
               >
-                <option value={7}>+ 7 dias</option>
-                <option value={14}>+ 14 dias</option>
-                <option value={30}>+ 30 dias (1 mês)</option>
-                <option value={60}>+ 60 dias (2 meses)</option>
-                <option value={90}>+ 90 dias (3 meses)</option>
+                {(planos.length > 0
+                  ? planos.filter((p) => p.ativo || p.tipo === 'trial')
+                  : [{ tipo: 'profissional', nome: 'Profissional', preco_mensal: 0 }]
+                ).map((p) => (
+                  <option key={p.tipo} value={p.tipo}>
+                    {p.nome || p.tipo} ({brl(p.preco_mensal)}/mês)
+                  </option>
+                ))}
               </select>
+            </div>
+            <div>
+              <label className="text-xs text-gray-400 font-semibold mb-1 block">Duração do teste (dias)</label>
+              <div className="flex flex-wrap gap-1.5 mb-2">
+                {[7, 15, 30, 60].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setModalPeriodoGratis({ ...modalPeriodoGratis, dias: d })}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                      modalPeriodoGratis.dias === d
+                        ? 'bg-red-600 text-white border-red-500'
+                        : 'bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700'
+                    }`}
+                  >
+                    {d} dias
+                  </button>
+                ))}
+              </div>
+              <input
+                type="number"
+                min={1}
+                max={365}
+                value={modalPeriodoGratis.dias}
+                onChange={(e) => {
+                  const v = Math.min(Math.max(Math.floor(Number(e.target.value) || 1), 1), 365);
+                  setModalPeriodoGratis({ ...modalPeriodoGratis, dias: v });
+                }}
+                className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white"
+                data-testid="trial-days-input"
+              />
+              <p className="text-[10px] text-gray-500 mt-1">De 1 a 365 dias. O teste começa hoje e expira em {modalPeriodoGratis.dias} dia(s).</p>
+            </div>
+            <div>
+              <label className="text-xs text-gray-400 font-semibold mb-1 block">Motivo / observação (opcional)</label>
+              <textarea
+                rows={2}
+                value={modalPeriodoGratis.motivo}
+                onChange={(e) => setModalPeriodoGratis({ ...modalPeriodoGratis, motivo: e.target.value })}
+                className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-xs text-white focus:outline-none focus:border-red-500"
+                placeholder="Ex.: onboarding guiado, parceria comercial..."
+                data-testid="trial-motivo-input"
+              />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
-                onClick={() => setModalPeriodoGratis({ show: false, office: null, dias: 30 })}
+                onClick={() => setModalPeriodoGratis({ show: false, office: null, plano: 'profissional', dias: 30, motivo: '' })}
                 className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-xl text-xs font-semibold"
               >
                 Cancelar
@@ -2025,20 +2081,21 @@ export default function AdminMasterPanel() {
               <button
                 onClick={handleConfirmarPeriodoGratis}
                 className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-semibold"
+                data-testid="trial-confirm-btn"
               >
-                Confirmar
+                Liberar Período
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Modal 💳 Registrar Pagamento Manual */}
+      {/* Modal Registrar Pagamento Manual */}
       {modalPagamento.show && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
           <div className="bg-gray-900 border border-gray-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
             <h3 className="font-bold text-lg text-white flex items-center gap-2">
-              <span>💳</span> Registrar Pagamento Manual
+              <NavIcon name="money" size={18} className="text-red-300" /> Registrar Pagamento Manual
             </h3>
             <p className="text-xs text-gray-400">
               Escritório: <strong className="text-white">{modalPagamento.office?.name}</strong>
@@ -2106,7 +2163,7 @@ export default function AdminMasterPanel() {
               <h3 className="font-bold text-lg text-white">
                 {modalPlano.data.id ? 'Editar Plano' : 'Novo Plano'}
               </h3>
-              <button onClick={() => setModalPlano({ show: false, data: null })} className="text-gray-400 hover:text-white">✕</button>
+              <button onClick={() => setModalPlano({ show: false, data: null })} className="text-gray-400 hover:text-white"><NavIcon name="x" size={14} /></button>
             </div>
             <form onSubmit={handleSavePlano} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2243,7 +2300,7 @@ export default function AdminMasterPanel() {
               <h3 className="font-bold text-lg text-white">
                 {modalCupom.data.id ? 'Editar Cupom' : 'Novo Cupom'}
               </h3>
-              <button onClick={() => setModalCupom({ show: false, data: null })} className="text-gray-400 hover:text-white">✕</button>
+              <button onClick={() => setModalCupom({ show: false, data: null })} className="text-gray-400 hover:text-white"><NavIcon name="x" size={14} /></button>
             </div>
             <form onSubmit={handleSaveCupom} className="space-y-3">
               <div>
@@ -2335,7 +2392,7 @@ export default function AdminMasterPanel() {
           <div className="bg-gray-900 border border-gray-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex justify-between items-center border-b border-gray-800 pb-3">
               <h3 className="font-bold text-lg text-white">Nova Mensagem Administrativa</h3>
-              <button onClick={() => setModalMensagem(false)} className="text-gray-400 hover:text-white">✕</button>
+              <button onClick={() => setModalMensagem(false)} className="text-gray-400 hover:text-white"><NavIcon name="x" size={14} /></button>
             </div>
             <form onSubmit={handleSendMensagem} className="space-y-3">
               <div>
@@ -2402,7 +2459,7 @@ export default function AdminMasterPanel() {
                 <h3 className="font-bold text-lg text-white">Conversa — {threadOffice.nome || 'Escritório'}</h3>
                 <p className="text-xs text-gray-500 mt-0.5">Histórico completo de mensagens trocadas com este escritório</p>
               </div>
-              <button type="button" onClick={() => setThreadOffice(null)} className="text-gray-400 hover:text-white">✕</button>
+              <button type="button" onClick={() => setThreadOffice(null)} className="text-gray-400 hover:text-white"><NavIcon name="x" size={14} /></button>
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-3 pr-1 min-h-[200px]" data-testid="admin-thread-messages">
@@ -2479,7 +2536,7 @@ export default function AdminMasterPanel() {
               <h3 className="font-bold text-lg text-white">
                 {modalModelo.data.id ? 'Editar Modelo' : 'Novo Modelo de Documento'}
               </h3>
-              <button onClick={() => setModalModelo({ show: false, data: null })} className="text-gray-400 hover:text-white">✕</button>
+              <button onClick={() => setModalModelo({ show: false, data: null })} className="text-gray-400 hover:text-white"><NavIcon name="x" size={14} /></button>
             </div>
             <form onSubmit={handleSaveModelo} className="space-y-3">
               <div>
@@ -2576,7 +2633,7 @@ export default function AdminMasterPanel() {
                 <h3 className="font-bold text-lg text-white">{viewingModelo.nome}</h3>
                 <span className="text-xs text-red-400 uppercase font-bold">{AREAS_MODELO[viewingModelo.area] || viewingModelo.area} • {TIPOS_MODELO[viewingModelo.tipo] || viewingModelo.tipo}</span>
               </div>
-              <button onClick={() => setViewingModelo(null)} className="text-gray-400 hover:text-white">✕</button>
+              <button onClick={() => setViewingModelo(null)} className="text-gray-400 hover:text-white"><NavIcon name="x" size={14} /></button>
             </div>
             {viewingModelo.link_arquivo && (
               <a
@@ -2585,7 +2642,7 @@ export default function AdminMasterPanel() {
                 rel="noopener noreferrer"
                 className="text-xs text-blue-400 hover:underline flex items-center gap-1 font-medium"
               >
-                🔗 Abrir arquivo externo ({viewingModelo.link_arquivo})
+                <NavIcon name="link" size={12} className="inline" /> Abrir arquivo externo ({viewingModelo.link_arquivo})
               </a>
             )}
             <div className="flex-1 overflow-y-auto bg-gray-950 p-4 rounded-xl border border-gray-800 text-xs text-gray-200 font-mono whitespace-pre-wrap">
@@ -2599,7 +2656,7 @@ export default function AdminMasterPanel() {
                 }}
                 className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded-lg text-xs font-semibold"
               >
-                📋 Copiar Texto
+                <NavIcon name="copy" size={12} className="inline" /> Copiar Texto
               </button>
               <button
                 onClick={() => setViewingModelo(null)}
