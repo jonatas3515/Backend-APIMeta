@@ -112,7 +112,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
             </button>
             <button
               onClick={onNewConversation}
-              className="w-8 h-8 bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] rounded-lg hover:brightness-110 flex items-center justify-center text-xl font-bold transition shadow-sm"
+              className="w-8 h-8 nc-btn-accent rounded-lg hover:brightness-110 flex items-center justify-center text-xl font-bold transition shadow-sm"
               title="Nova conversa"
             >
               <NavIcon name="plus" size={16} />
@@ -133,7 +133,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
               onClick={() => setActiveFilter(filter.key)}
               className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition border ${
                 activeFilter === filter.key
-                  ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] border-[var(--office-accent)] shadow-sm'
+                  ? 'nc-btn-accent shadow-sm'
                   : 'bg-[#1E2022] text-gray-300 border-white/[0.10] hover:border-[var(--office-accent-border)] hover:text-white'
               }`}
               aria-label={`${filter.label} (${filterCounts[filter.key] || 0})`}

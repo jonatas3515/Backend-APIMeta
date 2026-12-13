@@ -200,7 +200,7 @@ export default function TasksQuickPanel() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full py-2.5 rounded-xl bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] font-extrabold text-xs sm:text-sm transition shadow disabled:brightness-75 disabled:opacity-60"
+            className="w-full py-2.5 rounded-xl nc-btn-accent hover:brightness-110 font-extrabold text-xs sm:text-sm transition shadow disabled:brightness-75 disabled:opacity-60"
           >
             {saving ? 'Salvando...' : 'Adicionar Tarefa'}
           </button>

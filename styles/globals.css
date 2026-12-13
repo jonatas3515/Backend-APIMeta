@@ -694,16 +694,30 @@ html[data-theme="light"] .nc-internal .nc-btn-excel {
 }
 html[data-theme="light"] .nc-internal .nc-btn-excel:hover { background-color: #D1FAE5; }
 
-/* Botao primario na cor do escritorio: solido no escuro, suave/pastel no claro (piloto: Dashboard) */
+/* Botao primario na cor do escritorio: solido no escuro, suave/pastel no claro */
 .nc-btn-accent {
   background-color: var(--office-accent);
   color: var(--office-accent-text, #000000);
   border: 1px solid transparent;
 }
-html[data-theme="light"] .nc-internal .nc-btn-accent {
-  background-color: var(--office-accent-soft);
-  color: #18181B;
-  border-color: var(--office-accent-border);
+html[data-theme="light"] .nc-internal .nc-btn-accent,
+html[data-theme="light"] .nc-internal .nc-btn-primary {
+  background-color: var(--office-btn-soft-bg, var(--office-accent-soft));
+  color: var(--office-btn-soft-text, #18181B);
+  border: 1px solid var(--office-btn-soft-border, var(--office-accent-border));
+  font-weight: 600;
+}
+html[data-theme="light"] .nc-internal .nc-btn-accent:hover,
+html[data-theme="light"] .nc-internal .nc-btn-primary:hover {
+  background-color: var(--office-btn-soft-bg-hover, var(--office-accent-soft));
+  filter: none;
+}
+
+/* Barras de graficos na cor do escritorio: neon no escuro, tom suave no claro */
+.nc-bar-accent { background-color: var(--office-accent); }
+html[data-theme="light"] .nc-internal .nc-bar-accent {
+  background-color: var(--office-accent-bar-light, var(--office-accent));
+  box-shadow: inset 0 0 0 1px var(--office-accent-border, transparent);
 }
 
 /* FAB de busca global: escuro no Modo Escuro, branco no Modo Claro */

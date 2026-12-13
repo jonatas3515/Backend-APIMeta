@@ -116,7 +116,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
             onClick={() => setActiveTab('notes')}
             className={`px-3 py-1 rounded text-sm font-medium transition ${
               activeTab === 'notes'
-                ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)]'
+                ? 'nc-btn-accent'
                 : 'bg-[#1E2022] text-gray-300 border border-[#2A2D2F] hover:bg-[#2A2D2F]'
             }`}
           >
@@ -126,7 +126,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
             onClick={() => setActiveTab('audit')}
             className={`px-3 py-1 rounded text-sm font-medium transition ${
               activeTab === 'audit'
-                ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)]'
+                ? 'nc-btn-accent'
                 : 'bg-[#1E2022] text-gray-300 border border-[#2A2D2F] hover:bg-[#2A2D2F]'
             }`}
           >
@@ -137,7 +137,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
             onClick={() => setActiveTab('assign')}
             className={`px-3 py-1 rounded text-sm font-medium transition ${
               activeTab === 'assign'
-                ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)]'
+                ? 'nc-btn-accent'
                 : 'bg-[#1E2022] text-gray-300 border border-[#2A2D2F] hover:bg-[#2A2D2F]'
             }`}
           >
@@ -174,7 +174,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
               <button
                 onClick={handleAddNote}
                 disabled={!newNote.trim()}
-                className="w-full px-2 py-1 bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] rounded text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full px-2 py-1 nc-btn-accent rounded text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Adicionar Nota
               </button>

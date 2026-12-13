@@ -235,7 +235,7 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
 
       <div className="flex justify-between items-center mb-4">
         <h3 className="text-lg font-bold"><span className="inline-flex items-center gap-1.5"><NavIcon name="scale" size={18} /> Monitoramento Processual</span></h3>
-        <button onClick={() => setShowForm(!showForm)} className="px-3.5 py-1.5 bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] hover:brightness-110 font-bold rounded-lg text-xs transition">
+        <button onClick={() => setShowForm(!showForm)} className="px-3.5 py-1.5 nc-btn-accent hover:brightness-110 font-bold rounded-lg text-xs transition">
           {showForm ? 'Cancelar' : '+ Adicionar processo'}
         </button>
       </div>

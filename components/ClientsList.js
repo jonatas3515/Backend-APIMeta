@@ -219,7 +219,7 @@ export default function ClientsList({ onSelectClient }) {
           </h1>
           <button
             onClick={() => setShowNewModal(true)}
-            className="px-2.5 py-1.5 rounded-md bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] font-semibold text-xs hover:brightness-110 transition shadow-sm flex items-center gap-1"
+            className="px-2.5 py-1.5 rounded-md nc-btn-accent font-semibold text-xs hover:brightness-110 transition shadow-sm flex items-center gap-1"
             data-testid="btn-novo-cliente"
           >
             <NavIcon name="plus" size={13} /> Novo Cliente
@@ -243,7 +243,7 @@ export default function ClientsList({ onSelectClient }) {
             onClick={() => setLetterFilter('')}
             className={`px-2 py-1 text-xs font-medium rounded transition ${
               letterFilter === ''
-                ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] font-bold shadow-sm'
+                ? 'nc-btn-accent font-bold shadow-sm'
                 : 'bg-[#1E2022] text-gray-300 border border-white/[0.10] hover:text-white hover:border-white/[0.20]'
             }`}
           >
@@ -255,7 +255,7 @@ export default function ClientsList({ onSelectClient }) {
               onClick={() => setLetterFilter(letter)}
               className={`px-2 py-1 text-xs font-medium rounded transition ${
                 letterFilter === letter
-                  ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] font-bold shadow-sm'
+                  ? 'nc-btn-accent font-bold shadow-sm'
                   : 'bg-[#1E2022] text-gray-300 border border-white/[0.10] hover:text-white hover:border-white/[0.20]'
               }`}
             >
@@ -485,7 +485,7 @@ export default function ClientsList({ onSelectClient }) {
                 <button
                   type="submit"
                   disabled={savingNew}
-                  className="w-full py-2.5 rounded-lg bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] font-bold text-sm hover:brightness-110 disabled:opacity-60 transition"
+                  className="w-full py-2.5 rounded-lg nc-btn-accent font-bold text-sm hover:brightness-110 disabled:opacity-60 transition"
                 >
                   {savingNew ? 'Cadastrando...' : 'Cadastrar Cliente'}
                 </button>
@@ -540,7 +540,7 @@ export default function ClientsList({ onSelectClient }) {
                 <button
                   type="submit"
                   disabled={savingEdit || !editingName.trim()}
-                  className="px-5 py-2 bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] font-bold rounded-lg text-xs shadow-sm transition disabled:opacity-50"
+                  className="px-5 py-2 nc-btn-accent hover:brightness-110 font-bold rounded-lg text-xs shadow-sm transition disabled:opacity-50"
                 >
                   {savingEdit ? 'Salvando...' : 'Salvar Alterações'}
                 </button>

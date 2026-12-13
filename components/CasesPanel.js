@@ -1002,14 +1002,14 @@ export default function CasesPanel({ notice }) {
                           <button
                             type="button"
                             onClick={() => setFormData({ ...formData, fee_percentage: '20' })}
-                            className={`px-2 py-1 rounded text-xs font-bold border ${formData.fee_percentage === '20' ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] border-transparent' : 'bg-[#1B1D1E] border-white/[0.10] text-gray-300'}`}
+                            className={`px-2 py-1 rounded text-xs font-bold border ${formData.fee_percentage === '20' ? 'nc-btn-accent border-transparent' : 'bg-[#1B1D1E] border-white/[0.10] text-gray-300'}`}
                           >
                             20%
                           </button>
                           <button
                             type="button"
                             onClick={() => setFormData({ ...formData, fee_percentage: '30' })}
-                            className={`px-2 py-1 rounded text-xs font-bold border ${formData.fee_percentage === '30' ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] border-transparent' : 'bg-[#1B1D1E] border-white/[0.10] text-gray-300'}`}
+                            className={`px-2 py-1 rounded text-xs font-bold border ${formData.fee_percentage === '30' ? 'nc-btn-accent border-transparent' : 'bg-[#1B1D1E] border-white/[0.10] text-gray-300'}`}
                           >
                             30%
                           </button>
@@ -1246,7 +1246,7 @@ export default function CasesPanel({ notice }) {
               onClick={handleSaveCase}
               disabled={saving}
               title={saving ? 'Salvando...' : 'Salvar caso'}
-              className="px-6 py-2 bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] font-bold rounded-lg text-xs shadow-md transition disabled:opacity-60"
+              className="px-6 py-2 nc-btn-accent hover:brightness-110 font-bold rounded-lg text-xs shadow-md transition disabled:opacity-60"
             >
               {saving ? 'Salvando...' : 'Salvar Alterações'}
             </button>
@@ -1421,8 +1421,8 @@ export default function CasesPanel({ notice }) {
             onClick={() => handleOpenDecisionExtractor({ isGeneral: true })}
             className={`px-2.5 py-1.5 ${
               hasAiAccess
-                ? 'bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] border border-transparent'
-                : 'bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] border border-amber-500/40'
+                ? 'nc-btn-accent hover:brightness-110 border border-transparent'
+                : 'nc-btn-accent hover:brightness-110 border border-amber-500/40'
             } rounded-md font-semibold text-xs shadow-sm inline-flex items-center gap-1.5 transition`}
             title={
               hasAiAccess
@@ -1468,7 +1468,7 @@ export default function CasesPanel({ notice }) {
                   distribution_date: ''
                 });
               }}
-              className="px-2.5 py-1.5 bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] font-semibold rounded-md text-xs shadow-sm transition inline-flex items-center gap-1.5"
+              className="px-2.5 py-1.5 nc-btn-accent hover:brightness-110 font-semibold rounded-md text-xs shadow-sm transition inline-flex items-center gap-1.5"
             >
               <NavIcon name="plus" size={12} /> Novo Caso
             </button>

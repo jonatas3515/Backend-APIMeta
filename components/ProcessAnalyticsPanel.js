@@ -32,7 +32,7 @@ function BarRow({ label, count, total, isMax = false }) {
         <div
           className={`h-full rounded-full transition-all duration-500 ${
             isMax
-              ? 'bg-[var(--office-accent)] shadow-sm'
+              ? 'nc-bar-accent shadow-sm'
               : 'bg-neutral-600/70'
           }`}
           style={{ width: `${pct}%` }}

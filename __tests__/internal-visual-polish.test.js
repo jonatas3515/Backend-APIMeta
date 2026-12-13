@@ -26,7 +26,7 @@ describe('Internal visual polish', () => {
     expect(readSource('components/ExportButtons.js')).toContain('px-2.5 py-1.5 nc-btn-danger');
     expect(readSource('components/ExportButtons.js')).toContain('px-2.5 py-1.5 nc-btn-excel');
     expect(readSource('components/CasesPanel.js')).toContain('name="plus" size={12} /> Novo Caso');
-    expect(readSource('components/ClientsList.js')).toContain('px-2.5 py-1.5 rounded-md bg-[var(--office-accent)]');
+    expect(readSource('components/ClientsList.js')).toContain('px-2.5 py-1.5 rounded-md nc-btn-accent');
     expect(readSource('components/TarefasPanel.js')).toContain('px-2.5 py-1.5 rounded-md bg-nc-yellow');
     expect(readSource('components/UserManagement.js')).toContain('px-2.5 py-1.5 bg-blue-600');
     expect(readSource('components/DocumentTemplatesManager.js')).toContain('px-2.5 py-1.5 bg-[#1E2022]');

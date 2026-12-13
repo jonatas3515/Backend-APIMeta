@@ -120,7 +120,7 @@ export default function CaseDetailPanel({
           {onBack && (
             <button
               onClick={onBack}
-              className="mt-2 px-3 py-1.5 bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] rounded text-sm hover:brightness-110"
+              className="mt-2 px-3 py-1.5 nc-btn-accent rounded text-sm hover:brightness-110"
             >
               Voltar para lista
             </button>
@@ -489,7 +489,7 @@ export default function CaseDetailPanel({
                       onClick={onOpenConversationSelector}
                       disabled={linking || unlinking}
                       title={linking ? 'Vinculando...' : 'Trocar conversa vinculada'}
-                      className="px-3 py-1.5 bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] rounded text-xs font-semibold hover:brightness-110 disabled:opacity-60"
+                      className="px-3 py-1.5 nc-btn-accent rounded text-xs font-semibold hover:brightness-110 disabled:opacity-60"
                     >
                       {linking ? 'Vinculando...' : 'Trocar'}
                     </button>
@@ -516,7 +516,7 @@ export default function CaseDetailPanel({
                       onClick={onOpenConversationSelector}
                       disabled={linking}
                       title={linking ? 'Vinculando...' : 'Vincular uma conversa ativa a este caso'}
-                      className="px-3 py-1.5 bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] rounded text-xs font-semibold hover:brightness-110 disabled:opacity-60"
+                      className="px-3 py-1.5 nc-btn-accent rounded text-xs font-semibold hover:brightness-110 disabled:opacity-60"
                     >
                       {linking ? 'Vinculando...' : 'Vincular conversa'}
                     </button>

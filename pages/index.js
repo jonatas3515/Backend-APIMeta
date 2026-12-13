@@ -564,7 +564,7 @@ export default function Home() {
                   onClick={() => setChatView('conversas')}
                   className={`px-3 py-1 rounded transition inline-flex items-center gap-1.5 ${
                     chatView === 'conversas'
-                      ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] font-bold shadow-sm'
+                      ? 'nc-btn-accent font-bold shadow-sm'
                       : 'text-gray-400 hover:text-white'
                   }`}
                 >
@@ -574,7 +574,7 @@ export default function Home() {
                   onClick={() => setChatView('clientes')}
                   className={`px-3 py-1 rounded transition inline-flex items-center gap-1.5 ${
                     chatView === 'clientes'
-                      ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] font-bold shadow-sm'
+                      ? 'nc-btn-accent font-bold shadow-sm'
                       : 'text-gray-400 hover:text-white'
                   }`}
                 >
