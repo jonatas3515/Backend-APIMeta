@@ -7,12 +7,6 @@ import { stripFeeFromNotes } from '../lib/caseFeeHelper';
 import { apiJson } from '../lib/apiClient';
 import { formatClientSalutation } from '../lib/genderFromName';
 
-const TABS = [
-  { key: 'visao-geral', label: 'Visão Geral' },
-  { key: 'processos', label: 'Andamentos Processuais' },
-  { key: 'colaboracao', label: 'Anotações da Equipe' }
-];
-
 function formatDate(value) {
   if (!value) return '-';
   return new Date(value).toLocaleDateString('pt-BR');
@@ -29,16 +23,16 @@ function daysUntilDeadline(date) {
 const cleanPhone = (p) => String(p || '').replace(/\D/g, '');
 
 const STATUS_COLORS = {
-  prospect: 'bg-gray-800 text-gray-100',
-  em_analise: 'bg-blue-100 text-blue-800',
-  proposta_enviada: 'bg-yellow-100 text-yellow-800',
-  contrato_assinado: 'bg-purple-100 text-purple-800',
-  acao_protocolada: 'bg-orange-100 text-orange-800',
-  aguardando_decisao: 'bg-rose-100 text-rose-800',
-  em_recurso: 'bg-indigo-100 text-indigo-800',
-  em_execucao: 'bg-amber-100 text-amber-800',
-  encerrado: 'bg-green-100 text-green-800',
-  arquivado: 'bg-gray-800 text-gray-400'
+  prospect: 'nc-badge nc-badge-neutral',
+  em_analise: 'nc-badge nc-badge-blue',
+  proposta_enviada: 'nc-badge nc-badge-yellow',
+  contrato_assinado: 'nc-badge nc-badge-purple',
+  acao_protocolada: 'nc-badge nc-badge-orange',
+  aguardando_decisao: 'nc-badge nc-badge-rose',
+  em_recurso: 'nc-badge nc-badge-indigo',
+  em_execucao: 'nc-badge nc-badge-amber',
+  encerrado: 'nc-badge nc-badge-emerald',
+  arquivado: 'nc-badge nc-badge-neutral'
 };
 
 const STATUS_LABELS = {
@@ -55,9 +49,9 @@ const STATUS_LABELS = {
 };
 
 const PRIORITY_COLORS = {
-  baixa: 'text-green-600',
-  media: 'text-yellow-600',
-  alta: 'text-red-600'
+  baixa: 'nc-prio-baixa',
+  media: 'nc-prio-media',
+  alta: 'nc-prio-alta'
 };
 
 const PROCEDURAL_STEP_LABELS = {
@@ -79,8 +73,6 @@ function formatCurrency(value) {
 
 export default function CaseDetailPanel({
   caseItem,
-  caseView,
-  onChangeView,
   onBack,
   onEditCase,
   onOpenChecklist,
@@ -128,7 +120,7 @@ export default function CaseDetailPanel({
           {onBack && (
             <button
               onClick={onBack}
-              className="mt-2 px-3 py-1.5 bg-blue-600 text-white rounded text-sm hover:bg-blue-700"
+              className="mt-2 px-3 py-1.5 bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] rounded text-sm hover:brightness-110"
             >
               Voltar para lista
             </button>
@@ -157,37 +149,20 @@ export default function CaseDetailPanel({
         <div className="flex items-center justify-between mb-3">
           <button
             onClick={onBack}
-            className="text-sm text-blue-600 hover:underline"
+            className="text-sm text-[var(--office-accent-fg)] hover:underline shrink-0"
           >
             ← Voltar para lista
           </button>
           <h2 className="text-lg font-bold text-gray-100 truncate px-2">{caseItem.title}</h2>
-          <span className={`text-xs px-2 py-1 rounded font-semibold ${STATUS_COLORS[caseItem.status] || 'bg-gray-800 text-gray-100'}`}>
+          <span className={`text-xs px-2 py-1 rounded font-semibold ${STATUS_COLORS[caseItem.status] || 'nc-badge nc-badge-neutral'}`}>
             {STATUS_LABELS[caseItem.status] || caseItem.status || 'sem status'}
           </span>
         </div>
-
-        <div className="flex gap-2 flex-wrap">
-          {TABS.map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => onChangeView(tab.key)}
-              className={`px-3 py-1.5 rounded text-xs font-medium transition ${
-                caseView === tab.key
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-[#1B1D1E] border border-white/[0.10] text-gray-300 hover:bg-white/[0.06]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
       </div>
 
-      {/* Conteúdo */}
+      {/* Conteúdo — visão unificada em 2 colunas no desktop */}
       <div className="flex-1 overflow-y-auto p-4">
-        {caseView === 'visao-geral' && (
-          <div className="space-y-4 max-w-4xl">
+        <div className="space-y-4 w-full">
             {/* Feedback do Envio de Alerta WhatsApp */}
             {alertFeedback && (
               <div
@@ -208,10 +183,10 @@ export default function CaseDetailPanel({
                 <span className="text-xs font-bold text-gray-100 flex items-center gap-1.5">
                   <NavIcon name="bolt" size={13} /> Ações do Processo:
                 </span>
-                <span className={`text-[11px] px-2 py-0.5 rounded font-bold ${
+                <span className={`text-[11px] px-2 py-0.5 rounded font-bold nc-badge ${
                   caseItem.status === 'encerrado' || caseItem.status === 'arquivado'
-                    ? 'bg-gray-200 text-gray-300'
-                    : 'bg-emerald-100 text-emerald-800'
+                    ? 'nc-badge-neutral'
+                    : 'nc-badge-emerald'
                 }`}>
                   {caseItem.status === 'encerrado' || caseItem.status === 'arquivado' ? <span className="inline-flex items-center gap-1"><NavIcon name="folder" size={10} /> Caso Encerrado</span> : <span className="inline-flex items-center gap-1"><NavIcon name="bolt" size={10} /> Caso Ativo</span>}
                 </span>
@@ -351,7 +326,7 @@ export default function CaseDetailPanel({
                       const ok = await onDeleteCase();
                       if (ok) onBack();
                     }}
-                    className="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg text-xs font-bold transition flex items-center gap-1"
+                    className="px-2.5 py-1.5 nc-btn-danger rounded-lg text-xs font-bold transition flex items-center gap-1"
                     title="Excluir caso"
                   >
                     <NavIcon name="trash" size={13} /> Excluir
@@ -360,6 +335,8 @@ export default function CaseDetailPanel({
               </div>
             </div>
 
+            <div className="grid grid-cols-1 lg:grid-cols-[55fr_45fr] gap-4 items-start">
+              <div className="space-y-4 min-w-0">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-3 bg-[#1E2022] rounded-lg border border-white/[0.06]">
                 <p className="text-xs text-gray-500">Área jurídica</p>
@@ -367,7 +344,7 @@ export default function CaseDetailPanel({
                   {caseItem.legal_area ? (
                     <span className="capitalize">{caseItem.legal_area}</span>
                   ) : (
-                    <button type="button" onClick={onEditCase} className="text-xs text-blue-600 hover:text-blue-800 font-medium">+ Definir</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Definir</button>
                   )}
                 </p>
               </div>
@@ -375,7 +352,7 @@ export default function CaseDetailPanel({
                 <p className="text-xs text-gray-500">Tipo de caso</p>
                 <p className="text-sm font-medium">
                   {caseItem.case_type || (
-                    <button type="button" onClick={onEditCase} className="text-xs text-blue-600 hover:text-blue-800 font-medium">+ Definir</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Definir</button>
                   )}
                 </p>
               </div>
@@ -385,7 +362,7 @@ export default function CaseDetailPanel({
                   {caseItem.priority ? (
                     <span className="capitalize">{caseItem.priority}</span>
                   ) : (
-                    <button type="button" onClick={onEditCase} className="text-xs text-blue-600 hover:text-blue-800 font-medium">+ Definir</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Definir</button>
                   )}
                 </p>
               </div>
@@ -402,7 +379,7 @@ export default function CaseDetailPanel({
                       )}
                     </>
                   ) : (
-                    <button type="button" onClick={onEditCase} className="text-xs text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1">
+                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium flex items-center gap-1">
                       <span>+ Definir prazo</span>
                     </button>
                   )}
@@ -412,7 +389,7 @@ export default function CaseDetailPanel({
                 <p className="text-xs text-gray-500">Município</p>
                 <p className="text-sm font-medium">
                   {caseItem.municipality || (
-                    <button type="button" onClick={onEditCase} className="text-xs text-blue-600 hover:text-blue-800 font-medium">+ Preencher</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Preencher</button>
                   )}
                 </p>
               </div>
@@ -422,7 +399,7 @@ export default function CaseDetailPanel({
                   {(caseItem.agency || caseItem.court_division) ? (
                     <span>{caseItem.agency || caseItem.court_division}</span>
                   ) : (
-                    <button type="button" onClick={onEditCase} className="text-xs text-blue-600 hover:text-blue-800 font-medium">+ Definir órgão</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Definir órgão</button>
                   )}
                 </p>
               </div>
@@ -432,7 +409,7 @@ export default function CaseDetailPanel({
                   {caseItem.client_role ? (
                     <span className="capitalize">{caseItem.client_role}</span>
                   ) : (
-                    <button type="button" onClick={onEditCase} className="text-xs text-blue-600 hover:text-blue-800 font-medium">+ Definir papel</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Definir papel</button>
                   )}
                 </p>
               </div>
@@ -440,7 +417,7 @@ export default function CaseDetailPanel({
                 <p className="text-xs text-gray-500">Tipo de prazo</p>
                 <p className="text-sm font-medium">
                   {caseItem.deadline_type || (
-                    <button type="button" onClick={onEditCase} className="text-xs text-blue-600 hover:text-blue-800 font-medium">+ Definir tipo</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Definir tipo</button>
                   )}
                 </p>
               </div>
@@ -511,7 +488,7 @@ export default function CaseDetailPanel({
                       onClick={onOpenConversationSelector}
                       disabled={linking || unlinking}
                       title={linking ? 'Vinculando...' : 'Trocar conversa vinculada'}
-                      className="px-3 py-1.5 bg-blue-600 text-white rounded text-xs hover:bg-blue-700 disabled:opacity-60"
+                      className="px-3 py-1.5 bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] rounded text-xs font-semibold hover:brightness-110 disabled:opacity-60"
                     >
                       {linking ? 'Vinculando...' : 'Trocar'}
                     </button>
@@ -519,7 +496,7 @@ export default function CaseDetailPanel({
                       onClick={onUnlinkConversation}
                       disabled={linking || unlinking}
                       title={unlinking ? 'Removendo...' : 'Remover vínculo da conversa'}
-                      className="px-3 py-1.5 bg-red-600 text-white rounded text-xs hover:bg-red-700 disabled:opacity-60"
+                      className="px-3 py-1.5 nc-btn-danger rounded text-xs font-semibold disabled:opacity-60"
                     >
                       {unlinking ? 'Removendo...' : 'Remover'}
                     </button>
@@ -538,7 +515,7 @@ export default function CaseDetailPanel({
                       onClick={onOpenConversationSelector}
                       disabled={linking}
                       title={linking ? 'Vinculando...' : 'Vincular uma conversa ativa a este caso'}
-                      className="px-3 py-1.5 bg-blue-600 text-white rounded text-xs hover:bg-blue-700 disabled:opacity-60"
+                      className="px-3 py-1.5 bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] rounded text-xs font-semibold hover:brightness-110 disabled:opacity-60"
                     >
                       {linking ? 'Vinculando...' : 'Vincular conversa'}
                     </button>
@@ -553,16 +530,19 @@ export default function CaseDetailPanel({
                 <p className="text-sm whitespace-pre-wrap text-gray-100">{stripFeeFromNotes(caseItem.notes)}</p>
               </div>
             )}
-          </div>
-        )}
+              </div>
 
-        {caseView === 'processos' && (
-          <CaseProcessMonitoring caseId={caseItem.id} userRole={userRole} />
-        )}
-
-        {caseView === 'colaboracao' && (
-          <CollaborationPanel conversationId={caseItem.conversation_id} caseId={caseItem.id} />
-        )}
+              {/* Coluna direita (~45%): Andamentos Processuais + Anotações da Equipe */}
+              <div className="space-y-4 min-w-0">
+                <div className="bg-[#1E2022] rounded-lg border border-white/[0.06] overflow-hidden">
+                  <CaseProcessMonitoring caseId={caseItem.id} userRole={userRole} />
+                </div>
+                <div className="bg-[#1E2022] rounded-lg border border-white/[0.06] overflow-hidden">
+                  <CollaborationPanel conversationId={caseItem.conversation_id} caseId={caseItem.id} />
+                </div>
+              </div>
+            </div>
+        </div>
       </div>
 
       {/* Modal de Gerar Documento do Processo */}

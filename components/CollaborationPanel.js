@@ -107,7 +107,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
   };
 
   return (
-    <div className="w-96 bg-[#1B1D1E] border-l border-gray-800 flex flex-col">
+    <div className="w-full bg-[#1B1D1E] flex flex-col">
       {/* Header com abas */}
       <div className="border-b border-gray-800 p-4">
         <h3 className="font-bold text-lg mb-3"><span className="inline-flex items-center gap-1.5"><NavIcon name="people" size={16} /> Colaboração</span></h3>
@@ -116,7 +116,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
             onClick={() => setActiveTab('notes')}
             className={`px-3 py-1 rounded text-sm font-medium transition ${
               activeTab === 'notes'
-                ? 'bg-blue-600 text-white'
+                ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)]'
                 : 'bg-[#1E2022] text-gray-300 border border-[#2A2D2F] hover:bg-[#2A2D2F]'
             }`}
           >
@@ -126,7 +126,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
             onClick={() => setActiveTab('audit')}
             className={`px-3 py-1 rounded text-sm font-medium transition ${
               activeTab === 'audit'
-                ? 'bg-blue-600 text-white'
+                ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)]'
                 : 'bg-[#1E2022] text-gray-300 border border-[#2A2D2F] hover:bg-[#2A2D2F]'
             }`}
           >
@@ -137,7 +137,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
             onClick={() => setActiveTab('assign')}
             className={`px-3 py-1 rounded text-sm font-medium transition ${
               activeTab === 'assign'
-                ? 'bg-blue-600 text-white'
+                ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)]'
                 : 'bg-[#1E2022] text-gray-300 border border-[#2A2D2F] hover:bg-[#2A2D2F]'
             }`}
           >
@@ -174,7 +174,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
               <button
                 onClick={handleAddNote}
                 disabled={!newNote.trim()}
-                className="w-full px-2 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full px-2 py-1 bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] rounded text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Adicionar Nota
               </button>
@@ -192,7 +192,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
                         {note.users?.name || 'Sistema'}
                       </span>
                       {note.is_visible_to_client && (
-                        <span className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">
+                        <span className="text-xs nc-badge nc-badge-emerald px-2 py-0.5 rounded">
                           Visível
                         </span>
                       )}

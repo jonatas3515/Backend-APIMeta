@@ -642,25 +642,25 @@ export default function CasesPanel({ notice }) {
 
   const getStatusColor = (status) => {
     const colors = {
-      prospect: 'bg-[#1E2022] text-gray-300 border border-white/[0.10]',
-      em_analise: 'bg-blue-950/60 text-blue-300 border border-blue-800/60',
-      proposta_enviada: 'bg-yellow-950/60 text-yellow-300 border border-yellow-800/60',
-      contrato_assinado: 'bg-purple-950/60 text-purple-300 border border-purple-800/60',
-      acao_protocolada: 'bg-orange-950/60 text-orange-300 border border-orange-800/60',
-      aguardando_decisao: 'bg-rose-950/60 text-rose-300 border border-rose-800/60',
-      em_recurso: 'bg-indigo-950/60 text-indigo-300 border border-indigo-800/60',
-      em_execucao: 'bg-amber-950/60 text-amber-300 border border-amber-800/60',
-      encerrado: 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60',
-      arquivado: 'bg-[#1E2022] text-gray-400 border border-white/[0.10]'
+      prospect: 'nc-badge nc-badge-neutral',
+      em_analise: 'nc-badge nc-badge-blue',
+      proposta_enviada: 'nc-badge nc-badge-yellow',
+      contrato_assinado: 'nc-badge nc-badge-purple',
+      acao_protocolada: 'nc-badge nc-badge-orange',
+      aguardando_decisao: 'nc-badge nc-badge-rose',
+      em_recurso: 'nc-badge nc-badge-indigo',
+      em_execucao: 'nc-badge nc-badge-amber',
+      encerrado: 'nc-badge nc-badge-emerald',
+      arquivado: 'nc-badge nc-badge-neutral'
     };
-    return colors[status] || 'bg-[#1E2022] text-gray-300 border border-white/[0.10]';
+    return colors[status] || 'nc-badge nc-badge-neutral';
   };
 
   const getPriorityColor = (priority) => {
     const colors = {
-      baixa: 'text-blue-400',
-      media: 'text-yellow-400',
-      alta: 'text-red-400'
+      baixa: 'nc-prio-baixa',
+      media: 'nc-prio-media',
+      alta: 'nc-prio-alta'
     };
     return colors[priority] || 'text-gray-300';
   };
@@ -919,7 +919,7 @@ export default function CasesPanel({ notice }) {
               <div className="mt-4 pt-4 border-t border-white/[0.06]">
                 <h4 className="text-sm font-semibold text-gray-300 mb-2 flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5"><NavIcon name="money" size={14} /> Configuração de Honorários Contratuais</span>
-                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded nc-badge nc-badge-emerald">
                     {(() => {
                       const preview = calculateFeeAmount({
                         fee_type: formData.fee_type,
@@ -954,17 +954,17 @@ export default function CasesPanel({ notice }) {
                   const currentFinancials = getCaseFeeFinancials(editingCase);
                   if (!currentFinancials.succumbency.configured) return null;
                   return (
-                    <div className="mb-3 rounded-lg border border-teal-900/60 bg-teal-950/20 p-3">
+                    <div className="mb-3 rounded-lg border border-white/[0.06] bg-white/[0.03] p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-bold text-teal-200"><NavIcon name="scale" size={12} className="inline" /> Honorários de sucumbência (judiciais, independentes do contrato)</p>
-                        <span className={`text-[10px] px-2 py-0.5 rounded ${currentFinancials.succumbency.fully_paid ? 'bg-emerald-950/60 text-emerald-300' : 'bg-yellow-950/60 text-yellow-300'}`}>
+                        <p className="text-xs font-bold text-gray-200"><NavIcon name="scale" size={12} className="inline" /> Honorários de sucumbência (judiciais, independentes do contrato)</p>
+                        <span className={`text-[10px] px-2 py-0.5 rounded nc-badge ${currentFinancials.succumbency.fully_paid ? 'nc-badge-emerald' : 'nc-badge-yellow'}`}>
                           {currentFinancials.succumbency.fully_paid ? 'recebidos' : 'em aberto'}
                         </span>
                       </div>
                       <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
                         <span className="text-gray-500">Percentual/base<br /><strong className="text-gray-200">{currentFee.succumbency_fee_percentage != null ? `${currentFee.succumbency_fee_percentage}%` : 'não informado'} · {currentFee.succumbency_fee_basis}</strong></span>
                         <span className="text-gray-500">Valor estimado<br /><strong className="text-gray-200">R$ {currentFinancials.succumbency.total.toFixed(2)}</strong></span>
-                        <span className="text-gray-500">Saldo aberto<br /><strong className="text-yellow-300">R$ {currentFinancials.succumbency.open.toFixed(2)}</strong></span>
+                        <span className="text-gray-500">Saldo aberto<br /><strong className="nc-prio-media">R$ {currentFinancials.succumbency.open.toFixed(2)}</strong></span>
                       </div>
                       <p className="mt-1 text-[10px] text-gray-500">A baixa dessa verba é feita em Relatórios/Central financeira e não altera os honorários contratuais.</p>
                     </div>
@@ -1002,14 +1002,14 @@ export default function CasesPanel({ notice }) {
                           <button
                             type="button"
                             onClick={() => setFormData({ ...formData, fee_percentage: '20' })}
-                            className={`px-2 py-1 rounded text-xs font-bold border ${formData.fee_percentage === '20' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-[#1B1D1E] border-white/[0.10] text-gray-300'}`}
+                            className={`px-2 py-1 rounded text-xs font-bold border ${formData.fee_percentage === '20' ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] border-transparent' : 'bg-[#1B1D1E] border-white/[0.10] text-gray-300'}`}
                           >
                             20%
                           </button>
                           <button
                             type="button"
                             onClick={() => setFormData({ ...formData, fee_percentage: '30' })}
-                            className={`px-2 py-1 rounded text-xs font-bold border ${formData.fee_percentage === '30' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-[#1B1D1E] border-white/[0.10] text-gray-300'}`}
+                            className={`px-2 py-1 rounded text-xs font-bold border ${formData.fee_percentage === '30' ? 'bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] border-transparent' : 'bg-[#1B1D1E] border-white/[0.10] text-gray-300'}`}
                           >
                             30%
                           </button>
@@ -1060,7 +1060,7 @@ export default function CasesPanel({ notice }) {
                       </span>
                     </label>
                     {formData.fee_paid && (
-                      <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                      <span className="px-2 py-0.5 rounded nc-badge nc-badge-emerald text-[11px] font-bold">
                         <NavIcon name="check" size={11} className="inline" /> Quitado / Recebido
                       </span>
                     )}
@@ -1157,7 +1157,7 @@ export default function CasesPanel({ notice }) {
                             </div>
 
                             {formData.fee_fixed_value && (
-                              <div className="p-2 bg-indigo-50/70 border border-indigo-100 rounded text-[11px] text-indigo-900 font-semibold">
+                              <div className="p-2 nc-badge nc-badge-indigo rounded text-[11px] font-semibold">
                                 {(() => {
                                   const total = Number(formData.fee_fixed_value) || 0;
                                   const entrada = formData.fee_has_entry ? (Number(formData.fee_entry_value) || 0) : 0;
@@ -1246,7 +1246,7 @@ export default function CasesPanel({ notice }) {
               onClick={handleSaveCase}
               disabled={saving}
               title={saving ? 'Salvando...' : 'Salvar caso'}
-              className="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow-md transition disabled:opacity-60"
+              className="px-6 py-2 bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] font-bold rounded-lg text-xs shadow-md transition disabled:opacity-60"
             >
               {saving ? 'Salvando...' : 'Salvar Alterações'}
             </button>
@@ -1421,8 +1421,8 @@ export default function CasesPanel({ notice }) {
             onClick={() => handleOpenDecisionExtractor({ isGeneral: true })}
             className={`px-2.5 py-1.5 ${
               hasAiAccess
-                ? 'bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10]'
-                : 'bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-amber-500/40'
+                ? 'bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] border border-transparent'
+                : 'bg-[var(--office-accent)] hover:brightness-110 text-[var(--office-accent-text,#000)] border border-amber-500/40'
             } rounded-md font-semibold text-xs shadow-sm inline-flex items-center gap-1.5 transition`}
             title={
               hasAiAccess
@@ -1609,12 +1609,12 @@ export default function CasesPanel({ notice }) {
                         {caseItem.title}
                       </span>
                       {isClosed && (
-                        <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#2A2D2F] text-gray-400 font-bold inline-flex items-center gap-1">
+                        <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded nc-badge nc-badge-neutral font-bold inline-flex items-center gap-1">
                           <NavIcon name="folder" size={10} /> Encerrado
                         </span>
                       )}
                       {totalDocs > 0 && (
-                        <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded ${pendingDocs > 0 ? 'bg-red-950/60 text-red-300 border border-red-800/50' : 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/50'}`}>
+                        <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded nc-badge ${pendingDocs > 0 ? 'nc-badge-red' : 'nc-badge-emerald'}`}>
                           {pendingDocs > 0 ? `${pendingDocs} de ${totalDocs} pendentes` : 'completo'}
                         </span>
                       )}
@@ -1633,7 +1633,7 @@ export default function CasesPanel({ notice }) {
                             </span>
                           )}
                           {caseItem.court && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-950/50 text-blue-300 border border-blue-800/60 font-semibold">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded nc-badge nc-badge-blue font-semibold">
                               {caseItem.court}
                             </span>
                           )}
@@ -1648,7 +1648,7 @@ export default function CasesPanel({ notice }) {
                             </span>
                           )}
                           {caseItem.procedural_step && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/40 text-amber-300 border border-amber-800/50 font-medium">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded nc-badge nc-badge-amber font-medium">
                               {PROCEDURAL_STEP_LABELS[caseItem.procedural_step] || caseItem.procedural_step}
                             </span>
                           )}
@@ -1673,7 +1673,7 @@ export default function CasesPanel({ notice }) {
                             {formatDate(caseItem.deadline_date)}
                           </div>
                           {caseItem.status === 'encerrado' || caseItem.status === 'arquivado' ? (
-                            <div className="text-xs text-emerald-700 font-semibold flex items-center gap-1 mt-1 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 w-fit">
+                            <div className="text-xs font-semibold flex items-center gap-1 mt-1 nc-badge nc-badge-emerald px-2 py-0.5 rounded w-fit">
                               <NavIcon name="check" size={11} /> Encerrado / Concluído
                             </div>
                           ) : (
@@ -1691,7 +1691,7 @@ export default function CasesPanel({ notice }) {
                                     if (!confirm(`Deseja marcar este prazo/audiência de "${caseItem.title}" como concluído e limpar a data? O processo continuará ativo.`)) return;
                                     await handleClearDeadline(caseItem.id);
                                   }}
-                                  className="mt-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded border border-emerald-200 block w-fit"
+                                  className="mt-1 text-[11px] font-semibold nc-badge nc-badge-emerald hover:brightness-110 px-2 py-0.5 rounded block w-fit"
                                   title="Marcar audiência/prazo como realizado e limpar data"
                                 >
                                   <NavIcon name="check" size={11} /> Concluir / Limpar

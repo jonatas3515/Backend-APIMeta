@@ -235,7 +235,7 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
 
       <div className="flex justify-between items-center mb-4">
         <h3 className="text-lg font-bold"><span className="inline-flex items-center gap-1.5"><NavIcon name="scale" size={18} /> Monitoramento Processual</span></h3>
-        <button onClick={() => setShowForm(!showForm)} className="px-3.5 py-1.5 bg-nc-yellow text-nc-black hover:bg-yellow-400 font-bold rounded-lg text-xs transition">
+        <button onClick={() => setShowForm(!showForm)} className="px-3.5 py-1.5 bg-[var(--office-accent)] text-[var(--office-accent-text,#000)] hover:brightness-110 font-bold rounded-lg text-xs transition">
           {showForm ? 'Cancelar' : '+ Adicionar processo'}
         </button>
       </div>
@@ -337,7 +337,7 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
                     <button
                       onClick={(e) => { e.stopPropagation(); handleQuery(p); }}
                       disabled={querying}
-                      className="text-xs px-2.5 py-1 bg-blue-950/60 text-blue-300 border border-blue-800/60 rounded-md hover:bg-blue-900/60 transition"
+                      className="text-xs px-2.5 py-1 nc-badge nc-badge-blue rounded-md hover:brightness-110 transition"
                     >
                       {querying ? 'Consultando...' : <span className="inline-flex items-center gap-1.5"><NavIcon name="refresh" size={13} /> Consultar agora</span>}
                     </button>
@@ -452,10 +452,10 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
                     </div>
                     {isLawyer && m.review_status === 'nova' && (
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <button onClick={() => handleReview(m.id, 'revisada')} className="text-xs px-2 py-1 bg-green-100 rounded hover:bg-green-200"><span className="inline-flex items-center gap-1"><NavIcon name="check" size={11} /> Revisada</span></button>
-                        <button onClick={() => handleReview(m.id, 'ignorada')} className="text-xs px-2 py-1 bg-gray-200 rounded hover:bg-gray-300">Ignorar</button>
-                        <button onClick={() => setActiveMovement({ ...m, mode: 'note' })} className="text-xs px-2 py-1 bg-blue-100 rounded hover:bg-blue-200">Criar nota</button>
-                        <button onClick={() => setActiveMovement({ ...m, mode: 'agenda' })} className="text-xs px-2 py-1 bg-purple-100 rounded hover:bg-purple-200">Criar agenda</button>
+                        <button onClick={() => handleReview(m.id, 'revisada')} className="text-xs px-2 py-1 nc-badge nc-badge-emerald rounded hover:brightness-110"><span className="inline-flex items-center gap-1"><NavIcon name="check" size={11} /> Revisada</span></button>
+                        <button onClick={() => handleReview(m.id, 'ignorada')} className="text-xs px-2 py-1 nc-badge nc-badge-neutral rounded hover:brightness-110">Ignorar</button>
+                        <button onClick={() => setActiveMovement({ ...m, mode: 'note' })} className="text-xs px-2 py-1 nc-badge nc-badge-blue rounded hover:brightness-110">Criar nota</button>
+                        <button onClick={() => setActiveMovement({ ...m, mode: 'agenda' })} className="text-xs px-2 py-1 nc-badge nc-badge-purple rounded hover:brightness-110">Criar agenda</button>
                       </div>
                     )}
                     {activeMovement?.id === m.id && activeMovement.mode === 'note' && (
