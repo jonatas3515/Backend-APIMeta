@@ -1,0 +1,97 @@
+import { withAuth, supabaseAdmin } from '@/lib/auth';
+import { DEFAULT_OFFICE_ID } from '@/lib/officeContext';
+import logger from '@/lib/logger';
+
+const MAX_MESSAGE_LENGTH = 2000;
+const MIN_MESSAGE_LENGTH = 10;
+const MAX_SUBJECT_LENGTH = 120;
+
+function sanitizeText(value) {
+  return String(value || '')
+    .replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Canal de suporte bidirecional Escritório <-> Admin Master.
+// Isolamento estrito: o escritório só enxerga/escreve no próprio
+// req.user.office_id — nunca via body/query (anti-spoofing).
+async function handler(req, res) {
+  const userId = req.user?.id;
+  const officeId = req.user?.office_id;
+
+  if (!supabaseAdmin) return res.status(500).json({ error: 'Supabase não configurado' });
+  if (!officeId) return res.status(403).json({ error: 'Usuário sem escritório vinculado' });
+
+  // O escritório matriz e o Admin Master usam o painel /admin
+  if (req.user?.is_master || officeId === DEFAULT_OFFICE_ID) {
+    return res.status(403).json({ error: 'Canal exclusivo para escritórios assinantes' });
+  }
+
+  try {
+    if (req.method === 'GET') {
+      const { data: msgs, error } = await supabaseAdmin
+        .from('mensagens_admin')
+        .select('id, remetente, assunto, mensagem, lida, criado_em')
+        .eq('escritorio_id', officeId)
+        .order('criado_em', { ascending: true });
+      if (error) throw error;
+
+      const nao_lidas_admin = (msgs || []).filter(
+        (m) => m.remetente === 'admin' && m.lida === false
+      ).length;
+
+      return res.status(200).json({ mensagens: msgs || [], nao_lidas_admin });
+    }
+
+    if (req.method === 'POST') {
+      const mensagem = sanitizeText(req.body?.mensagem);
+      if (mensagem.length < MIN_MESSAGE_LENGTH) {
+        return res.status(400).json({ error: `A mensagem deve ter pelo menos ${MIN_MESSAGE_LENGTH} caracteres` });
+      }
+      if (mensagem.length > MAX_MESSAGE_LENGTH) {
+        return res.status(400).json({ error: `A mensagem deve ter no máximo ${MAX_MESSAGE_LENGTH} caracteres` });
+      }
+
+      let assunto = sanitizeText(req.body?.assunto) || 'Mensagem do Escritório';
+      if (assunto.length > MAX_SUBJECT_LENGTH) assunto = assunto.slice(0, MAX_SUBJECT_LENGTH);
+
+      const { data, error } = await supabaseAdmin
+        .from('mensagens_admin')
+        .insert({
+          escritorio_id: officeId,
+          remetente: 'escritorio',
+          assunto,
+          mensagem,
+          lida: false,
+          criado_em: new Date().toISOString()
+        })
+        .select('id, remetente, assunto, mensagem, lida, criado_em')
+        .single();
+
+      if (error) throw error;
+
+      logger('info', 'OFFICE_MESSAGE_SENT', { userId, officeId, httpStatus: 201 });
+      return res.status(201).json({ success: true, mensagem: data });
+    }
+
+    if (req.method === 'PATCH') {
+      // Marca como lidas apenas as respostas do Admin Master do próprio escritório
+      const { error } = await supabaseAdmin
+        .from('mensagens_admin')
+        .update({ lida: true })
+        .eq('escritorio_id', officeId)
+        .eq('remetente', 'admin')
+        .eq('lida', false);
+      if (error) throw error;
+      return res.status(200).json({ success: true });
+    }
+
+    return res.status(405).json({ error: 'Método não permitido' });
+  } catch (err) {
+    logger('error', 'OFFICE_MESSAGES_ERROR', { userId, officeId, httpStatus: 500, error: err.message });
+    return res.status(500).json({ error: 'Erro ao processar mensagens' });
+  }
+}
+
+export default withAuth(handler, { minRole: 'estagiario' });

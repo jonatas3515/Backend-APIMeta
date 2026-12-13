@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { DEFAULT_OFFICE_ID } from '../lib/officeContext';
+import OfficeSupportModal from './OfficeSupportModal';
 
 const MAX_MESSAGE_LENGTH = 2000;
 const MIN_MESSAGE_LENGTH = 10;
@@ -19,6 +20,7 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const [eligible, setEligible] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
 
   const isMatrixOffice = office?.id === DEFAULT_OFFICE_ID || office?.name?.includes('Neves & Costa');
 
@@ -97,13 +99,22 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={openModal}
-          className="shrink-0 rounded-md border border-white/[0.10] bg-neutral-800 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/[0.10] focus:outline-none focus:ring-1 focus:ring-red-500"
-        >
-          Enviar Sugestão / Reportar Erro
-        </button>
+        <div className="flex flex-col sm:flex-row shrink-0 gap-1.5">
+          <button
+            type="button"
+            onClick={openModal}
+            className="rounded-md border border-white/[0.10] bg-neutral-800 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/[0.10] focus:outline-none focus:ring-1 focus:ring-red-500"
+          >
+            Enviar Sugestão / Reportar Erro
+          </button>
+          <button
+            type="button"
+            onClick={() => setSupportOpen(true)}
+            className="rounded-md border border-white/[0.10] bg-transparent px-2.5 py-1.5 text-xs font-medium text-neutral-300 transition hover:bg-white/[0.08] focus:outline-none focus:ring-1 focus:ring-red-500"
+          >
+            Ver histórico / respostas
+          </button>
+        </div>
       </div>
 
       {modalOpen && (
@@ -209,6 +220,8 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
           </div>
         </div>
       )}
+
+      <OfficeSupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
     </>
   );
 }

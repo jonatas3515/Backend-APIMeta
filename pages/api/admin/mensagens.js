@@ -63,7 +63,21 @@ async function handler(req, res) {
     }
 
     if (req.method === 'PATCH') {
-      const { id, lida } = req.body || {};
+      const { id, escritorio_id, lida } = req.body || {};
+
+      // Marcação em massa: todas as mensagens enviadas por um escritório
+      // (remetente='escritorio') são marcadas como lidas pelo Admin Master.
+      if (escritorio_id && !id) {
+        const { error } = await supabaseAdmin
+          .from('mensagens_admin')
+          .update({ lida: true })
+          .eq('escritorio_id', escritorio_id)
+          .eq('remetente', 'escritorio')
+          .eq('lida', false);
+        if (error) throw error;
+        return res.status(200).json({ success: true });
+      }
+
       if (!id) return res.status(400).json({ error: 'ID da mensagem é obrigatório' });
 
       const { data, error } = await supabaseAdmin

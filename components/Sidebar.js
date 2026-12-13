@@ -2,9 +2,12 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../lib/useAuth';
 import { apiJson } from '../lib/apiClient';
 import { NAV_ITEMS } from '../lib/tabResolver';
+import { canAccessFeature } from '../lib/plans';
+import { DEFAULT_OFFICE_ID } from '../lib/officeContext';
 import OfficeBadge from './OfficeBadge';
 import UserRoleBadge from './UserRoleBadge';
 import NavIcon from './NavIcons';
+import OfficeSupportModal from './OfficeSupportModal';
 
 const MOBILE_PRIMARY_KEYS = ['dashboard', 'chat', 'cases', 'monthly-calendar'];
 
@@ -13,6 +16,36 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
   const [moreOpen, setMoreOpen] = useState(false);
   const [officeLogo, setOfficeLogo] = useState(null);
   const [officeName, setOfficeName] = useState('JusJNC');
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [unreadSupport, setUnreadSupport] = useState(0);
+
+  // Estagiário só vê a aba "IA" se o escritório tiver o recurso contratado
+  // (profissional/enterprise conforme a feature gate rag_custom).
+  const estagiarioSemIa = profile?.role === 'estagiario'
+    && !profile?.is_master
+    && !canAccessFeature(profile?.office?.plan, 'rag_custom', profile?.office);
+
+  // Canal de suporte: visível para escritórios assinantes (não-matriz)
+  const canUseSupport = Boolean(
+    profile?.office?.id
+    && !profile?.is_master
+    && profile.office.id !== DEFAULT_OFFICE_ID
+  );
+
+  useEffect(() => {
+    if (!canUseSupport) return undefined;
+    let mounted = true;
+    const fetchUnread = () => {
+      apiJson('/api/office/messages')
+        .then((data) => {
+          if (mounted) setUnreadSupport(Number(data?.nao_lidas_admin) || 0);
+        })
+        .catch(() => {});
+    };
+    fetchUnread();
+    const interval = setInterval(fetchUnread, 60000);
+    return () => { mounted = false; clearInterval(interval); };
+  }, [canUseSupport]);
 
   useEffect(() => {
     let mounted = true;
@@ -42,7 +75,9 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
     };
   }, []);
 
-  const visibleItems = NAV_ITEMS.filter((item) => canAccess(item.minRole));
+  const visibleItems = NAV_ITEMS.filter((item) => (
+    canAccess(item.minRole) && !(item.key === 'ai_assistant' && estagiarioSemIa)
+  ));
   const primaryItems = MOBILE_PRIMARY_KEYS.map((k) => visibleItems.find((item) => item.key === k)).filter(Boolean);
   const overflowItems = visibleItems.filter((item) => !MOBILE_PRIMARY_KEYS.includes(item.key));
 
@@ -108,6 +143,21 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
             </div>
           )}
           <OfficeBadge />
+          {canUseSupport && (
+            <button
+              onClick={() => setSupportOpen(true)}
+              className="w-full h-11 min-h-[44px] rounded-lg transition text-nc-gray-500 hover:text-nc-white hover:bg-nc-gray-800/50 flex items-center gap-2.5 px-3"
+              title="Mensagens / Suporte com o Admin Master"
+            >
+              <NavIcon name="chat" size={16} className="shrink-0" />
+              <span className="text-[13px] font-semibold">Suporte</span>
+              {unreadSupport > 0 && (
+                <span className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--office-accent)] text-neutral-900 text-[10px] font-black flex items-center justify-center" data-testid="support-unread-badge">
+                  {unreadSupport}
+                </span>
+              )}
+            </button>
+          )}
           <button
             onClick={handleSignOut}
             className="w-full h-11 min-h-[44px] rounded-lg transition text-nc-gray-500 hover:text-red-400 hover:bg-nc-gray-800/50 flex items-center gap-2.5 px-3"
@@ -179,6 +229,20 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
               <span className="text-sm font-semibold">{item.label}</span>
             </button>
           ))}
+          {canUseSupport && (
+            <button
+              onClick={() => { setMoreOpen(false); setSupportOpen(true); }}
+              className="w-full flex items-center gap-3 px-4 min-h-[44px] py-2.5 text-left transition text-nc-gray-300 hover:bg-nc-gray-800/30"
+            >
+              <NavIcon name="chat" size={16} className="shrink-0" />
+              <span className="text-sm font-semibold">Suporte</span>
+              {unreadSupport > 0 && (
+                <span className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--office-accent)] text-neutral-900 text-[10px] font-black flex items-center justify-center">
+                  {unreadSupport}
+                </span>
+              )}
+            </button>
+          )}
           <button
             onClick={handleSignOut}
             className="w-full flex items-center gap-3 px-4 min-h-[44px] py-2.5 text-left transition text-nc-gray-300 hover:text-red-400 hover:bg-nc-gray-800/30"
@@ -187,6 +251,14 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
             <span className="text-sm font-semibold">Sair</span>
           </button>
         </nav>
+      )}
+
+      {canUseSupport && (
+        <OfficeSupportModal
+          open={supportOpen}
+          onClose={() => setSupportOpen(false)}
+          onRead={() => setUnreadSupport(0)}
+        />
       )}
     </>
   );

@@ -40,6 +40,13 @@ const AREAS_MODELO = {
 };
 
 const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+const QUICK_REPLIES = [
+  'Olá! Recebemos sua sugestão e já estamos analisando a implementação.',
+  'Olá! Recebemos seu relato de erro e nossa equipe já está verificando.',
+  'Olá! Sua mensagem foi recebida. Retornaremos em breve com mais detalhes.'
+];
+
 const formatarData = (d) => {
   if (!d) return '-';
   try { return new Date(d).toLocaleDateString('pt-BR'); } catch { return '-'; }
@@ -85,6 +92,11 @@ export default function AdminMasterPanel() {
   const [msgForm, setMsgForm] = useState({ escritorio_id: 'todos', assunto: '', mensagem: '' });
   const [modalModelo, setModalModelo] = useState({ show: false, data: null });
   const [viewingModelo, setViewingModelo] = useState(null);
+
+  // Conversa por escritório (abrir histórico e responder)
+  const [threadOffice, setThreadOffice] = useState(null); // { id, nome }
+  const [replyText, setReplyText] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
 
   // Filtros
   const [filtroPagamento, setFiltroPagamento] = useState('todos');
@@ -319,6 +331,57 @@ export default function AdminMasterPanel() {
       await carregarTudo();
     } catch (err) {
       showFeedback('error', err.message || 'Erro ao enviar mensagem');
+    }
+  };
+
+  // Abre o histórico da conversa com o escritório e marca as mensagens
+  // recebidas (remetente='escritorio') como lidas.
+  const openMessageThread = async (m) => {
+    if (!m?.escritorio_id) return;
+    setThreadOffice({ id: m.escritorio_id, nome: m.escritorio_nome });
+    setReplyText('');
+    try {
+      await apiJson('/api/admin/mensagens', {
+        method: 'PATCH',
+        body: JSON.stringify({ escritorio_id: m.escritorio_id })
+      });
+      setMensagens((prev) => prev.map((x) => (
+        x.escritorio_id === m.escritorio_id && x.remetente === 'escritorio'
+          ? { ...x, lida: true }
+          : x
+      )));
+    } catch (err) {
+      safeError('admin_mensagens_mark_read_error', err, { component: 'AdminMasterPanel' });
+    }
+  };
+
+  const sendThreadReply = async (e) => {
+    e?.preventDefault?.();
+    const text = replyText.trim();
+    if (!threadOffice?.id || !text) return;
+    setSendingReply(true);
+    try {
+      const lastOfficeMsg = [...mensagens]
+        .filter((x) => x.escritorio_id === threadOffice.id && x.remetente === 'escritorio')
+        .sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em))[0];
+      const baseAssunto = String(lastOfficeMsg?.assunto || '').replace(/^Re:\s*/i, '').trim();
+      const res = await apiJson('/api/admin/mensagens', {
+        method: 'POST',
+        body: JSON.stringify({
+          escritorio_id: threadOffice.id,
+          assunto: baseAssunto ? `Re: ${baseAssunto}` : 'Resposta do Administrador',
+          mensagem: text
+        })
+      });
+      if (res?.mensagem) {
+        setMensagens((prev) => [{ ...res.mensagem, escritorio_nome: threadOffice.nome }, ...prev]);
+      }
+      setReplyText('');
+      showFeedback('success', 'Resposta enviada ao escritório!');
+    } catch (err) {
+      showFeedback('error', err.message || 'Erro ao responder mensagem');
+    } finally {
+      setSendingReply(false);
     }
   };
 
@@ -1310,11 +1373,12 @@ export default function AdminMasterPanel() {
                     <th className="px-6 py-3.5">Data</th>
                     <th className="px-6 py-3.5">Origem</th>
                     <th className="px-6 py-3.5">Status</th>
+                    <th className="px-6 py-3.5">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-700/50">
                   {mensagens.map((m) => (
-                    <tr key={m.id} className="hover:bg-gray-800/30 transition">
+                    <tr key={m.id} className="hover:bg-gray-800/30 transition cursor-pointer" onClick={() => openMessageThread(m)}>
                       <td className="px-6 py-4 font-semibold text-white whitespace-nowrap">{m.escritorio_nome}</td>
                       <td className="px-6 py-4 text-red-300 font-medium whitespace-nowrap">{m.assunto || '-'}</td>
                       <td className="px-6 py-4 text-gray-300 max-w-md truncate">{m.mensagem}</td>
@@ -1329,11 +1393,20 @@ export default function AdminMasterPanel() {
                           {m.lida ? 'Lida' : 'Não lida'}
                         </span>
                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); openMessageThread(m); }}
+                          className="px-2.5 py-1 rounded-md bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 text-[11px] font-semibold transition"
+                        >
+                          Abrir / Responder
+                        </button>
+                      </td>
                     </tr>
                   ))}
                   {mensagens.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="text-center py-8 text-gray-500">Nenhuma mensagem registrada.</td>
+                      <td colSpan={7} className="text-center py-8 text-gray-500">Nenhuma mensagem registrada.</td>
                     </tr>
                   )}
                 </tbody>
@@ -2313,6 +2386,84 @@ export default function AdminMasterPanel() {
                   className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold"
                 >
                   Enviar Mensagem
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Conversa com Escritório (histórico + resposta) */}
+      {threadOffice && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl flex flex-col max-h-[90vh]">
+            <div className="flex justify-between items-center border-b border-gray-800 pb-3 mb-4">
+              <div>
+                <h3 className="font-bold text-lg text-white">Conversa — {threadOffice.nome || 'Escritório'}</h3>
+                <p className="text-xs text-gray-500 mt-0.5">Histórico completo de mensagens trocadas com este escritório</p>
+              </div>
+              <button type="button" onClick={() => setThreadOffice(null)} className="text-gray-400 hover:text-white">✕</button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-3 pr-1 min-h-[200px]" data-testid="admin-thread-messages">
+              {mensagens
+                .filter((x) => x.escritorio_id === threadOffice.id)
+                .sort((a, b) => new Date(a.criado_em) - new Date(b.criado_em))
+                .map((x) => {
+                  const fromOffice = x.remetente === 'escritorio';
+                  return (
+                    <div key={x.id} className={`flex ${fromOffice ? 'justify-start' : 'justify-end'}`}>
+                      <div className={`max-w-[80%] rounded-xl px-3.5 py-2.5 border text-xs ${
+                        fromOffice
+                          ? 'bg-gray-800/80 border-gray-700 text-gray-200'
+                          : 'bg-red-500/10 border-red-500/30 text-gray-100'
+                      }`}>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className={`text-[10px] font-bold uppercase tracking-wide ${fromOffice ? 'text-gray-400' : 'text-red-300'}`}>
+                            {fromOffice ? (x.escritorio_nome || 'Escritório') : 'Admin Master'}
+                          </span>
+                          <span className="text-[10px] text-gray-500">{formatarData(x.criado_em)}</span>
+                        </div>
+                        {x.assunto && <p className="font-semibold text-[11px] mb-1 text-gray-300">{x.assunto}</p>}
+                        <p className="whitespace-pre-wrap leading-relaxed">{x.mensagem}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              {mensagens.filter((x) => x.escritorio_id === threadOffice.id).length === 0 && (
+                <p className="text-center text-gray-500 text-sm py-8">Nenhuma mensagem nesta conversa.</p>
+              )}
+            </div>
+
+            <form onSubmit={sendThreadReply} className="mt-4 pt-4 border-t border-gray-800 space-y-2.5">
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_REPLIES.map((qr, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setReplyText(qr)}
+                    className="px-2.5 py-1 rounded-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-[11px] font-medium transition"
+                    title={qr}
+                  >
+                    {qr.length > 52 ? `${qr.slice(0, 52)}…` : qr}
+                  </button>
+                ))}
+              </div>
+              <textarea
+                rows={3}
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-xs text-white focus:outline-none focus:border-red-500"
+                placeholder="Escreva a resposta para o escritório..."
+                data-testid="admin-reply-textarea"
+              />
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={sendingReply || !replyText.trim()}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+                >
+                  <NavIcon name="send" size={13} /> {sendingReply ? 'Enviando...' : 'Responder'}
                 </button>
               </div>
             </form>

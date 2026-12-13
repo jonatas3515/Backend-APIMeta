@@ -66,6 +66,8 @@ export default function CasesPanel({ notice }) {
   const [showSubscription, setShowSubscription] = useState(false);
 
   const handleOpenDecisionExtractor = (target = { isGeneral: true }) => {
+    // Estagiário nunca aciona o extrator nem o modal de upgrade
+    if (profile?.role === 'estagiario') return;
     if (!hasAiAccess) {
       addToast('O Agente de IA para análise de despachos e sentenças é exclusivo do Plano Enterprise.', 'error');
       setShowSubscription(true);
@@ -1317,7 +1319,7 @@ export default function CasesPanel({ notice }) {
           onOpenChecklist={() => setChecklistCase(selectedCase)}
           onOpenDocuments={() => setDocsCase(selectedCase)}
           onOpenFee={() => setFeeCase(selectedCase)}
-          onOpenDecisionExtractor={() => handleOpenDecisionExtractor(selectedCase)}
+          onOpenDecisionExtractor={profile?.role === 'estagiario' ? null : () => handleOpenDecisionExtractor(selectedCase)}
           hasAiAccess={hasAiAccess}
           onOpenRequest={() => {
             if (!selectedCase.conversation_id) {
@@ -1443,6 +1445,7 @@ export default function CasesPanel({ notice }) {
           </span>
         </div>
         <div className="flex flex-wrap gap-2 items-center">
+          {profile?.role !== 'estagiario' && (
           <button
             onClick={() => handleOpenDecisionExtractor({ isGeneral: true })}
             className={`px-2.5 py-1.5 ${
@@ -1463,6 +1466,7 @@ export default function CasesPanel({ notice }) {
               </span>
             )}
           </button>
+          )}
           <ExportButtons
             onExcel={() => exportCasesExcel(cases)}
             disabled={loading || cases.length === 0}

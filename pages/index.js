@@ -43,7 +43,7 @@ import { NotificationProvider } from '../components/NotificationProvider';
 import { maybeNotify, getPermission, isSupported } from '../lib/notifications';
 import { getAuthHeaders } from '../lib/api';
 import { normalizePhoneForMatch } from '../lib/formatters';
-import { isTrialExpired } from '../lib/plans';
+import { isTrialExpired, canAccessFeature } from '../lib/plans';
 import TrialExpiredBlocker from '../components/TrialExpiredBlocker';
 import UserRoleBadge from '../components/UserRoleBadge';
 import BetaFeedbackBanner from '../components/BetaFeedbackBanner';
@@ -250,6 +250,12 @@ export default function Home() {
     if (!tab) return true;
     if (tab === 'users' || tab === 'profile') {
       return view === 'profile' ? canAccess('estagiario') : canAccess('advogado');
+    }
+    // Aba "IA": para estagiário só aparece se o escritório tiver o recurso
+    // contratado (profissional/enterprise conforme a feature rag_custom).
+    if (tab === 'ai_assistant' && profile?.role === 'estagiario' && !profile?.is_master
+      && !canAccessFeature(profile?.office?.plan, 'rag_custom', profile?.office)) {
+      return false;
     }
     const nav = NAV_ITEMS.find((item) => item.key === tab);
     return nav ? canAccess(nav.minRole) : false;
