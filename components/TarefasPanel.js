@@ -5,18 +5,19 @@ import { apiJson } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
 import useRefreshOnFocus from '../lib/useRefreshOnFocus';
 import { daysUntilDateOnly, formatDateOnlyBR } from '../lib/dateOnly';
+import NavIcon from './NavIcons';
 
 const PRIORITY_BADGE = {
-  alta: 'bg-red-950/40 text-red-300 border-red-800/50',
-  media: 'bg-amber-950/40 text-amber-300 border-amber-800/50',
-  baixa: 'bg-blue-950/40 text-blue-300 border-blue-800/50'
+  alta: 'nc-badge nc-badge-red',
+  media: 'nc-badge nc-badge-amber',
+  baixa: 'nc-badge nc-badge-blue'
 };
 
 const STATUS_BADGE = {
-  pendente: 'bg-blue-950/40 text-blue-300 border-blue-800/50',
-  em_andamento: 'bg-amber-950/40 text-amber-300 border-amber-800/50',
-  concluida: 'bg-emerald-950/40 text-emerald-300 border-emerald-800/50',
-  cancelada: 'bg-gray-800 text-gray-400 border-gray-700'
+  pendente: 'nc-badge nc-badge-blue',
+  em_andamento: 'nc-badge nc-badge-amber',
+  concluida: 'nc-badge nc-badge-emerald',
+  cancelada: 'nc-badge nc-badge-neutral'
 };
 
 const STATUS_LABELS = {
@@ -51,9 +52,15 @@ export default function TarefasPanel() {
 
   const load = async () => {
     try {
+      const tasksQuery = supabase.from('tasks').select('*').order('created_at', { ascending: false });
+      const clientsQuery = supabase.from('conversations').select('id, client_name, client_phone').order('client_name', { ascending: true });
+      if (profile?.office_id) {
+        tasksQuery.eq('office_id', profile.office_id);
+        clientsQuery.eq('office_id', profile.office_id);
+      }
       const [tasksRes, clientsRes, casesList] = await Promise.all([
-        supabase.from('tasks').select('*').order('created_at', { ascending: false }),
-        supabase.from('conversations').select('id, client_name, client_phone').order('client_name', { ascending: true }),
+        tasksQuery,
+        clientsQuery,
         apiJson('/api/cases').catch(() => [])
       ]);
 
@@ -210,7 +217,7 @@ export default function TarefasPanel() {
                 {t.title}
               </h4>
               {isAtrasada && (
-                <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-red-950/40 text-red-300 border border-red-800/50 uppercase">
+                <span className="nc-badge nc-badge-red px-2 py-0.5 text-[10px] font-bold uppercase">
                   Atrasado
                 </span>
               )}
@@ -221,20 +228,20 @@ export default function TarefasPanel() {
             <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400 mb-2">
               {linkedCase && (
                 <span className="flex items-center gap-1 font-mono text-[11px] text-gray-300">
-                  📁 {linkedCase.client_name || linkedCase.title} {linkedCase.process_number ? `(${linkedCase.process_number})` : ''}
+                  <NavIcon name="folder" size={11} /> {linkedCase.client_name || linkedCase.title} {linkedCase.process_number ? `(${linkedCase.process_number})` : ''}
                 </span>
               )}
               {t.due_date && (
                 <span className={`flex items-center gap-1 ${isAtrasada ? 'text-red-400 font-bold' : 'text-gray-300'}`}>
-                  ⏰ Limite: {formatDateOnlyBR(t.due_date)}
+                  <NavIcon name="clock" size={11} /> Limite: {formatDateOnlyBR(t.due_date)}
                 </span>
               )}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className={`px-2 py-0.5 text-[10px] font-bold rounded border ${PRIORITY_BADGE[t.priority] || PRIORITY_BADGE.media}`}>
+              <span className={`px-2 py-0.5 text-[10px] font-bold ${PRIORITY_BADGE[t.priority] || PRIORITY_BADGE.media}`}>
                 {(t.priority || 'media').toUpperCase()}
               </span>
-              <span className={`px-2 py-0.5 text-[10px] font-bold rounded border ${STATUS_BADGE[st] || STATUS_BADGE.pendente}`}>
+              <span className={`px-2 py-0.5 text-[10px] font-bold ${STATUS_BADGE[st] || STATUS_BADGE.pendente}`}>
                 {STATUS_LABELS[st] || 'Pendente'}
               </span>
               {st === 'cancelada' && t.cancellation_reason && (
@@ -251,16 +258,16 @@ export default function TarefasPanel() {
                 className="px-2.5 py-1.5 text-xs font-semibold rounded bg-[#1E2022] text-gray-300 hover:bg-[#2A2D2F] border border-[#2A2D2F] transition flex items-center gap-1"
                 title="Reabrir tarefa como pendente"
               >
-                ↩ Reabrir
+                <NavIcon name="refresh" size={11} /> Reabrir
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => setStatus(t, 'concluida')}
-                className="px-2.5 py-1.5 text-xs font-bold rounded bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition flex items-center gap-1"
+                className="px-2.5 py-1.5 text-xs font-bold rounded nc-badge nc-badge-emerald cursor-pointer transition hover:brightness-110 flex items-center gap-1"
                 title="Marcar tarefa como cumprida / realizada"
               >
-                <span>✓</span> Concluir
+                <NavIcon name="check" size={11} /> Concluir
               </button>
             )}
             <select
@@ -278,15 +285,15 @@ export default function TarefasPanel() {
               className="text-gray-400 hover:text-nc-yellow p-1.5 text-xs rounded hover:bg-[#2A2D2F] transition-colors"
               title="Editar tarefa"
             >
-              ✏️
+              <NavIcon name="pencil" size={13} />
             </button>
             {canDeleteTask && (
               <button
                 onClick={() => removeTask(t)}
-                className="text-red-500 hover:text-red-700 p-1.5 text-xs rounded hover:bg-red-50 transition-colors"
+                className="nc-btn-danger p-1.5 text-xs rounded transition-colors inline-flex items-center"
                 title="Excluir tarefa (somente administrador)"
               >
-                🗑️
+                <NavIcon name="trash" size={13} />
               </button>
             )}
           </div>
@@ -302,16 +309,16 @@ export default function TarefasPanel() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-              <span>✅</span> Tarefas Jurídicas
+              <NavIcon name="tasks" size={22} /> Tarefas Jurídicas
             </h1>
             <p className="text-gray-400 text-xs">Gerencie prazos internos, diligências e rotinas do escritório</p>
           </div>
           <button
             onClick={openNew}
-            className="px-2.5 py-1.5 rounded-md bg-nc-yellow text-nc-black font-semibold text-xs hover:bg-yellow-400 transition shadow-sm"
+            className="nc-btn-accent px-2.5 py-1.5 rounded-md font-semibold text-xs transition shadow-sm inline-flex items-center gap-1"
             data-testid="task-new-btn"
           >
-            + Nova Tarefa
+            <NavIcon name="plus" size={12} /> Nova Tarefa
           </button>
         </div>
 
@@ -362,9 +369,9 @@ export default function TarefasPanel() {
                 className="w-full px-3 py-1.5 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-gray-200 text-xs focus:outline-none focus:border-nc-yellow"
               >
                 <option value="todas">Todas</option>
-                <option value="alta">🔴 Alta</option>
-                <option value="media">🟡 Média</option>
-                <option value="baixa">🟢 Baixa</option>
+                <option value="alta">Alta</option>
+                <option value="media">Média</option>
+                <option value="baixa">Baixa</option>
               </select>
             </div>
             <div>
@@ -407,7 +414,7 @@ export default function TarefasPanel() {
             {atrasadas.length > 0 && (
               <div className="bg-[#1B1D1E] rounded-xl border border-red-900/40 p-4 shadow-sm">
                 <h3 className="text-sm font-bold text-red-400 mb-3 flex items-center gap-2">
-                  <span>⏰</span> Atrasadas ({atrasadas.length})
+                  <NavIcon name="clock" size={14} /> Atrasadas ({atrasadas.length})
                 </h3>
                 <div className="space-y-3">{atrasadas.map(renderCard)}</div>
               </div>
@@ -416,7 +423,7 @@ export default function TarefasPanel() {
             {deHoje.length > 0 && (
               <div className="bg-[#1B1D1E] rounded-xl border border-amber-900/40 p-4 shadow-sm">
                 <h3 className="text-sm font-bold text-amber-400 mb-3 flex items-center gap-2">
-                  <span>📌</span> Para Hoje ({deHoje.length})
+                  <NavIcon name="pin" size={14} /> Para Hoje ({deHoje.length})
                 </h3>
                 <div className="space-y-3">{deHoje.map(renderCard)}</div>
               </div>
@@ -425,7 +432,7 @@ export default function TarefasPanel() {
             {proximos.length > 0 && (
               <div className="bg-[#1B1D1E] rounded-xl border border-blue-900/40 p-4 shadow-sm">
                 <h3 className="text-sm font-bold text-blue-400 mb-3 flex items-center gap-2">
-                  <span>🗓️</span> Próximos 7 Dias ({proximos.length})
+                  <NavIcon name="calendar" size={14} /> Próximos 7 Dias ({proximos.length})
                 </h3>
                 <div className="space-y-3">{proximos.map(renderCard)}</div>
               </div>
@@ -434,7 +441,7 @@ export default function TarefasPanel() {
             {outras.length > 0 && (
               <div className="bg-[#1B1D1E] rounded-xl border border-gray-800 p-4 shadow-sm">
                 <h3 className="text-sm font-bold text-gray-300 mb-3 flex items-center gap-2">
-                  <span>📋</span> Outras / Sem Prazo ({outras.length})
+                  <NavIcon name="tasks" size={14} /> Outras / Sem Prazo ({outras.length})
                 </h3>
                 <div className="space-y-3">{outras.map(renderCard)}</div>
               </div>
@@ -442,8 +449,8 @@ export default function TarefasPanel() {
 
             {pendentes.length === 0 && concluidas.length === 0 && (
               <div className="bg-[#1B1D1E] rounded-xl border border-dashed border-[#2A2D2F] p-8 text-center text-gray-500 shadow-sm">
-                <div className="w-12 h-12 bg-amber-50 text-amber-700 rounded-full flex items-center justify-center mx-auto mb-3 text-xl">
-                  📝
+                <div className="w-12 h-12 nc-badge nc-badge-neutral rounded-full flex items-center justify-center mx-auto mb-3">
+                  <NavIcon name="note" size={20} />
                 </div>
                 <h4 className="font-semibold text-gray-100 text-sm mb-1">Nenhuma tarefa cadastrada ainda</h4>
                 <p className="text-xs text-gray-500 mb-4 max-w-md mx-auto">
@@ -452,9 +459,9 @@ export default function TarefasPanel() {
                 <button
                   type="button"
                   onClick={openNew}
-                  className="px-4 py-2 bg-nc-yellow text-nc-black hover:bg-yellow-400 font-bold rounded-lg text-xs shadow inline-flex items-center gap-1.5 transition-colors"
+                  className="nc-btn-accent px-4 py-2 font-bold rounded-lg text-xs shadow inline-flex items-center gap-1.5 transition-colors"
                 >
-                  + Criar Primeira Tarefa
+                  <NavIcon name="plus" size={12} /> Criar Primeira Tarefa
                 </button>
               </div>
             )}
@@ -468,7 +475,7 @@ export default function TarefasPanel() {
             {concluidas.length > 0 && (
               <div className="bg-[#1B1D1E] rounded-xl border border-gray-800 p-4 shadow-sm">
                 <h3 className="text-sm font-bold text-emerald-400 mb-3 flex items-center gap-2">
-                  <span>✓</span> Concluídas ({concluidas.length})
+                  <NavIcon name="check" size={14} /> Concluídas ({concluidas.length})
                 </h3>
                 <div className="space-y-3">{concluidas.map(renderCard)}</div>
               </div>
@@ -482,7 +489,7 @@ export default function TarefasPanel() {
             <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl shadow-2xl w-full max-w-lg text-gray-100" onClick={(e) => e.stopPropagation()}>
               <div className="p-4 border-b border-gray-800 flex justify-between items-center">
                 <h3 className="font-bold text-base text-white">{modal.mode === 'new' ? '+ Nova Tarefa Jurídica' : 'Editar Tarefa'}</h3>
-                <button onClick={() => setModal(null)} className="text-gray-400 hover:text-gray-400 text-lg">✕</button>
+                <button onClick={() => setModal(null)} className="text-gray-400 hover:text-gray-200 text-lg" aria-label="Fechar"><NavIcon name="x" size={16} /></button>
               </div>
               <form onSubmit={saveModal} className="p-4 space-y-3">
                 <div>
@@ -515,9 +522,9 @@ export default function TarefasPanel() {
                       onChange={(e) => setModal({ ...modal, form: { ...modal.form, priority: e.target.value } })}
                       className="w-full px-3 py-2 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-gray-100 text-sm focus:outline-none focus:border-nc-yellow"
                     >
-                      <option value="alta">🔴 Alta</option>
-                      <option value="media">🟡 Média</option>
-                      <option value="baixa">🟢 Baixa</option>
+                      <option value="alta">Alta</option>
+                      <option value="media">Média</option>
+                      <option value="baixa">Baixa</option>
                     </select>
                   </div>
                   <div>
@@ -548,7 +555,7 @@ export default function TarefasPanel() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full py-2.5 rounded-lg bg-nc-yellow text-nc-black text-sm font-bold hover:bg-yellow-400 disabled:opacity-60 transition shadow-sm"
+                  className="w-full py-2.5 rounded-lg nc-btn-accent text-sm font-bold disabled:opacity-60 transition shadow-sm"
                 >
                   {saving ? 'Salvando...' : modal.mode === 'new' ? 'Criar Tarefa' : 'Salvar Alterações'}
                 </button>

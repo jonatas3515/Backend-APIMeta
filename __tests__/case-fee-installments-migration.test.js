@@ -29,11 +29,25 @@ test('migration 097 não quita contrato automaticamente quando a entrada ainda e
   expect(sql).toContain('IF v_fully_paid THEN');
 });
 
-test('extrator grava sucumbência em fee_management e não serializa sucumbência no campo contratual de notes', () => {
+test('extrator grava sucumbência em fee_management e serializa apenas o contratual opt-in em notes', () => {
   const source = fs.readFileSync('components/CaseDecisionExtractorModal.js', 'utf8');
   expect(source).toContain('buildSuccumbencyFeeManagement');
   expect(source).toContain("source: 'ai_extract'");
-  expect(source).not.toContain('serializeFeeIntoNotes');
+  // Sucumbência nunca vai para a tag [HONORARIOS:] — ela vive em fee_management.
+  // Toda chamada a serializeFeeIntoNotes deve estar dentro de um bloco opt-in applyContractualFee.
+  const lines = source.split('\n');
+  const optInLines = lines
+    .map((line, idx) => (line.includes('if (applyContractualFee)') ? idx : -1))
+    .filter((idx) => idx >= 0);
+  expect(optInLines.length).toBeGreaterThanOrEqual(2); // caso novo + caso existente
+  lines.forEach((line, idx) => {
+    if (!line.includes('serializeFeeIntoNotes(')) return;
+    const nearestOptIn = Math.max(...optInLines.filter((open) => open < idx));
+    expect(nearestOptIn).toBeGreaterThanOrEqual(0);
+    expect(idx - nearestOptIn).toBeLessThan(60);
+  });
+  // fee_management mescla preservando recebimentos, nunca recria do zero
+  expect(source).toContain('mergeFeeManagementConfig');
 });
 
 test('merge de fee_management preserva recebimentos e permite apenas configuração de sucumbência', () => {

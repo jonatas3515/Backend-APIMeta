@@ -981,10 +981,11 @@ export default function CasesPanel({ notice }) {
                     >
                       <option value="percentual">Percentual (%)</option>
                       <option value="fixo">Valor Fixo (R$)</option>
+                      <option value="misto">Fixo + Percentual (Misto)</option>
                     </select>
                   </div>
 
-                  {formData.fee_type === 'percentual' ? (
+                  {(formData.fee_type === 'percentual' || formData.fee_type === 'misto') ? (
                     <>
                       <div>
                         <label className="block text-xs font-medium text-gray-300 mb-1">Percentual (%)</label>
@@ -1027,6 +1028,21 @@ export default function CasesPanel({ notice }) {
                           <option value="causa">Sobre o Valor da Causa</option>
                         </select>
                       </div>
+
+                      {formData.fee_type === 'misto' && (
+                        <div>
+                          <label className="block text-xs font-medium text-gray-300 mb-1">Valor Fixo em Reais (R$)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            placeholder="Ex: 3000.00"
+                            value={formData.fee_fixed_value || ''}
+                            onChange={(e) => setFormData({ ...formData, fee_fixed_value: e.target.value })}
+                            className="w-full px-3 py-2 border border-white/[0.10] rounded text-sm text-white bg-[#1B1D1E] font-mono"
+                          />
+                        </div>
+                      )}
                     </>
                   ) : (
                     <div className="md:col-span-2">
@@ -1156,10 +1172,18 @@ export default function CasesPanel({ notice }) {
                               </div>
                             </div>
 
-                            {formData.fee_fixed_value && (
+                            {(() => {
+                              const total = calculateFeeAmount({
+                                fee_type: formData.fee_type,
+                                fee_percentage: Number(formData.fee_percentage) || 0,
+                                fee_basis: formData.fee_basis,
+                                awarded_value: formData.awarded_value ? Number(formData.awarded_value) : null,
+                                fee_fixed_value: formData.fee_fixed_value ? Number(formData.fee_fixed_value) : null,
+                                case_value: formData.case_value
+                              });
+                              return total > 0 ? (
                               <div className="p-2 nc-badge nc-badge-indigo rounded text-[11px] font-semibold">
                                 {(() => {
-                                  const total = Number(formData.fee_fixed_value) || 0;
                                   const entrada = formData.fee_has_entry ? (Number(formData.fee_entry_value) || 0) : 0;
                                   const restante = Math.max(0, total - entrada);
                                   const parcelas = Number(formData.fee_installments_count) || 1;
@@ -1167,7 +1191,8 @@ export default function CasesPanel({ notice }) {
                                   return `Restante a parcelar: R$ ${restante.toFixed(2)} (${parcelas}x de R$ ${valorParcela.toFixed(2)})`;
                                 })()}
                               </div>
-                            )}
+                              ) : null;
+                            })()}
 
                             {editingCase && (
                               <div className="p-2 bg-[#181A1B] border border-white/[0.06] rounded text-[11px] text-gray-300 space-y-1.5">
@@ -1206,7 +1231,7 @@ export default function CasesPanel({ notice }) {
                   </div>
                 </div>
 
-                {formData.fee_type === 'percentual' && formData.fee_basis === 'condenacao' && (
+                {formData.fee_type !== 'fixo' && formData.fee_basis === 'condenacao' && (
                   <div className="mt-3">
                     <label className="block text-xs font-medium text-gray-300 mb-1">
                       Valor da Condenação / Acordo Obtido (R$) - preenchido após decisão/sentença

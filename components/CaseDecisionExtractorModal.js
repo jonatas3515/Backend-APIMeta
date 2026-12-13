@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
-import { buildSuccumbencyFeeManagement, serializeAwardedValueIntoNotes } from '../lib/caseFeeHelper';
+import { buildSuccumbencyFeeManagement, serializeAwardedValueIntoNotes, parseCaseFee, mergeFeeManagementConfig, calculateFeeAmount, serializeFeeIntoNotes } from '../lib/caseFeeHelper';
 import { resolveDecisionDeadline } from '../lib/decisionDeadline';
 import { shouldPreselectSuggestedTask } from '../lib/decisionTaskPolicy';
 import { useAuth } from '../lib/useAuth';
@@ -66,6 +66,13 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
   const [applyDeadline, setApplyDeadline] = useState(true);
   const [applyFees, setApplyFees] = useState(false);
   const [applyCourtDetails, setApplyCourtDetails] = useState(true);
+
+  // Honorários contratuais do escritório (percentual | fixo | misto) — sempre opt-in
+  const [applyContractualFee, setApplyContractualFee] = useState(false);
+  const [contractualFeeMode, setContractualFeeMode] = useState('percentual');
+  const [contractualFeePercentage, setContractualFeePercentage] = useState('30');
+  const [contractualFeeFixed, setContractualFeeFixed] = useState('');
+  const [contractualFeeBasis, setContractualFeeBasis] = useState('condenacao');
   const [saveMovement, setSaveMovement] = useState(true);
 
   // Tokens estáveis de idempotência e revisão humana de tarefas abertas
@@ -315,6 +322,21 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         if (ana.valores?.tem_valores || ana.valores?.honorarios_percentual) {
           setApplyFees(true);
         }
+
+        // Pré-carrega os honorários contratuais já configurados no caso (percentual/fixo/misto)
+        const prevContractualFee = effectiveCase ? parseCaseFee(effectiveCase) : null;
+        if (prevContractualFee && ['percentual', 'fixo', 'misto'].includes(prevContractualFee.fee_type)) {
+          setContractualFeeMode(prevContractualFee.fee_type);
+          setContractualFeePercentage(prevContractualFee.fee_percentage != null ? String(prevContractualFee.fee_percentage) : '30');
+          setContractualFeeFixed(prevContractualFee.fee_fixed_value != null ? String(prevContractualFee.fee_fixed_value) : '');
+          setContractualFeeBasis(prevContractualFee.fee_basis || 'condenacao');
+        } else {
+          setContractualFeeMode('percentual');
+          setContractualFeePercentage('30');
+          setContractualFeeFixed('');
+          setContractualFeeBasis('condenacao');
+        }
+        setApplyContractualFee(false);
 
         const dpAll = ana.dados_processo || {};
 
@@ -620,7 +642,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           const valCond = applyFees && editableCondenacao ? Number(editableCondenacao) : null;
           const pct = applyFees && editableHonorariosPercentual ? Number(editableHonorariosPercentual) : null;
           const succumbencyValue = valCond && pct ? Number(((valCond * pct) / 100).toFixed(2)) : null;
-          const feeManagement = applyFees && (valCond || pct)
+          let feeManagement = applyFees && (valCond || pct)
             ? buildSuccumbencyFeeManagement(null, {
               percentage: pct,
               awarded_value: valCond,
@@ -630,6 +652,31 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
               contractual_configured: false
             })
             : null;
+
+          // Honorários contratuais do escritório (opt-in): serializa na tag [HONORARIOS:] das notas
+          if (applyContractualFee) {
+            const feePct = Number(contractualFeePercentage) || 30;
+            const feeFixed = contractualFeeFixed !== '' ? Number(contractualFeeFixed) : null;
+            const feeAwarded = editableCondenacao !== '' ? Number(editableCondenacao) : null;
+            newNotes = serializeFeeIntoNotes(newNotes, {
+              fee_type: contractualFeeMode,
+              fee_percentage: feePct,
+              fee_basis: contractualFeeBasis,
+              fee_fixed_value: feeFixed,
+              awarded_value: feeAwarded,
+              case_value: null,
+              fee_paid: false,
+              fee_final_value: calculateFeeAmount({
+                fee_type: contractualFeeMode,
+                fee_percentage: feePct,
+                fee_basis: contractualFeeBasis,
+                awarded_value: feeAwarded,
+                fee_fixed_value: feeFixed,
+                case_value: null
+              })
+            });
+            feeManagement = mergeFeeManagementConfig(feeManagement || {}, { version: 1, contractual_configured: true });
+          }
 
           const courtDivisionName = (newCaseData.court_division || dp.vara || dp.orgao_julgador || '').trim() || null;
           const agencyName = (newCaseData.agency || dp.orgao_julgador || courtDivisionName || '').trim() || null;
@@ -752,6 +799,35 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           if (valCond != null && hasLegacyFeeTag) {
             currentNotes = serializeAwardedValueIntoNotes(currentNotes, valCond);
           }
+        }
+
+        // Honorários contratuais do escritório (opt-in): serializa na tag [HONORARIOS:]
+        // preservando metadados de recebimento (serializeFeeIntoNotes + guard no PATCH)
+        if (applyContractualFee) {
+          const prevFee = parseCaseFee(targetCase) || {};
+          const feePct = Number(contractualFeePercentage) || 30;
+          const feeFixed = contractualFeeFixed !== '' ? Number(contractualFeeFixed) : null;
+          const feeAwarded = editableCondenacao !== '' ? Number(editableCondenacao) : (prevFee.awarded_value ?? null);
+          const feeCaseValue = targetCase?.case_value ?? null;
+          currentNotes = serializeFeeIntoNotes(currentNotes, {
+            ...prevFee,
+            fee_type: contractualFeeMode,
+            fee_percentage: feePct,
+            fee_basis: contractualFeeBasis,
+            fee_fixed_value: feeFixed,
+            awarded_value: feeAwarded,
+            case_value: feeCaseValue,
+            fee_paid: prevFee.fee_paid ?? false,
+            fee_final_value: calculateFeeAmount({
+              fee_type: contractualFeeMode,
+              fee_percentage: feePct,
+              fee_basis: contractualFeeBasis,
+              awarded_value: feeAwarded,
+              fee_fixed_value: feeFixed,
+              case_value: feeCaseValue
+            })
+          });
+          updates.fee_management = mergeFeeManagementConfig(updates.fee_management || targetCase?.fee_management, { version: 1, contractual_configured: true });
         }
 
         if (currentNotes !== (targetCase?.notes || '').trim()) {
@@ -957,14 +1033,14 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto">
       <div className="bg-[#1B1D1E] rounded-2xl shadow-2xl border border-gray-800 w-full max-w-3xl overflow-hidden my-auto text-white animate-fadeIn">
         {/* Header */}
-        <div className="bg-gradient-to-r from-gray-900 via-indigo-950 to-gray-900 text-white p-5 flex items-center justify-between">
+        <div className="bg-[#1B1D1E] text-white p-5 flex items-center justify-between border-b border-white/[0.08]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-xl shadow-inner">
+            <div className="w-10 h-10 rounded-xl nc-badge nc-badge-neutral flex items-center justify-center shadow-inner">
               <NavIcon name="bot" size={20} />
             </div>
             <div>
               <h3 className="font-bold text-lg leading-tight">Agente IA de Decisões e Despachos</h3>
-              <p className="text-xs text-indigo-200 mt-0.5">
+              <p className="text-xs text-gray-400 mt-0.5">
                 {targetCase
                   ? `Caso: ${targetCase.title} (${targetCase.process_number || 'Sem CNJ'})`
                   : 'Análise automática de ato judicial (identifica ou cadastra novos casos)'}
@@ -1076,12 +1152,12 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
             <div className="space-y-4 animate-fadeIn">
               {/* CARD DE IDENTIFICAÇÃO OU NOVO CADASTRO */}
               {isNewCase ? (
-                <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-1 rounded bg-amber-600 text-white font-bold text-xs flex items-center gap-1.5">
+                <div className="p-4 bg-[#181A1B] border border-amber-800/50 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="px-2.5 py-1 rounded nc-badge nc-badge-amber font-bold text-xs flex items-center gap-1.5">
                       <NavIcon name="sparkles" size={14} /> Novo Processo Identificado (Não Cadastrado)
                     </span>
-                    <span className="text-xs text-amber-900 font-semibold">
+                    <span className="text-xs text-amber-300 font-semibold">
                       O sistema criará este caso automaticamente no banco
                     </span>
                   </div>
@@ -1214,7 +1290,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
               )}
 
               {/* CARD DE SELEÇÃO DE POLO / REPRESENTAÇÃO & CADASTRO DO CLIENTE (ABA CLIENTES) */}
-              <div className="p-4 bg-[#1E2022] border border-yellow-500/50 rounded-xl space-y-3">
+              <div className="p-4 bg-[#1E2022] border border-white/[0.10] rounded-xl space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                   <div className="flex items-center gap-2">
                     <NavIcon name="scale" size={16} className="text-yellow-400" />
@@ -1231,7 +1307,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                       </p>
                     </div>
                   </div>
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-300 font-bold self-start sm:self-auto">
+                  <span className="nc-badge nc-badge-amber text-[10px] px-2 py-0.5 font-bold self-start sm:self-auto">
                     Aba Clientes
                   </span>
                 </div>
@@ -1261,7 +1337,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                           Polo Ativo (Autor / Exequente)
                         </span>
                         {representedRole === 'autor' && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-300 font-bold">
+                          <span className="nc-badge nc-badge-emerald text-[10px] px-1.5 py-0.5 font-bold">
                             <NavIcon name="check" size={11} className="inline" /> Representado
                           </span>
                         )}
@@ -1295,7 +1371,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                           Polo Passivo (Réu / Executado)
                         </span>
                         {representedRole === 'reu' && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold">
+                          <span className="nc-badge nc-badge-emerald text-[10px] px-1.5 py-0.5 font-bold">
                             <NavIcon name="check" size={11} className="inline" /> Representado
                           </span>
                         )}
@@ -1356,19 +1432,19 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
               </div>
 
               {/* RESUMO DA DECISÃO */}
-              <div className="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4">
+              <div className="bg-[#181A1B] border border-gray-800 rounded-xl p-4">
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-1 rounded bg-indigo-600 text-white font-bold text-xs">
+                    <span className="px-2.5 py-1 rounded nc-badge nc-badge-blue font-bold text-xs">
                       {analysis.tipo_ato || 'Ato Processual'}
                     </span>
                     {(analysis.data_ato || formatDatePtBr(analysis.data_ato)) && (
-                      <span className="px-2 py-0.5 rounded bg-indigo-900/60 text-indigo-200 border border-indigo-700/60 font-semibold text-[11px] flex items-center gap-1">
+                      <span className="nc-badge nc-badge-neutral px-2 py-0.5 font-semibold text-[11px] flex items-center gap-1">
                         <NavIcon name="calendar" size={13} className="inline" /> {formatDatePtBr(analysis.data_ato) || analysis.data_ato}
                       </span>
                     )}
                   </div>
-                  <span className="text-xs font-medium text-indigo-900">
+                  <span className="text-xs font-medium text-gray-400">
                     Resultado: <strong className="capitalize">{analysis.resultado?.replace(/_/g, ' ') || 'Processado'}</strong>
                   </span>
                 </div>
@@ -1406,7 +1482,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                 <div className="p-3.5 rounded-xl border border-gray-800 bg-[#1B1D1E]">
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-bold flex items-center gap-1.5 text-white">
-                      <span>⏳</span> Prazo & Providência
+                      <NavIcon name="hourglass" size={14} /> Prazo & Providência
                     </span>
                     {analysis.prazo?.para_parte_contraria ? (
                       <span className="text-[10px] px-2 py-0.5 rounded bg-[#181A1B] text-gray-400 border border-gray-700">Parte contrária</span>
@@ -1518,6 +1594,95 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                       </div>
                     </div>
 
+                    {/* Honorários Contratuais do Escritório (modalidade: percentual / fixo / misto) */}
+                    <div className="pt-2.5 border-t border-gray-800 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-gray-100 inline-flex items-center gap-1.5">
+                          <NavIcon name="signature" size={13} /> Honorários Contratuais do Escritório
+                        </span>
+                        <span className="nc-badge nc-badge-neutral text-[10px] px-2 py-0.5">
+                          {(() => {
+                            const saved = targetCase ? parseCaseFee(targetCase) : null;
+                            if (!saved || !['percentual', 'fixo', 'misto'].includes(saved.fee_type) || saved.fee_contractual_configured === false) return 'Opcional';
+                            return saved.fee_type === 'fixo' ? 'Configurado: Valor Fixo' : saved.fee_type === 'misto' ? 'Configurado: Fixo + %' : 'Configurado: Percentual';
+                          })()}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-gray-400 mb-0.5">Modalidade contratual:</label>
+                          <select
+                            value={contractualFeeMode}
+                            onChange={(e) => setContractualFeeMode(e.target.value)}
+                            className="w-full p-1.5 border border-[#2A2D2F] rounded text-xs font-semibold bg-[#181A1B] text-white"
+                          >
+                            <option value="percentual">Percentual (%) sobre verba</option>
+                            <option value="fixo">Valor Fixo (R$)</option>
+                            <option value="misto">Fixo + Percentual (Misto)</option>
+                          </select>
+                        </div>
+                        {contractualFeeMode !== 'fixo' && (
+                          <div>
+                            <label className="block text-[11px] font-semibold text-gray-400 mb-0.5">
+                              {contractualFeeMode === 'misto' ? 'Percentual (%) da parcela variável:' : 'Percentual contratual (%):'}
+                            </label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={contractualFeePercentage}
+                              onChange={(e) => setContractualFeePercentage(e.target.value)}
+                              className="w-full p-1.5 border border-[#2A2D2F] rounded text-xs font-semibold bg-[#181A1B] text-white font-mono"
+                              placeholder="Ex: 30"
+                            />
+                          </div>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {contractualFeeMode !== 'percentual' && (
+                          <div>
+                            <label className="block text-[11px] font-semibold text-gray-400 mb-0.5">Valor Fixo em Reais (R$):</label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={contractualFeeFixed}
+                              onChange={(e) => setContractualFeeFixed(e.target.value)}
+                              className="w-full p-1.5 border border-[#2A2D2F] rounded text-xs font-semibold bg-[#181A1B] text-white font-mono"
+                              placeholder="Ex: 3000.00"
+                            />
+                          </div>
+                        )}
+                        {contractualFeeMode !== 'fixo' && (
+                          <div>
+                            <label className="block text-[11px] font-semibold text-gray-400 mb-0.5">Base de Cálculo do %:</label>
+                            <select
+                              value={contractualFeeBasis}
+                              onChange={(e) => setContractualFeeBasis(e.target.value)}
+                              className="w-full p-1.5 border border-[#2A2D2F] rounded text-xs font-semibold bg-[#181A1B] text-white"
+                            >
+                              <option value="condenacao">Sobre Condenação / Acordo (Recomendado)</option>
+                              <option value="causa">Sobre o Valor da Causa</option>
+                            </select>
+                          </div>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-gray-500">
+                        Total contratual estimado: <strong className="text-emerald-700">
+                          {formatBRL(calculateFeeAmount({
+                            fee_type: contractualFeeMode,
+                            fee_percentage: Number(contractualFeePercentage) || 30,
+                            fee_basis: contractualFeeBasis,
+                            awarded_value: editableCondenacao !== '' ? Number(editableCondenacao) : null,
+                            fee_fixed_value: contractualFeeFixed !== '' ? Number(contractualFeeFixed) : null,
+                            case_value: targetCase?.case_value ?? null
+                          }) || 0)}
+                        </strong>
+                        {contractualFeeMode === 'misto' && ' (fixo + % sobre a base)'}
+                        {' '}— só grava se "Definir Honorários Contratuais" estiver marcado abaixo.
+                      </p>
+                    </div>
+
                     {analysis.valores?.observacao_correcao_juros && (
                       <p className="text-[11px] text-amber-800 bg-amber-50/80 p-1.5 rounded border border-amber-200">
                         <span className="inline-flex items-center gap-1"><NavIcon name="info" size={13} /> {analysis.valores.observacao_correcao_juros}</span>
@@ -1540,7 +1705,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                   <p className="text-gray-300">
                     O sistema recomenda definir a fase do processo para:
                   </p>
-                  <span className="inline-block mt-2 px-3 py-1 rounded-lg bg-indigo-100 text-indigo-900 font-bold text-xs uppercase tracking-wide">
+                  <span className="inline-block mt-2 px-3 py-1 rounded-lg nc-badge nc-badge-blue font-bold text-xs uppercase tracking-wide">
                     {analysis.fase_sugerida || 'execucao'}
                   </span>
                 </div>
@@ -1695,6 +1860,13 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" checked={applyFees} onChange={(e) => setApplyFees(e.target.checked)} className="rounded text-indigo-600" />
                     <span>Gravar Sucumbência / Condenação</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked={applyContractualFee} onChange={(e) => setApplyContractualFee(e.target.checked)} className="rounded text-indigo-600" />
+                    <span>
+                      Definir Honorários Contratuais
+                      ({contractualFeeMode === 'fixo' ? 'Valor Fixo' : contractualFeeMode === 'misto' ? 'Fixo + Percentual' : 'Percentual'})
+                    </span>
                   </label>
                   {(analysis.dados_processo?.comarca || analysis.dados_processo?.vara) && (
                     <label className="flex items-center gap-2 cursor-pointer">

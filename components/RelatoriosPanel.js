@@ -549,7 +549,7 @@ export default function RelatoriosPanel() {
                                 </span>
                               )}
                               <span className="text-[10px] bg-[#181A1B] border border-gray-700 px-2 py-0.5 rounded text-gray-300 font-medium">
-                                {financials.contractual.configured ? `Contratual: ${fee.fee_type === 'fixo' ? 'Valor Fixo' : `${fee.fee_percentage}% s/ ${fee.fee_basis === 'condenacao' ? 'condenação' : 'causa'}`}` : 'Contratual não configurado'}
+                                {financials.contractual.configured ? `Contratual: ${fee.fee_type === 'fixo' ? 'Valor Fixo' : fee.fee_type === 'misto' ? `Fixo R$ + ${fee.fee_percentage}% s/ ${fee.fee_basis === 'condenacao' ? 'condenação' : 'causa'}` : `${fee.fee_percentage}% s/ ${fee.fee_basis === 'condenacao' ? 'condenação' : 'causa'}`}` : 'Contratual não configurado'}
                               </span>
                             </div>
 
