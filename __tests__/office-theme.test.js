@@ -162,14 +162,56 @@ describe('PUT /api/office/current - theme_color', () => {
     expect(global.__supabaseUpdate.theme_color).toBe('yellow');
   });
 
-  test('não-admin continua recebendo 403', async () => {
+  test('advogado do escritório atualiza theme_color (200) e grava auditoria', async () => {
+    global.__supabaseQueue = [
+      { data: { id: 'o1', theme_color: 'green' }, error: null },
+      { data: null, error: null }
+    ];
     const { req, res } = createMocks({
       method: 'PUT',
       body: { theme_color: 'green' },
-      __testUser: { role: 'advogado', id: 'u1', office_id: 'o1' }
+      __testUser: { role: 'advogado', id: 'u2', office_id: 'o1' }
+    });
+    await officeCurrentHandler(req, res);
+    expect(res._getStatusCode()).toBe(200);
+    expect(global.__supabaseUpdate.theme_color).toBe('green');
+    expect(global.__supabaseInsert).toMatchObject({
+      entity_type: 'office',
+      action: 'update_theme_color'
+    });
+  });
+
+  test('advogado NÃO altera outros campos do escritório (403)', async () => {
+    const { req, res } = createMocks({
+      method: 'PUT',
+      body: { theme_color: 'green', name: 'Outro Nome' },
+      __testUser: { role: 'advogado', id: 'u2', office_id: 'o1' }
     });
     await officeCurrentHandler(req, res);
     expect(res._getStatusCode()).toBe(403);
+    expect(global.__supabaseUpdate).toBeUndefined();
+  });
+
+  test('advogado sem office_id não pode alterar a cor da matriz (403)', async () => {
+    const { req, res } = createMocks({
+      method: 'PUT',
+      body: { theme_color: 'green' },
+      __testUser: { role: 'advogado', id: 'u2' }
+    });
+    await officeCurrentHandler(req, res);
+    expect(res._getStatusCode()).toBe(403);
+    expect(global.__supabaseUpdate).toBeUndefined();
+  });
+
+  test('estagiario continua recebendo 403 no theme_color', async () => {
+    const { req, res } = createMocks({
+      method: 'PUT',
+      body: { theme_color: 'green' },
+      __testUser: { role: 'estagiario', id: 'u3', office_id: 'o1' }
+    });
+    await officeCurrentHandler(req, res);
+    expect(res._getStatusCode()).toBe(403);
+    expect(global.__supabaseUpdate).toBeUndefined();
   });
 });
 

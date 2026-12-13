@@ -101,8 +101,9 @@ export default function FeatureGate({
       </p>
 
       {isEstagiario ? (
-        <div className="p-3 bg-[#1E2022] border border-white/[0.10] text-gray-300 rounded-xl text-xs max-w-md">
-          <span className="inline-flex items-center gap-1.5"><NavIcon name="graduation" size={14} /> Você está acessando como <strong>Estagiário</strong>. Solicite ao administrador ou advogado do seu escritório para liberar este recurso através do upgrade de plano.</span>
+        <div className="p-3.5 bg-[#1E2022] border border-white/[0.10] text-gray-300 rounded-xl text-xs max-w-md flex items-start gap-2 text-left leading-relaxed">
+          <NavIcon name="graduation" size={15} className="shrink-0 mt-0.5" />
+          <span>Você está acessando como <strong>Estagiário</strong>. Solicite ao administrador ou advogado do seu escritório para liberar este recurso através do upgrade de plano.</span>
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-center gap-3">

@@ -1,6 +1,6 @@
 import { withAuth, supabaseAdmin, getTenantOfficeId } from '@/lib/auth';
 import logger from '@/lib/logger';
-import { canManageOfficeConfiguration, insertConfigurationAuditLog } from '@/lib/officeAdminConfig';
+import { canManageOfficeThemeColor, insertConfigurationAuditLog } from '@/lib/officeAdminConfig';
 
 const ALLOWED_THEME_COLORS = ['red', 'yellow', 'gold', 'blue', 'green'];
 
@@ -36,8 +36,12 @@ async function handler(req, res) {
   }
 
   if (req.method === 'PUT' || req.method === 'PATCH') {
-    // Apenas admin do escritório ou master pode alterar dados cadastrais
-    if (req.user?.role !== 'admin' && !req.user?.is_master) {
+    // Dados cadastrais: apenas admin/master. Exceção: theme_color também pode
+    // ser atualizado por advogado do próprio escritório (e somente ele).
+    const isAdminOrMaster = req.user?.role === 'admin' || req.user?.is_master;
+    const bodyKeys = Object.keys(req.body || {});
+    const themeColorOnly = bodyKeys.length > 0 && bodyKeys.every((key) => key === 'theme_color');
+    if (!isAdminOrMaster && !(req.user?.role === 'advogado' && themeColorOnly)) {
       return res.status(403).json({ error: 'Apenas administradores podem alterar as configurações do escritório' });
     }
 
@@ -70,7 +74,7 @@ async function handler(req, res) {
       if (!ALLOWED_THEME_COLORS.includes(color)) {
         return res.status(400).json({ error: 'theme_color inválido' });
       }
-      if (!canManageOfficeConfiguration(req.user, officeId)) {
+      if (!canManageOfficeThemeColor(req.user, officeId)) {
         return res.status(403).json({ error: 'Sem permissão para alterar a cor deste escritório' });
       }
       themeColorUpdated = color;

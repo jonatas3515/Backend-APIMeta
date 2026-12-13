@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import CourtTag from '../lib/courtTag';
+import NavIcon from './NavIcons';
 import { safeError } from '../lib/safeLogger';
 import ProcessAnalyticsPanel from './ProcessAnalyticsPanel';
 import CaseFeeReceiptModal from './CaseFeeReceiptModal';
@@ -60,10 +61,10 @@ export default function RelatoriosPanel() {
   }, [refreshKey]);
 
   const abas = [
-    { id: 'dashboard', nome: 'Dashboard', icon: '📊', desc: 'Visão geral em gráficos' },
-    { id: 'processos', nome: 'Processos', icon: '📁', desc: 'Por tribunal, área e status' },
-    { id: 'financeiro', nome: 'Financeiro', icon: '💰', desc: 'Honorários e patrimônio' },
-    { id: 'performance', nome: 'Performance', icon: '⚡', desc: 'KPIs e produtividade' }
+    { id: 'dashboard', nome: 'Dashboard', icon: 'chart', desc: 'Visão geral em gráficos' },
+    { id: 'processos', nome: 'Processos', icon: 'folder', desc: 'Por tribunal, área e status' },
+    { id: 'financeiro', nome: 'Financeiro', icon: 'money', desc: 'Honorários e patrimônio' },
+    { id: 'performance', nome: 'Performance', icon: 'bolt', desc: 'KPIs e produtividade' }
   ];
 
   // Processos agrupados por tribunal
@@ -187,7 +188,7 @@ export default function RelatoriosPanel() {
         {/* Header */}
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <span>📈</span> Relatórios e Análises
+            <NavIcon name="reports" size={22} /> Relatórios e Análises
           </h1>
           <p className="text-gray-500 text-xs mt-1">
             Métricas analíticas consolidadas, relatórios processuais, fluxo financeiro e performance do escritório
@@ -203,14 +204,14 @@ export default function RelatoriosPanel() {
                 onClick={() => setActiveTab(aba.id)}
                 className={`p-3 rounded-lg transition text-left flex items-center gap-3 ${
                   activeTab === aba.id
-                    ? 'bg-nc-yellow text-nc-black shadow-sm font-bold'
+                    ? 'nc-btn-accent shadow-sm font-bold'
                     : 'text-gray-400 hover:text-white hover:bg-gray-800/80'
                 }`}
               >
-                <span className="text-2xl">{aba.icon}</span>
+                <NavIcon name={aba.icon} size={20} className="shrink-0" />
                 <div>
                   <div className="text-sm font-semibold">{aba.nome}</div>
-                  <div className={`text-[10px] ${activeTab === aba.id ? 'text-black/80' : 'text-gray-500'}`}>
+                  <div className={`text-[10px] ${activeTab === aba.id ? 'opacity-70' : 'text-gray-500'}`}>
                     {aba.desc}
                   </div>
                 </div>
@@ -224,7 +225,7 @@ export default function RelatoriosPanel() {
           <div className="space-y-6">
             <section className="bg-[#1B1D1E] border border-gray-800 rounded-2xl p-5 shadow-lg">
               <h2 className="text-base font-bold text-white mb-4 flex items-center gap-2">
-                <span>📊</span> Distribuição Processual
+                <NavIcon name="chart" size={16} /> Distribuição Processual
               </h2>
               <ProcessAnalyticsPanel />
             </section>
@@ -238,13 +239,13 @@ export default function RelatoriosPanel() {
               {/* Por Tribunal */}
               <div className="bg-[#1B1D1E] border border-gray-800 rounded-2xl p-5 shadow-lg">
                 <h3 className="font-bold text-sm text-white mb-3 flex items-center gap-2">
-                  <span>🏛️</span> Por Tribunal
+                  <NavIcon name="landmark" size={15} /> Por Tribunal
                 </h3>
                 <ul className="space-y-2 text-xs">
                   {Object.entries(porTribunal).map(([t, count]) => (
                     <li key={t} className="flex justify-between items-center p-2 rounded bg-[#1E2022] border border-gray-800">
                       <span className="font-medium text-gray-200">{t}</span>
-                      <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-bold">{count}</span>
+                      <span className="px-2 py-0.5 rounded nc-badge nc-badge-blue font-bold">{count}</span>
                     </li>
                   ))}
                   {Object.keys(porTribunal).length === 0 && <p className="text-gray-400">Nenhum dado.</p>}
@@ -254,13 +255,13 @@ export default function RelatoriosPanel() {
               {/* Por Área Jurídica */}
               <div className="bg-[#1B1D1E] border border-gray-800 rounded-2xl p-5 shadow-lg">
                 <h3 className="font-bold text-sm text-white mb-3 flex items-center gap-2">
-                  <span>⚖️</span> Por Área Jurídica
+                  <NavIcon name="scale" size={15} /> Por Área Jurídica
                 </h3>
                 <ul className="space-y-2 text-xs">
                   {Object.entries(porArea).map(([a, count]) => (
                     <li key={a} className="flex justify-between items-center p-2 rounded bg-[#1E2022] border border-gray-800">
                       <span className="font-medium text-gray-200">{a}</span>
-                      <span className="px-2 py-0.5 rounded bg-emerald-50 text-green-400 font-black border border-emerald-200 font-bold">{count}</span>
+                      <span className="px-2 py-0.5 rounded nc-badge nc-badge-emerald font-bold">{count}</span>
                     </li>
                   ))}
                   {Object.keys(porArea).length === 0 && <p className="text-gray-400">Nenhum dado.</p>}
@@ -270,13 +271,13 @@ export default function RelatoriosPanel() {
               {/* Por Status */}
               <div className="bg-[#1B1D1E] border border-gray-800 rounded-2xl p-5 shadow-lg">
                 <h3 className="font-bold text-sm text-white mb-3 flex items-center gap-2">
-                  <span>📌</span> Por Status
+                  <NavIcon name="pin" size={15} /> Por Status
                 </h3>
                 <ul className="space-y-2 text-xs">
                   {Object.entries(porStatus).map(([s, count]) => (
                     <li key={s} className="flex justify-between items-center p-2 rounded bg-[#1E2022] border border-gray-800">
                       <span className="font-medium text-gray-200 capitalize">{s.replace('_', ' ')}</span>
-                      <span className="px-2 py-0.5 rounded bg-amber-50 text-yellow-400 font-bold border border-amber-200 font-bold">{count}</span>
+                      <span className="px-2 py-0.5 rounded nc-badge nc-badge-amber font-bold">{count}</span>
                     </li>
                   ))}
                   {Object.keys(porStatus).length === 0 && <p className="text-gray-400">Nenhum dado.</p>}
@@ -307,7 +308,7 @@ export default function RelatoriosPanel() {
                       <td className="py-2.5 px-3 font-bold">{c.court ? <CourtTag value={c.court} /> : '-'}</td>
                       <td className="py-2.5 px-3 text-gray-400">{c.legal_area || '-'}</td>
                       <td className="py-2.5 px-3 text-gray-500">{c.procedural_step || '-'}</td>
-                      <td className="py-2.5 px-3 text-green-400 font-black font-bold">{c.case_value ? brl(Number(c.case_value)) : '-'}</td>
+                      <td className="py-2.5 px-3 text-emerald-400 font-bold">{c.case_value ? brl(Number(c.case_value)) : '-'}</td>
                       <td className="py-2.5 px-3 text-gray-500">{c.deadline_date ? formatDateOnlyBR(c.deadline_date) : '-'}</td>
                     </tr>
                   ))}
@@ -325,8 +326,8 @@ export default function RelatoriosPanel() {
               <div
                 className={`p-3.5 rounded-xl text-sm font-medium border shadow-xs ${
                   actionMsg.type === 'error'
-                    ? 'bg-red-50 border-red-200 text-red-700'
-                    : 'bg-emerald-50 border-emerald-200 text-green-400 font-black'
+                    ? 'bg-red-950/60 border-red-800/60 text-red-300'
+                    : 'bg-emerald-950/50 border-emerald-800/40 text-emerald-400'
                 }`}
               >
                 {actionMsg.text}
@@ -342,12 +343,12 @@ export default function RelatoriosPanel() {
               </div>
               <div className="bg-[#1E2022] border border-gray-800 rounded-xl p-4 text-center shadow-sm">
                 <p className="text-xs text-gray-500 mb-1">Honorários em Aberto</p>
-                <p className="text-xl md:text-2xl font-bold text-yellow-400 font-bold">{brl(totalHonorariosAtivos)}</p>
+                <p className="text-xl md:text-2xl font-bold text-yellow-400">{brl(totalHonorariosAtivos)}</p>
                 <p className="text-[10px] text-gray-400 mt-1">Contratual {brl(honorariosResumo.contractualOpen)} · Sucumbência {brl(honorariosResumo.succumbencyOpen)}</p>
               </div>
               <div className="bg-[#1E2022] border border-gray-800 rounded-xl p-4 text-center shadow-sm">
                 <p className="text-xs text-gray-500 mb-1">Honorários Recebidos</p>
-                <p className="text-xl md:text-2xl font-bold text-green-400 font-black">{brl(totalHonorariosEncerrados)}</p>
+                <p className="text-xl md:text-2xl font-bold text-emerald-400">{brl(totalHonorariosEncerrados)}</p>
                 <p className="text-[10px] text-gray-400 mt-1">Contratual {brl(honorariosResumo.contractualReceived)} · Sucumbência {brl(honorariosResumo.succumbencyReceived)}</p>
               </div>
             </div>
@@ -364,15 +365,15 @@ export default function RelatoriosPanel() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-red-400 flex items-center gap-1.5">
-                    <span>❗</span> Honorários c/ Honorários Vencidos
+                    <NavIcon name="warning" size={13} /> Honorários c/ Honorários Vencidos
                   </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-red-950/60 text-red-300 border border-red-800/60">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold nc-badge nc-badge-red">
                     {urgencias.vencidos} pendência(s)
                   </span>
                 </div>
                 <p className="text-xl font-bold text-red-400 mt-1">{brl(urgencias.vencidosTotal)}</p>
                 <p className="text-[10px] text-gray-500 mt-0.5">
-                  {financeiroStatusFilter === 'vencidos' ? '✓ Filtro ativo (clique para limpar)' : 'Clique para filtrar apenas processos com honorários vencidos'}
+                  {financeiroStatusFilter === 'vencidos' ? 'Filtro ativo (clique para limpar)' : 'Clique para filtrar apenas processos com honorários vencidos'}
                 </p>
               </div>
 
@@ -386,15 +387,15 @@ export default function RelatoriosPanel() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-blue-400 flex items-center gap-1.5">
-                    <span>📅</span> Previsão / Vencendo nos Próximos 7 Dias
+                    <NavIcon name="calendar" size={13} /> Previsão / Vencendo nos Próximos 7 Dias
                   </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-950/60 text-blue-300 border border-blue-800/60">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold nc-badge nc-badge-blue">
                     {urgencias.hoje + urgencias.prox7} processo(s)
                   </span>
                 </div>
                 <p className="text-xl font-bold text-blue-400 mt-1">{brl(urgencias.hojeTotal + urgencias.prox7Total)}</p>
                 <p className="text-[10px] text-gray-500 mt-0.5">
-                  {financeiroStatusFilter === 'prox7' ? '✓ Filtro ativo (clique para limpar)' : 'Clique para filtrar processos com vencimento nos próximos 7 dias'}
+                  {financeiroStatusFilter === 'prox7' ? 'Filtro ativo (clique para limpar)' : 'Clique para filtrar processos com vencimento nos próximos 7 dias'}
                 </p>
               </div>
             </div>
@@ -403,7 +404,7 @@ export default function RelatoriosPanel() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-gray-800">
                 <div>
                   <h3 className="font-bold text-sm text-white flex items-center gap-2">
-                    <span>📑</span> Extrato de Honorários e Valores da Causa
+                    <NavIcon name="file" size={15} /> Extrato de Honorários e Valores da Causa
                   </h3>
                   <p className="text-xs text-gray-500">
                     Acompanhamento financeiro por processo (ativos no topo, processos encerrados ao final em tom cinza)
@@ -425,10 +426,10 @@ export default function RelatoriosPanel() {
                     className="px-3 py-1.5 text-xs bg-[#181A1B] border border-[#2A2D2F] rounded-lg text-white focus:outline-none focus:border-nc-yellow focus:ring-1 focus:ring-nc-yellow"
                   >
                     <option value="todos">Todos os Processos</option>
-                    <option value="ativos">⚡ Apenas Ativos (Em andamento)</option>
-                    <option value="vencidos">❗ Honorários Vencidos ({urgencias.vencidos})</option>
-                    <option value="prox7">📅 Próximos 7 Dias ({urgencias.hoje + urgencias.prox7})</option>
-                    <option value="encerrados">📁 Apenas Encerrados</option>
+                    <option value="ativos">Apenas Ativos (Em andamento)</option>
+                    <option value="vencidos">Honorários Vencidos ({urgencias.vencidos})</option>
+                    <option value="prox7">Próximos 7 Dias ({urgencias.hoje + urgencias.prox7})</option>
+                    <option value="encerrados">Apenas Encerrados</option>
                   </select>
                 </div>
               </div>
@@ -519,33 +520,34 @@ export default function RelatoriosPanel() {
                                 {c.title}
                               </p>
                               {isClosed && (
-                                <span className="text-[10px] px-2 py-0.5 rounded bg-[#2A2D2F] text-gray-300 font-bold border border-[#2A2D2F]">
-                                  📁 Encerrado
+                                <span className="text-[10px] px-2 py-0.5 rounded bg-[#2A2D2F] text-gray-300 font-bold border border-[#2A2D2F] inline-flex items-center gap-1">
+                                  <NavIcon name="archive" size={11} /> Encerrado
                                 </span>
                               )}
                               {nextDueDate && financials.contractual.open > 0 && (
                                 <span
-                                  className={`text-[10px] px-2 py-0.5 rounded font-medium border ${
+                                  className={`text-[10px] px-2 py-0.5 rounded font-medium inline-flex items-center gap-1 ${
                                     isOverdue
-                                      ? 'bg-red-950/60 text-red-300 border-red-800/60 font-bold'
-                                      : 'bg-blue-950/60 text-blue-300 border-blue-800/60'
+                                      ? 'nc-badge nc-badge-red font-bold'
+                                      : 'nc-badge nc-badge-blue'
                                   }`}
                                 >
-                                  {isOverdue ? '❗ Vencido em: ' : '📅 Próximo vencimento: '}
+                                  <NavIcon name={isOverdue ? 'warning' : 'calendar'} size={11} />
+                                  {isOverdue ? 'Vencido em: ' : 'Próximo vencimento: '}
                                   {formatDateOnlyBR(nextDueDate)}
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-gray-500 mt-0.5 break-words">
-                              {c.client_name || 'Sem cliente'} • {c.court ? <CourtTag value={c.court} /> : 'Justiça'} {c.process_number ? `(${c.process_number})` : ''}
-                              {c.judicial_district ? ` • 📍 ${c.judicial_district}` : ''}
-                              {c.court_division ? ` • ⚖️ ${c.court_division}` : ''}
+                            <p className="text-xs text-gray-500 mt-0.5 break-words flex items-center gap-1 flex-wrap">
+                              <span>{c.client_name || 'Sem cliente'} • {c.court ? <CourtTag value={c.court} /> : 'Justiça'} {c.process_number ? `(${c.process_number})` : ''}</span>
+                              {c.judicial_district ? <span className="inline-flex items-center gap-0.5">• <NavIcon name="pin" size={10} /> {c.judicial_district}</span> : null}
+                              {c.court_division ? <span className="inline-flex items-center gap-0.5">• <NavIcon name="scale" size={10} /> {c.court_division}</span> : null}
                             </p>
 
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400 mt-2">
                               <span>Valor da Causa: <strong className="font-mono">{brl(valorCausa)}</strong></span>
                               {awardedValue != null && (
-                                <span className={isClosed ? 'text-gray-400 font-medium' : 'text-green-400 font-semibold'}>
+                                <span className={isClosed ? 'text-gray-400 font-medium' : 'text-emerald-400 font-semibold'}>
                                   Condenação/Execução: <strong className="font-mono">{brl(awardedValue)}</strong>
                                 </span>
                               )}
@@ -558,14 +560,14 @@ export default function RelatoriosPanel() {
                               <div className="rounded-lg border border-gray-800 bg-[#181A1B] p-2.5 min-w-0">
                                 <div className="flex items-center justify-between gap-2">
                                   <p className="text-[11px] font-bold text-gray-300">Honorários contratuais</p>
-                                  <span className={`text-[10px] px-1.5 py-0.5 rounded ${!financials.contractual.configured ? 'bg-[#2A2D2F] text-gray-400' : contractuallyFullyPaid ? 'bg-emerald-950/60 text-emerald-300' : 'bg-yellow-950/60 text-yellow-300'}`}>
+                                  <span className={`text-[10px] px-1.5 py-0.5 rounded ${!financials.contractual.configured ? 'bg-[#2A2D2F] text-gray-400' : contractuallyFullyPaid ? 'nc-badge nc-badge-emerald' : 'nc-badge nc-badge-yellow'}`}>
                                     {!financials.contractual.configured ? 'não configurado' : contractuallyFullyPaid ? 'quitados' : 'em aberto'}
                                   </span>
                                 </div>
                                 <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-3 gap-1 text-[11px]">
                                   <span className="text-gray-500">Total<br /><strong className="text-gray-200">{brl(financials.contractual.total)}</strong></span>
                                   <span className="text-gray-500">Recebido<br /><strong className="text-emerald-400">{brl(financials.contractual.received)}</strong></span>
-                                  <span className="text-gray-500">Aberto<br /><strong className="text-yellow-300">{brl(financials.contractual.open)}</strong></span>
+                                  <span className="text-gray-500">Aberto<br /><strong className="text-yellow-400">{brl(financials.contractual.open)}</strong></span>
                                 </div>
                                 {installments.length > 0 && (
                                   <div className="mt-2 space-y-1">
@@ -576,7 +578,7 @@ export default function RelatoriosPanel() {
                                       {installments.map((installment) => (
                                         <div key={installment.number} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded bg-[#1B1D1E] px-2 py-1 text-[10px]">
                                           <span className="font-semibold text-gray-300">Parcela {installment.label}</span>
-                                          <span className={installment.paid ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
+                                          <span className={installment.paid ? 'text-emerald-400 font-bold' : 'text-yellow-400 font-bold'}>
                                             {installment.paid ? `Paga em ${formatDateOnlyBR(installment.payment_date)}` : `Aberta · ${installment.due_date ? formatDateOnlyBR(installment.due_date) : 'sem vencimento'}`}
                                           </span>
                                           <span className="font-mono text-gray-300">{brl(installment.paid ? (installment.paid_amount ?? installment.amount) : installment.amount)}</span>
@@ -590,14 +592,14 @@ export default function RelatoriosPanel() {
                               <div className="rounded-lg border border-gray-800 bg-[#181A1B] p-2.5 min-w-0">
                                 <div className="flex items-center justify-between gap-2">
                                   <p className="text-[11px] font-bold text-gray-300">Honorários de sucumbência</p>
-                                  <span className={`text-[10px] px-1.5 py-0.5 rounded ${financials.succumbency.configured ? (financials.succumbency.fully_paid ? 'bg-emerald-950/60 text-emerald-300' : 'bg-yellow-950/60 text-yellow-300') : 'bg-[#2A2D2F] text-gray-400'}`}>
+                                  <span className={`text-[10px] px-1.5 py-0.5 rounded ${financials.succumbency.configured ? (financials.succumbency.fully_paid ? 'nc-badge nc-badge-emerald' : 'nc-badge nc-badge-yellow') : 'bg-[#2A2D2F] text-gray-400'}`}>
                                     {financials.succumbency.configured ? (financials.succumbency.fully_paid ? 'recebidos' : 'em aberto') : 'não informados'}
                                   </span>
                                 </div>
                                 <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-3 gap-1 text-[11px]">
                                   <span className="text-gray-500">Total<br /><strong className="text-gray-200">{brl(financials.succumbency.total)}</strong></span>
                                   <span className="text-gray-500">Recebido<br /><strong className="text-emerald-400">{brl(financials.succumbency.received)}</strong></span>
-                                  <span className="text-gray-500">Aberto<br /><strong className="text-yellow-300">{brl(financials.succumbency.open)}</strong></span>
+                                  <span className="text-gray-500">Aberto<br /><strong className="text-yellow-400">{brl(financials.succumbency.open)}</strong></span>
                                 </div>
                                 {fee.succumbency_fee_percentage != null && (
                                   <p className="mt-2 text-[10px] text-gray-500">
@@ -611,17 +613,18 @@ export default function RelatoriosPanel() {
                           <div className="text-left lg:text-right border-t lg:border-t-0 pt-2 lg:pt-0 border-gray-800/60 flex flex-col lg:items-end justify-between lg:min-w-[190px]">
                             <div>
                               <p className="text-[11px] text-gray-500">Total combinado {combinedOpen > 0 ? 'em aberto' : 'recebido'}</p>
-                              <p className={`text-base font-bold ${isClosed ? 'text-gray-200' : combinedOpen > 0 ? 'text-yellow-300' : 'text-green-400'}`}>
+                              <p className={`text-base font-bold ${isClosed ? 'text-gray-200' : combinedOpen > 0 ? 'text-yellow-400' : 'text-emerald-400'}`}>
                                 {brl(combinedOpen > 0 ? combinedOpen : combinedReceived)}
                               </p>
-                              <span className={`inline-block text-[10px] px-2.5 py-0.5 rounded font-medium mt-1 ${
+                              <span className={`inline-flex items-center gap-1 text-[10px] px-2.5 py-0.5 rounded font-medium mt-1 ${
                                 combinedOpen <= 0 && combinedReceived > 0
-                                  ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60'
+                                  ? 'nc-badge nc-badge-emerald'
                                   : isClosed
                                     ? 'bg-[#2A2D2F] text-gray-400 border border-gray-700'
-                                    : 'bg-yellow-950/60 text-yellow-300 font-bold border border-yellow-800/60'
+                                    : 'nc-badge nc-badge-yellow font-bold'
                               }`}>
-                                {combinedOpen <= 0 && combinedReceived > 0 ? '✓ Honorários recebidos' : isClosed ? '📁 Encerrado / saldo em aberto' : '⚡ Ativo / em aberto'}
+                                <NavIcon name={combinedOpen <= 0 && combinedReceived > 0 ? 'check' : isClosed ? 'archive' : 'bolt'} size={11} />
+                                {combinedOpen <= 0 && combinedReceived > 0 ? 'Honorários recebidos' : isClosed ? 'Encerrado / saldo em aberto' : 'Ativo / em aberto'}
                               </span>
                             </div>
 
@@ -633,7 +636,7 @@ export default function RelatoriosPanel() {
                                   className="min-h-11 px-4 py-2 text-xs font-bold rounded-md bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
                                   title="Registrar recebimento contratual sem encerrar o processo"
                                 >
-                                  <><span>✓</span> {installments.some((installment) => !installment.paid) ? 'Receber parcela' : 'Marcar recebido'}</>
+                                  <><NavIcon name="check" size={13} /> {installments.some((installment) => !installment.paid) ? 'Receber parcela' : 'Marcar recebido'}</>
                                 </button>
                               )}
                               {canReceiveSuccumbency && (
@@ -663,23 +666,23 @@ export default function RelatoriosPanel() {
           <div className="space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
               <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl p-4 shadow-sm">
-                <div className="text-3xl font-bold text-blue-700">{conversations.length}</div>
+                <div className="text-3xl font-bold text-blue-400">{conversations.length}</div>
                 <div className="text-xs text-gray-500 mt-1">Contatos / Leads</div>
               </div>
               <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl p-4 shadow-sm">
-                <div className="text-3xl font-bold text-green-400 font-black">
+                <div className="text-3xl font-bold text-emerald-400">
                   {cases.filter((c) => c.status !== 'encerrado').length}
                 </div>
                 <div className="text-xs text-gray-500 mt-1">Processos Ativos</div>
               </div>
               <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl p-4 shadow-sm">
-                <div className="text-3xl font-bold text-yellow-400 font-bold">
+                <div className="text-3xl font-bold text-yellow-400">
                   {conversations.length > 0 ? `${Math.round((cases.length / conversations.length) * 100)}%` : '0%'}
                 </div>
                 <div className="text-xs text-gray-500 mt-1">Taxa de Conversão</div>
               </div>
               <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl p-4 shadow-sm">
-                <div className="text-3xl font-bold text-purple-700">
+                <div className="text-3xl font-bold text-nc-yellow">
                   {cases.filter((c) => c.deadline_date && compareDateOnly(c.deadline_date, addDaysDateOnly(todayDateOnly(), 7)) <= 0).length}
                 </div>
                 <div className="text-xs text-gray-500 mt-1">Prazos Próximos 7d</div>
@@ -687,7 +690,7 @@ export default function RelatoriosPanel() {
             </div>
 
             <div className="bg-[#1B1D1E] border border-gray-800 rounded-2xl p-5 shadow-lg">
-              <h3 className="font-bold text-sm text-white mb-2">⚡ Eficiência do Escritório</h3>
+              <h3 className="font-bold text-sm text-white mb-2 flex items-center gap-2"><NavIcon name="bolt" size={15} /> Eficiência do Escritório</h3>
               <p className="text-xs text-gray-500 mb-4">
                 Indicadores calculados a partir das interações WhatsApp e movimentos processuais registrados.
               </p>
@@ -695,7 +698,7 @@ export default function RelatoriosPanel() {
                 <div>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-gray-400">Resolução de Prazos Urgentes</span>
-                    <span className="text-green-400 font-black font-bold">{totalDeadlines > 0 ? `${deadlineEfficiency}%` : '0%'}</span>
+                    <span className="text-emerald-400 font-bold">{totalDeadlines > 0 ? `${deadlineEfficiency}%` : '0%'}</span>
                   </div>
                   <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
                     <div
@@ -707,7 +710,7 @@ export default function RelatoriosPanel() {
                 <div>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-gray-400">Cobertura de Atendimento WhatsApp</span>
-                    <span className="text-blue-700 font-bold">{totalConversations > 0 ? `${whatsappCoverage}%` : '0%'}</span>
+                    <span className="text-blue-400 font-bold">{totalConversations > 0 ? `${whatsappCoverage}%` : '0%'}</span>
                   </div>
                   <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
                     <div
