@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
+import CourtTag from '../lib/courtTag';
 import { safeError } from '../lib/safeLogger';
 import ProcessAnalyticsPanel from './ProcessAnalyticsPanel';
 import CaseFeeReceiptModal from './CaseFeeReceiptModal';
@@ -303,7 +304,7 @@ export default function RelatoriosPanel() {
                     <tr key={c.id} className="hover:bg-gray-800/40 transition-colors">
                       <td className="py-2.5 px-3 font-semibold text-white">{c.title}</td>
                       <td className="py-2.5 px-3 text-gray-400">{c.client_name || '-'}</td>
-                      <td className="py-2.5 px-3 text-indigo-700 font-bold">{c.court || '-'}</td>
+                      <td className="py-2.5 px-3 font-bold">{c.court ? <CourtTag value={c.court} /> : '-'}</td>
                       <td className="py-2.5 px-3 text-gray-400">{c.legal_area || '-'}</td>
                       <td className="py-2.5 px-3 text-gray-500">{c.procedural_step || '-'}</td>
                       <td className="py-2.5 px-3 text-green-400 font-black font-bold">{c.case_value ? brl(Number(c.case_value)) : '-'}</td>
@@ -536,7 +537,7 @@ export default function RelatoriosPanel() {
                               )}
                             </div>
                             <p className="text-xs text-gray-500 mt-0.5 break-words">
-                              {c.client_name || 'Sem cliente'} • {c.court || 'Justiça'} {c.process_number ? `(${c.process_number})` : ''}
+                              {c.client_name || 'Sem cliente'} • {c.court ? <CourtTag value={c.court} /> : 'Justiça'} {c.process_number ? `(${c.process_number})` : ''}
                               {c.judicial_district ? ` • 📍 ${c.judicial_district}` : ''}
                               {c.court_division ? ` • ⚖️ ${c.court_division}` : ''}
                             </p>

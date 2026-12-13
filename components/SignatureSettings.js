@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
 
@@ -128,7 +129,7 @@ export default function SignatureSettings() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-white">🔐 Assinatura Eletrônica</h2>
+          <h2 className="text-2xl font-bold text-white flex items-center gap-2"><NavIcon name="lock" size={20} /> Assinatura Eletrônica</h2>
           <p className="text-xs text-gray-400 mt-0.5">
             Conecte a conta do seu escritório na ZapSign, ClickSign ou DocuSign.
           </p>
@@ -136,21 +137,21 @@ export default function SignatureSettings() {
         {integrations.length > 0 && (
           <button
             onClick={() => setShowForm(!showForm)}
-            className="px-4 py-2 bg-nc-yellow text-nc-black font-semibold rounded hover:bg-nc-yellow-700 transition"
+            className="px-4 py-2 nc-btn-accent font-semibold rounded transition inline-flex items-center gap-1.5"
           >
-            {showForm ? '✕ Cancelar' : '+ Adicionar Outra Plataforma'}
+            {showForm ? <><NavIcon name="x" size={13} /> Cancelar</> : '+ Adicionar Outra Plataforma'}
           </button>
         )}
       </div>
 
       {error && (
-        <div className="p-4 bg-red-900/40 border border-red-500/40 rounded text-red-200 text-sm">
+        <div className="p-4 nc-badge nc-badge-red rounded text-sm">
           {error}
         </div>
       )}
 
       {success && (
-        <div className="p-4 bg-green-900/40 border border-green-500/40 rounded text-green-200 text-sm">
+        <div className="p-4 nc-badge nc-badge-emerald rounded text-sm">
           {success}
         </div>
       )}
@@ -158,7 +159,7 @@ export default function SignatureSettings() {
       {showForm && (
         <form onSubmit={handleSave} className="p-6 bg-nc-surface border border-nc-gray-800 rounded-xl space-y-4 shadow-md">
           <div className="border-b border-gray-800 pb-3">
-            <h3 className="font-bold text-white text-base">🔑 Conectar Conta de Assinatura</h3>
+            <h3 className="font-bold text-white text-base flex items-center gap-1.5"><NavIcon name="lock" size={15} /> Conectar Conta de Assinatura</h3>
             <p className="text-xs text-gray-400">
               Utilize suas credenciais. Os contratos e procurações serão emitidos diretamente pela sua conta.
             </p>
@@ -213,9 +214,9 @@ export default function SignatureSettings() {
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2.5 bg-nc-yellow text-nc-black font-bold rounded hover:bg-nc-yellow-700 transition disabled:opacity-50 text-sm"
+              className="px-6 py-2.5 nc-btn-accent font-bold rounded transition disabled:opacity-50 text-sm inline-flex items-center gap-1.5"
             >
-              {loading ? 'Salvando...' : '💾 Salvar e Ativar Integração'}
+              {loading ? 'Salvando...' : <><NavIcon name="save" size={14} /> Salvar e Ativar Integração</>}
             </button>
             {integrations.length > 0 && (
               <button
@@ -241,8 +242,8 @@ export default function SignatureSettings() {
                 <div>
                   <h3 className="text-base font-bold text-white capitalize flex items-center gap-2">
                     {integration.platform}
-                    <span className={`text-[10px] px-2 py-0.5 rounded font-bold ${
-                      integration.is_active ? 'bg-green-900/60 text-green-300' : 'bg-red-900/60 text-red-300'
+                    <span className={`text-[10px] px-2 py-0.5 rounded font-bold nc-badge ${
+                      integration.is_active ? 'nc-badge-emerald' : 'nc-badge-red'
                     }`}>
                       {integration.is_active ? 'Ativo' : 'Inativo'}
                     </span>
@@ -254,9 +255,9 @@ export default function SignatureSettings() {
                 <button
                   onClick={() => handleTest(integration.id)}
                   disabled={testing === integration.id}
-                  className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded text-xs transition disabled:opacity-50"
+                  className="px-4 py-1.5 nc-btn font-medium rounded text-xs transition disabled:opacity-50 inline-flex items-center gap-1.5"
                 >
-                  {testing === integration.id ? 'Testando...' : '🔗 Testar Conexão'}
+                  {testing === integration.id ? 'Testando...' : <><NavIcon name="link" size={12} /> Testar Conexão</>}
                 </button>
               </div>
 
@@ -267,14 +268,14 @@ export default function SignatureSettings() {
               )}
 
               {integration.test_status === 'success' && (
-                <div className="p-2.5 bg-green-900/40 border border-green-500/40 rounded text-green-300 text-xs">
-                  ✅ Conexão validada com sucesso! Você já pode enviar contratos para assinatura.
+                <div className="p-2.5 nc-badge nc-badge-emerald rounded text-xs inline-flex items-center gap-1.5">
+                  <NavIcon name="check" size={12} /> Conexão validada com sucesso! Você já pode enviar contratos para assinatura.
                 </div>
               )}
 
               {integration.test_status === 'failed' && (
-                <div className="p-2.5 bg-red-900/40 border border-red-500/40 rounded text-red-300 text-xs">
-                  ❌ Falha na conexão: {integration.test_error}
+                <div className="p-2.5 nc-badge nc-badge-red rounded text-xs inline-flex items-center gap-1.5">
+                  <NavIcon name="x" size={12} /> Falha na conexão: {integration.test_error}
                 </div>
               )}
             </div>
@@ -282,31 +283,33 @@ export default function SignatureSettings() {
         </div>
       )}
 
-      <div className="p-4 bg-amber-950/30 border border-amber-600/30 rounded-xl" data-testid="webhook-url-card">
-        <p className="font-bold text-amber-300 mb-1 flex items-center gap-2">
-          <span>🔔</span> URL Única de Webhook do seu Escritório
+      <div className="p-4 bg-[#181A1B] border border-gray-800 rounded-xl" data-testid="webhook-url-card">
+        <p className="font-bold mb-1 flex items-center gap-2">
+          <span className="nc-badge nc-badge-amber inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded">
+            <NavIcon name="bell" size={12} /> URL Única de Webhook do seu Escritório
+          </span>
         </p>
-        <p className="text-xs text-amber-200/80 mb-2 leading-relaxed">
+        <p className="text-xs text-gray-400 mb-2 leading-relaxed">
           Cadastre esta URL nas configurações de Webhook da sua conta na plataforma (ZapSign / ClickSign).
           Quando um cliente assinar um documento, nossa plataforma atualizará o caso e avançará o funil de atendimento automaticamente.
         </p>
         <div className="flex items-center gap-2">
-          <code className="flex-1 text-xs bg-black/60 border border-amber-500/30 text-amber-100 rounded px-3 py-2 break-all" data-testid="webhook-url">
+          <code className="flex-1 text-xs bg-[#111314] border border-gray-800 text-gray-100 rounded px-3 py-2 break-all" data-testid="webhook-url">
             {webhookUrl}
           </code>
           <button
             onClick={copyWebhookUrl}
-            className="px-3 py-2 text-xs font-semibold bg-amber-500 text-black rounded hover:bg-amber-600 transition whitespace-nowrap shadow"
+            className="px-3 py-2 text-xs font-semibold nc-btn-accent rounded transition whitespace-nowrap shadow inline-flex items-center gap-1.5"
             data-testid="btn-copy-webhook"
           >
-            {copied ? '✅ Copiado!' : '📋 Copiar URL'}
+            {copied ? <><NavIcon name="check" size={12} /> Copiado!</> : <><NavIcon name="copy" size={12} /> Copiar URL</>}
           </button>
         </div>
       </div>
 
-      <div className="p-4 bg-blue-950/20 border border-blue-500/20 rounded-xl text-xs text-blue-200/90">
-        <p className="font-bold text-blue-300 mb-1">💡 Como configurar:</p>
-        <ol className="list-decimal list-inside space-y-1 text-blue-200/80">
+      <div className="p-4 bg-[#181A1B] border border-gray-800 rounded-xl text-xs text-gray-300">
+        <p className="font-bold text-white mb-1 flex items-center gap-1.5"><NavIcon name="lightbulb" size={13} /> Como configurar:</p>
+        <ol className="list-decimal list-inside space-y-1 text-gray-300">
           <li>Insira a sua <strong>API Key</strong> no formulário acima e clique em <em>Salvar e Ativar Integração</em>;</li>
           <li>Clique no botão <strong>Testar Conexão</strong> para validar suas credenciais;</li>
           <li>Copie a <strong>URL do Webhook</strong> acima e cole no painel da sua plataforma de assinatura;</li>

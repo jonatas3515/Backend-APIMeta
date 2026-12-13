@@ -42,27 +42,27 @@ describe('SettingsPanel - navegacao de perfil', () => {
   test('estagiario ve apenas subaba Perfil', () => {
     useAuth.mockReturnValue({ profile: { role: 'estagiario' } });
     const { container } = render(React.createElement(SettingsPanel, { initialView: 'profile' }));
-    expect(container.textContent).toContain('👤 Perfil');
-    expect(container.textContent).not.toContain('👥 Usuários');
-    expect(container.textContent).not.toContain('✍️ Assinaturas');
+    expect(container.textContent).toContain('Perfil');
+    expect(container.textContent).not.toContain('Usuários');
+    expect(container.textContent).not.toContain('Assinaturas');
     expect(container.textContent).not.toContain('Assistente IA');
   });
 
   test('advogado ve Usuarios e Perfil, mas nao Assinatura Eletronica (backend exige admin)', () => {
     useAuth.mockReturnValue({ profile: { role: 'advogado' } });
     const { container } = render(React.createElement(SettingsPanel, { initialView: 'users' }));
-    expect(container.textContent).toContain('👥 Usuários');
-    expect(container.textContent).not.toContain('✍️ Assinaturas');
-    expect(container.textContent).toContain('👤 Perfil');
+    expect(container.textContent).toContain('Usuários');
+    expect(container.textContent).not.toContain('Assinaturas');
+    expect(container.textContent).toContain('Perfil');
     expect(container.textContent).not.toContain('Assistente IA');
   });
 
   test('admin ve Usuarios, Assinatura Eletronica e Perfil', () => {
     useAuth.mockReturnValue({ profile: { role: 'admin' } });
     const { container } = render(React.createElement(SettingsPanel, { initialView: 'users' }));
-    expect(container.textContent).toContain('👥 Usuários');
-    expect(container.textContent).toContain('✍️ Assinaturas');
-    expect(container.textContent).toContain('👤 Perfil');
+    expect(container.textContent).toContain('Usuários');
+    expect(container.textContent).toContain('Assinaturas');
+    expect(container.textContent).toContain('Perfil');
     expect(container.textContent).toContain('Assistente IA');
   });
 

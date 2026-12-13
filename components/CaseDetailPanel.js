@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import NavIcon from './NavIcons';
+import CourtTag from '../lib/courtTag';
 import CollaborationPanel from './CollaborationPanel';
 import CaseProcessMonitoring from './CaseProcessMonitoring';
 import GeneratedDocumentsPanel from './GeneratedDocumentsPanel';
@@ -437,7 +438,7 @@ export default function CaseDetailPanel({
                   {caseItem.court && (
                     <div>
                       <p className="text-xs text-gray-500">Tribunal</p>
-                      <p className="text-sm font-medium">{caseItem.court}</p>
+                      <p className="text-sm font-medium"><CourtTag value={caseItem.court} /></p>
                     </div>
                   )}
                   {caseItem.court_division && (

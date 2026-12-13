@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { isSupported, getPermission, requestPermission, maybeNotify } from '../lib/notifications';
 
@@ -82,10 +83,10 @@ export default function NotificationSettings() {
   };
 
   const PERMISSION_BADGES = {
-    granted: { label: '✅ Notificações permitidas no navegador', class: 'bg-green-50 bg-emerald-950/60 text-emerald-300 border border-emerald-800/60' },
-    denied: { label: '❌ Notificações bloqueadas no navegador', class: 'bg-red-950/60 text-red-300 border border-red-800/60' },
-    default: { label: '⚠️ Permissão pendente', class: 'bg-amber-950/60 text-amber-300 border border-amber-800/60' },
-    unsupported: { label: '➖ Não suportado neste navegador', class: 'bg-[#1E2022] text-gray-400 border border-gray-800' }
+    granted: { label: 'Notificações permitidas no navegador', icon: 'check', class: 'nc-badge nc-badge-emerald' },
+    denied: { label: 'Notificações bloqueadas no navegador', icon: 'x', class: 'nc-badge nc-badge-red' },
+    default: { label: 'Permissão pendente', icon: 'warning', class: 'nc-badge nc-badge-amber' },
+    unsupported: { label: 'Não suportado neste navegador', icon: 'info', class: 'nc-badge nc-badge-neutral' }
   };
 
   const permissionKey = isSupported() ? (browserPermission || 'default') : 'unsupported';
@@ -106,10 +107,10 @@ export default function NotificationSettings() {
           <div>
             <h3 className="font-semibold text-white">Notificações do navegador</h3>
             <span
-              className={`inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full border mt-1 ${badge.class}`}
+              className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full mt-1 ${badge.class}`}
               data-testid="browser-permission-badge"
             >
-              {badge.label}
+              <NavIcon name={badge.icon} size={12} /> {badge.label}
             </span>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -127,13 +128,13 @@ export default function NotificationSettings() {
                 className="nc-btn px-3 py-2 text-sm"
                 data-testid="btn-test-notification"
               >
-                {testSent ? 'Notificação enviada!' : '🔔 Enviar Notificação de Teste'}
+                {testSent ? 'Notificação enviada!' : <span className="inline-flex items-center gap-1.5"><NavIcon name="bell" size={13} /> Enviar Notificação de Teste</span>}
               </button>
             )}
           </div>
         </div>
         {browserPermission === 'denied' && (
-          <p className="text-xs text-amber-300 bg-amber-950/60 border border-amber-800/60 rounded-lg px-3 py-2">
+          <p className="text-xs nc-badge nc-badge-amber rounded-lg px-3 py-2">
             As notificações foram bloqueadas. Para reativar, clique no ícone do cadeado na barra de
             endereço do navegador, localize "Notificações" e altere para "Permitir". Depois recarregue a página.
           </p>
@@ -149,7 +150,7 @@ export default function NotificationSettings() {
           onClick={toggleGlobal}
           disabled={saving}
           className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${
-            prefs.enabled ? 'bg-nc-yellow' : 'bg-gray-700'
+            prefs.enabled ? 'bg-[var(--office-accent)]' : 'bg-gray-700'
           }`}
         >
           <span
@@ -169,7 +170,7 @@ export default function NotificationSettings() {
               checked={!!prefs[key]}
               onChange={() => toggle(key)}
               disabled={saving || !prefs.enabled}
-              className="h-4 w-4 text-nc-yellow focus:ring-nc-yellow border-[#2A2D2F] rounded"
+              className="h-4 w-4 accent-[var(--office-accent)] border-[#2A2D2F] rounded"
             />
           </label>
         ))}

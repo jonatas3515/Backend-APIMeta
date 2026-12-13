@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 
 export default function CalendarSettings() {
@@ -161,7 +162,7 @@ export default function CalendarSettings() {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-semibold text-white mb-2">📅 Calendários externos</h3>
+        <h3 className="text-lg font-semibold text-white mb-2 flex items-center gap-1.5"><NavIcon name="calendar" size={16} /> Calendários externos</h3>
         <p className="text-sm text-gray-400 mb-4">
           Sincronize prazos e eventos com seu calendário pessoal.
         </p>
@@ -176,8 +177,8 @@ export default function CalendarSettings() {
             </div>
             {isConnected('google') ? (
               <div className="flex flex-col sm:flex-row gap-2">
-                <span className="text-sm text-emerald-300 bg-emerald-950/60 px-2 py-1 rounded border border-emerald-800/60">
-                  ✅ Conectado{isConnected('google').email ? ` - ${isConnected('google').email}` : ''}
+                <span className="text-sm nc-badge nc-badge-emerald px-2 py-1 rounded inline-flex items-center gap-1.5">
+                  <NavIcon name="check" size={12} /> Conectado{isConnected('google').email ? ` - ${isConnected('google').email}` : ''}
                 </span>
                 <button
                   onClick={() => handleDisconnect('google')}
@@ -190,7 +191,7 @@ export default function CalendarSettings() {
               <button
                 onClick={() => handleConnect('google')}
                 disabled={connecting === 'google'}
-                className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                className="px-3 py-1.5 text-sm nc-btn-accent rounded disabled:opacity-50"
               >
                 {connecting === 'google' ? 'Conectando...' : 'Conectar Google Calendar'}
               </button>
@@ -215,7 +216,7 @@ export default function CalendarSettings() {
               <button
                 onClick={() => handleConnect('outlook')}
                 disabled={connecting === 'outlook'}
-                className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                className="px-3 py-1.5 text-sm nc-btn-accent rounded disabled:opacity-50"
               >
                 {connecting === 'outlook' ? 'Conectando...' : 'Conectar Outlook Calendar'}
               </button>
@@ -225,10 +226,10 @@ export default function CalendarSettings() {
       </div>
 
       {syncMessage && (
-        <div className={`p-3 rounded-lg border text-sm ${
+        <div className={`p-3 rounded-lg text-sm ${
           syncMessage.type === 'success'
-            ? 'bg-emerald-950/60 border-emerald-800/60 text-emerald-300'
-            : 'bg-red-950/60 border-red-800/60 text-red-300'
+            ? 'nc-badge nc-badge-emerald'
+            : 'nc-badge nc-badge-red'
         }`}>
           {syncMessage.message}
         </div>
@@ -236,23 +237,23 @@ export default function CalendarSettings() {
 
       {isConnected('google') && (
         <div className="p-4 border border-gray-800 rounded-xl bg-[#1B1D1E] space-y-2">
-          <h4 className="font-medium text-white">🔄 Sincronização manual</h4>
+          <h4 className="font-medium text-white flex items-center gap-1.5"><NavIcon name="refresh" size={14} /> Sincronização manual</h4>
           <p className="text-xs text-gray-500">
             Envia todos os prazos, eventos e lembretes dos próximos 60 dias para o Google Calendar.
           </p>
           <button
             onClick={handleSyncBatch}
             disabled={syncing}
-            className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+            className="px-3 py-1.5 text-sm nc-btn-accent rounded disabled:opacity-50 inline-flex items-center gap-1.5"
             data-testid="btn-sync-batch"
           >
-            {syncing ? 'Sincronizando...' : '📅 Sincronizar Todos os Prazos'}
+            {syncing ? 'Sincronizando...' : <><NavIcon name="calendar" size={13} /> Sincronizar Todos os Prazos</>}
           </button>
         </div>
       )}
 
       <div className="border-t border-gray-800 pt-6">
-        <h3 className="text-lg font-semibold text-white mb-2">🔗 Assinatura iCal</h3>
+        <h3 className="text-lg font-semibold text-white mb-2 flex items-center gap-1.5"><NavIcon name="link" size={16} /> Assinatura iCal</h3>
         <p className="text-sm text-gray-400 mb-4">
           Assine a agenda em qualquer aplicativo de calendário (Google, Outlook, Apple) sem OAuth.
         </p>
@@ -265,9 +266,9 @@ export default function CalendarSettings() {
             <div className="flex gap-2 flex-wrap">
               <button
                 onClick={handleCopyIcal}
-                className="px-3 py-1.5 text-sm bg-green-600 text-white rounded hover:bg-green-700"
+                className="px-3 py-1.5 text-sm nc-btn-accent rounded inline-flex items-center gap-1.5"
               >
-                Copiar link iCal
+                <NavIcon name="copy" size={13} /> Copiar link iCal
               </button>
               <button
                 onClick={handleRegenerateIcal}
@@ -280,9 +281,9 @@ export default function CalendarSettings() {
         ) : (
           <button
             onClick={handleRegenerateIcal}
-            className="px-3 py-1.5 text-sm bg-green-600 text-white rounded hover:bg-green-700"
+            className="px-3 py-1.5 text-sm nc-btn-accent rounded inline-flex items-center gap-1.5"
           >
-            Gerar link iCal
+            <NavIcon name="link" size={13} /> Gerar link iCal
           </button>
         )}
       </div>

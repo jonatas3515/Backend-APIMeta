@@ -281,7 +281,7 @@ describe('SignatureSettings', () => {
     // Salvar -> PATCH
     fireEvent.click(screen.getByText('+ Adicionar Outra Plataforma'));
     fireEvent.change(screen.getByPlaceholderText('Cole o token ou API Key gerado no painel da sua plataforma'), { target: { value: 'key-123' } });
-    fireEvent.click(screen.getByText('💾 Salvar e Ativar Integração'));
+    fireEvent.click(screen.getByRole('button', { name: /Salvar e Ativar Integração/ }));
 
     await waitFor(() => {
       const call = mockApiJson.mock.calls.find(c => c[1]?.method === 'PATCH');
@@ -290,7 +290,7 @@ describe('SignatureSettings', () => {
     });
 
     // Testar -> POST
-    fireEvent.click(screen.getByText('🔗 Testar Conexão'));
+    fireEvent.click(screen.getByRole('button', { name: /Testar Conexão/ }));
     await waitFor(() => {
       const call = mockApiJson.mock.calls.find(c => c[1]?.method === 'POST');
       expect(call).toBeTruthy();

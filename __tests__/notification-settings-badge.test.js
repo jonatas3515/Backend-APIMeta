@@ -33,7 +33,7 @@ describe('NotificationSettings - status do navegador e teste', () => {
 
     const badge = await screen.findByTestId('browser-permission-badge');
     expect(badge).toHaveTextContent('Notificações permitidas');
-    expect(badge.className).toContain('bg-green-50');
+    expect(badge.className).toContain('nc-badge-emerald');
   });
 
   test('botao de teste chama maybeNotify com preferencias do usuario', async () => {

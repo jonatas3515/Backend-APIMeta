@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { DATAJUD_COURTS, getCourtByCode } from '../lib/datajudCourts';
+import CourtTag from '../lib/courtTag';
 import CaseDecisionExtractorModal from './CaseDecisionExtractorModal';
 
 const FREQUENCY_OPTIONS = [
@@ -331,7 +332,7 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
                     <span className="font-mono font-medium">{formatCNJ(p.process_number)}</span>
                     <span className="text-xs px-2 py-0.5 rounded bg-[#2A2D2F] text-gray-300 border border-gray-700">{p.monitoring_status}</span>
                   </div>
-                  <div className="text-sm text-gray-400">{p.court_name || p.court_code?.toUpperCase()} {p.is_primary && '• Principal'}</div>
+                  <div className="text-sm text-gray-400 inline-flex items-center gap-1.5">{(p.court_name || p.court_code) && <CourtTag value={p.court_name || p.court_code?.toUpperCase()} />} {p.is_primary && '• Principal'}</div>
                   <div className="text-xs text-gray-500">Última consulta: {p.last_checked_at ? new Date(p.last_checked_at).toLocaleString('pt-BR') : '—'}</div>
                   <div className="mt-2 flex gap-2">
                     <button

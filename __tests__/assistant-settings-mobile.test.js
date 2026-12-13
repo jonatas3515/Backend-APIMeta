@@ -88,8 +88,7 @@ describe('Interface do assistente - responsividade mobile 390x844', () => {
     const source = fs.readFileSync('components/AssistantSettingsPanel.js', 'utf8');
     expect(source).toContain('w-full min-w-0 rounded-lg');
     expect(source).toContain('grid min-w-0 gap-4 sm:grid-cols-2');
-    expect(source).toContain('w-full rounded-lg bg-blue-600');
-    expect(source).toContain('w-full rounded-lg bg-emerald-600');
+    expect(source).toContain('w-full rounded-lg nc-btn-accent');
     expect(source).toContain('break-words');
   });
 

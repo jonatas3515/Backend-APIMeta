@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import NavIcon from './NavIcons';
+import CourtTag from '../lib/courtTag';
 import { useRouter } from 'next/router';
 import { apiJson } from '../lib/apiClient';
 import { buildInternalUrl } from '../lib/router';
@@ -776,7 +777,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
                       {mov.triage_status === 'novo' && <span className="sr-only" data-testid="new-indicator">Movimentação nova</span>}
                     </div>
                     <div className="text-sm font-medium text-white mb-1" data-testid="triage-case-title">{mov.case_process?.case?.title || 'Sem título'}</div>
-                    <div className="text-xs text-gray-400 mb-1" data-testid="triage-court">Tribunal: {mov.case_process?.court_name || '-'}</div>
+                    <div className="text-xs text-gray-400 mb-1" data-testid="triage-court">Tribunal: {mov.case_process?.court_name ? <CourtTag value={mov.case_process.court_name} /> : '-'}</div>
                     <div className="text-xs text-gray-400 mb-1" data-testid="triage-legal-area">{mov.case_process?.case?.legal_area || ''}</div>
                     <div className="text-xs text-gray-400 mb-2" data-testid="triage-responsible">Responsável: {assignedName}</div>
                     <div className="text-sm text-gray-300" data-testid="triage-safe-summary">{mov.movement_summary || 'Movimentação processual'}</div>
@@ -898,7 +899,7 @@ export default function ProcessTriagePanel({ movementId, profile }) {
               )}
               <div className="bg-[#181A1B] p-4 rounded">
                 <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div><span className="text-gray-400">Tribunal:</span><div className="font-medium" data-testid="detail-court">{selectedMovement.case_process?.court_name || '-'}</div></div>
+                  <div><span className="text-gray-400">Tribunal:</span><div className="font-medium" data-testid="detail-court">{selectedMovement.case_process?.court_name ? <CourtTag value={selectedMovement.case_process.court_name} /> : '-'}</div></div>
                   <div><span className="text-gray-400">Área jurídica:</span><div className="font-medium" data-testid="detail-area">{selectedMovement.case_process?.case?.legal_area || '-'}</div></div>
                   <div><span className="text-gray-400">Data da movimentação:</span><div className="font-medium" data-testid="detail-movement-date">{formatDate(selectedMovement.movement_date)}</div></div>
                   <div><span className="text-gray-400">Detectada em:</span><div className="font-medium" data-testid="detail-detected-at">{formatDateTime(selectedMovement.detected_at)}</div></div>

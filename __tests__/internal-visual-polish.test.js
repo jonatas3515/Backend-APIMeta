@@ -28,7 +28,7 @@ describe('Internal visual polish', () => {
     expect(readSource('components/CasesPanel.js')).toContain('name="plus" size={12} /> Novo Caso');
     expect(readSource('components/ClientsList.js')).toContain('px-2.5 py-1.5 rounded-md nc-btn-accent');
     expect(readSource('components/TarefasPanel.js')).toContain('nc-btn-accent px-2.5 py-1.5 rounded-md');
-    expect(readSource('components/UserManagement.js')).toContain('px-2.5 py-1.5 bg-blue-600');
+    expect(readSource('components/UserManagement.js')).toContain('px-2.5 py-1.5 nc-btn-accent');
     expect(readSource('components/DocumentTemplatesManager.js')).toContain('px-2.5 py-1.5 bg-[#1E2022]');
     expect(readSource('pages/index.js')).toContain('px-2.5 py-1.5 rounded-md text-xs');
   });

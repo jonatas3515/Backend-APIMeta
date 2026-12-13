@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
 
-const inputClass = 'w-full min-w-0 rounded-lg border border-gray-700 bg-[#111314] px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none';
+const inputClass = 'w-full min-w-0 rounded-lg border border-gray-700 bg-[#111314] px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-nc-yellow focus:outline-none';
 const labelClass = 'block text-xs font-medium uppercase tracking-wide text-gray-400';
 const cardClass = 'min-w-0 rounded-xl border border-gray-800 bg-[#181A1B] p-4 shadow-sm';
 
@@ -50,9 +50,9 @@ const FLAG_LABELS = {
 
 function SecretState({ label, state }) {
   const styles = {
-    encrypted: 'border-green-700 bg-green-950/40 text-green-300',
-    legacy_env: 'border-amber-700 bg-amber-950/40 text-amber-300',
-    missing: 'border-red-700 bg-red-950/40 text-red-300'
+    encrypted: 'nc-badge nc-badge-emerald',
+    legacy_env: 'nc-badge nc-badge-amber',
+    missing: 'nc-badge nc-badge-red'
   };
   const text = {
     encrypted: 'cifrado',
@@ -76,8 +76,8 @@ function PreviewCard({ form }) {
         <h3 className="text-sm font-semibold text-white">Preview textual</h3>
         <p className="mt-1 text-xs text-gray-400">Prévia das mensagens operacionais, sem alterar regras globais.</p>
       </div>
-      <div className="rounded-lg border border-blue-900/60 bg-blue-950/20 p-3 text-sm text-gray-200">
-        <p className="font-medium text-blue-200">{assistant} · {office}</p>
+      <div className="rounded-lg border border-gray-800 bg-[#111314] p-3 text-sm text-gray-200">
+        <p className="font-medium text-white">{assistant} · {office}</p>
         <p className="mt-2 whitespace-pre-wrap break-words">{form.lgpd_notice_text || 'A mensagem LGPD aparecerá aqui.'}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -234,12 +234,12 @@ export default function AssistantSettingsPanel() {
       </div>
 
       {message && (
-        <div className={`rounded-lg border px-3 py-2 text-sm ${message.type === 'success' ? 'border-green-700 bg-green-950/40 text-green-300' : 'border-red-700 bg-red-950/40 text-red-300'}`}>
+        <div className={`rounded-lg px-3 py-2 text-sm ${message.type === 'success' ? 'nc-badge nc-badge-emerald' : 'nc-badge nc-badge-red'}`}>
           {message.text}
         </div>
       )}
       {notice && (
-        <div className="rounded-lg border border-amber-700 bg-amber-950/30 px-3 py-2 text-sm text-amber-200">{notice}</div>
+        <div className="rounded-lg nc-badge nc-badge-amber px-3 py-2 text-sm">{notice}</div>
       )}
 
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
@@ -287,12 +287,12 @@ export default function AssistantSettingsPanel() {
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {Object.entries(FLAG_LABELS).map(([key, label]) => (
                 <label key={key} className="flex min-w-0 items-start gap-3 rounded-lg border border-gray-800 bg-[#111314] p-3 text-sm text-gray-200">
-                  <input type="checkbox" className="mt-1 h-4 w-4 accent-blue-500" checked={form[key] === true} disabled={readOnly} onChange={(e) => updateForm(key, e.target.checked)} />
+                  <input type="checkbox" className="mt-1 h-4 w-4 accent-[#FFE600]" checked={form[key] === true} disabled={readOnly} onChange={(e) => updateForm(key, e.target.checked)} />
                   <span className="min-w-0">{label}</span>
                 </label>
               ))}
             </div>
-            <button type="button" disabled={readOnly || saving === 'settings'} onClick={saveSettings} className="mt-4 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
+            <button type="button" disabled={readOnly || saving === 'settings'} onClick={saveSettings} className="mt-4 w-full rounded-lg nc-btn-accent px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
               {saving === 'settings' ? 'Salvando...' : readOnly ? 'Perfil da matriz protegido' : 'Salvar assistente'}
             </button>
           </section>
@@ -316,7 +316,7 @@ export default function AssistantSettingsPanel() {
               <p className="mt-1">Último erro: {channel?.last_error_code || '—'}</p>
             </div>
             {channelReadOnly ? (
-              <div className="mt-3 rounded-lg border border-amber-700 bg-amber-950/30 p-3 text-xs text-amber-200">Canal legacy da matriz protegido contra substituição acidental.</div>
+              <div className="mt-3 rounded-lg nc-badge nc-badge-amber p-3 text-xs">Canal legacy da matriz protegido contra substituição acidental.</div>
             ) : (
               <div className="mt-4 grid min-w-0 gap-3">
                 <label><span className={labelClass}>Nome do canal</span><input className={`${inputClass} mt-1`} value={channelForm.display_name} onChange={(e) => updateChannelForm('display_name', e.target.value)} /></label>
@@ -335,7 +335,7 @@ export default function AssistantSettingsPanel() {
                   </div>
                   <p className="mt-2 text-xs text-gray-500">Campos vazios não alteram a credencial correspondente.</p>
                 </div>
-                <button type="button" disabled={saving === 'channel'} onClick={saveChannel} className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="button" disabled={saving === 'channel'} onClick={saveChannel} className="w-full rounded-lg nc-btn-accent px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50">
                   {saving === 'channel' ? 'Salvando...' : 'Salvar canal'}
                 </button>
               </div>

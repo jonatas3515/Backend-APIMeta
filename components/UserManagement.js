@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import NavIcon from './NavIcons';
 import { useAuth } from '../lib/useAuth';
 import { apiJson } from '../lib/apiClient';
 
@@ -145,19 +146,19 @@ export default function UserManagement() {
 
   const getRoleLabel = (role) => {
     switch (role) {
-      case 'admin': return '👑 Admin';
-      case 'advogado': return '⚖️ Advogado';
-      case 'estagiario': return '🎓 Estagiário';
+      case 'admin': return 'Admin';
+      case 'advogado': return 'Advogado';
+      case 'estagiario': return 'Estagiário';
       default: return role;
     }
   };
 
   const getRoleColor = (role) => {
     switch (role) {
-      case 'admin': return 'text-red-600 bg-red-100';
-      case 'advogado': return 'text-blue-600 bg-blue-100';
-      case 'estagiario': return 'text-green-600 bg-green-100';
-      default: return 'text-gray-300 bg-[#2A2D2F] border border-gray-700';
+      case 'admin': return 'nc-badge nc-badge-red';
+      case 'advogado': return 'nc-badge nc-badge-blue';
+      case 'estagiario': return 'nc-badge nc-badge-emerald';
+      default: return 'nc-badge nc-badge-neutral';
     }
   };
 
@@ -193,8 +194,9 @@ export default function UserManagement() {
     <div className="flex-1 flex flex-col bg-[#1B1D1E] overflow-y-auto">
       <div className="flex-1 p-3 sm:p-6 overflow-y-auto">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
-        <h2 className="text-2xl font-bold text-white">
-          {isAdmin ? '⚙️ Gestão de Usuários' : isAdvogado ? '👥 Gestão de Equipe' : '🎓 Meu Perfil'}
+        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+          <NavIcon name={isAdmin ? 'users' : isAdvogado ? 'users' : 'user'} size={20} />
+          {isAdmin ? 'Gestão de Usuários' : isAdvogado ? 'Gestão de Equipe' : 'Meu Perfil'}
         </h2>
         <div className="flex flex-wrap gap-2">
           <button
@@ -205,9 +207,9 @@ export default function UserManagement() {
               setMessage('');
               setError('');
             }}
-            className="px-2.5 py-1.5 bg-[#1E2022] text-gray-200 border border-[#2A2D2F] rounded-md text-xs font-medium hover:border-neutral-500 hover:text-white transition"
+            className="px-2.5 py-1.5 nc-btn rounded-md text-xs font-medium transition inline-flex items-center gap-1.5"
           >
-            {showPasswordForm ? 'Cancelar' : '🔐 Alterar Senha'}
+            {showPasswordForm ? 'Cancelar' : <><NavIcon name="lock" size={12} /> Alterar Senha</>}
           </button>
           {canCreateUsers && (
             <button
@@ -219,7 +221,7 @@ export default function UserManagement() {
                 setError('');
                 setFormData({ name: '', email: '', role: isAdvogado ? 'estagiario' : 'advogado', password: '' });
               }}
-              className="px-2.5 py-1.5 bg-blue-600 text-white rounded-md text-xs font-medium hover:bg-blue-700"
+              className="px-2.5 py-1.5 nc-btn-accent rounded-md text-xs font-medium inline-flex items-center gap-1.5"
             >
               {showForm ? 'Cancelar' : isAdvogado ? '+ Novo Estagiário' : '+ Novo Usuário'}
             </button>
@@ -241,7 +243,7 @@ export default function UserManagement() {
 
       {showPasswordForm && (
         <form onSubmit={handlePasswordSubmit} className="mb-6 p-4 border border-gray-800 rounded-xl bg-[#181A1B]">
-          <h3 className="font-semibold mb-3 text-white">🔐 Alterar minha senha</h3>
+          <h3 className="font-semibold mb-3 text-white flex items-center gap-1.5"><NavIcon name="lock" size={14} /> Alterar minha senha</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">Senha atual</label>
@@ -279,7 +281,7 @@ export default function UserManagement() {
           <button
             type="submit"
             disabled={passwordLoading}
-            className="px-4 py-2 bg-nc-yellow text-nc-black font-bold rounded-lg text-sm hover:bg-yellow-500 disabled:opacity-50 transition"
+            className="px-4 py-2 nc-btn-accent font-bold rounded-lg text-sm disabled:opacity-50 transition"
           >
             {passwordLoading ? 'Salvando...' : 'Salvar nova senha'}
           </button>
@@ -318,9 +320,9 @@ export default function UserManagement() {
                 onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                 className="w-full px-3 py-2 bg-[#1B1D1E] border border-gray-800 rounded-lg text-sm text-gray-100 focus:border-nc-yellow focus:outline-none"
               >
-                {profile?.is_master && <option value="admin">👑 Admin</option>}
-                {isAdmin && <option value="advogado">⚖️ Advogado</option>}
-                <option value="estagiario">🎓 Estagiário</option>
+                {profile?.is_master && <option value="admin">Admin</option>}
+                {isAdmin && <option value="advogado">Advogado</option>}
+                <option value="estagiario">Estagiário</option>
               </select>
             </div>
             {!editingUser && <div>
@@ -338,7 +340,7 @@ export default function UserManagement() {
           <button
             type="submit"
             disabled={saving}
-            className="min-h-11 px-4 py-2 bg-nc-yellow text-nc-black font-bold rounded-lg text-sm hover:bg-yellow-500 disabled:opacity-50 transition"
+            className="min-h-11 px-4 py-2 nc-btn-accent font-bold rounded-lg text-sm disabled:opacity-50 transition"
           >
             {saving ? 'Salvando...' : editingUser ? 'Salvar alterações' : 'Criar Usuário'}
           </button>
@@ -362,7 +364,7 @@ export default function UserManagement() {
               className="mt-1 block w-full rounded-lg border border-gray-700 bg-[#1B1D1E] p-3 text-white" />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={saving} className="min-h-11 px-4 rounded-lg bg-nc-yellow text-black font-semibold disabled:opacity-50">
+            <button type="submit" disabled={saving} className="min-h-11 px-4 rounded-lg nc-btn-accent font-semibold disabled:opacity-50">
               {saving ? 'Salvando...' : 'Confirmar'}
             </button>
             <button type="button" onClick={() => setPendingAction(null)}
@@ -372,8 +374,9 @@ export default function UserManagement() {
       )}
 
       {isEstagiario ? (
-        <div className="p-4 bg-blue-950/40 border border-blue-800/60 text-blue-300 rounded-xl text-sm">
-          🎓 Seu acesso como <strong>Estagiário</strong> permite visualizar e atuar nos casos atribuídos a você. Apenas administradores e advogados têm permissão para cadastrar e gerenciar membros da equipe.
+        <div className="p-4 bg-[#181A1B] border border-gray-800 text-gray-300 rounded-xl text-sm flex items-start gap-2">
+          <NavIcon name="graduation" size={16} className="mt-0.5 flex-shrink-0" />
+          <span>Seu acesso como <strong className="text-white">Estagiário</strong> permite visualizar e atuar nos casos atribuídos a você. Apenas administradores e advogados têm permissão para cadastrar e gerenciar membros da equipe.</span>
         </div>
       ) : loading ? (
         <p className="text-gray-500">Carregando...</p>
@@ -418,7 +421,7 @@ export default function UserManagement() {
                     </span>
                   </td>
                   <td className="p-3">
-                    <span className={`px-2 py-1 rounded text-xs font-medium ${user.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                    <span className={`px-2 py-1 rounded text-xs font-medium ${user.is_active ? 'nc-badge nc-badge-emerald' : 'nc-badge nc-badge-red'}`}>
                       {user.is_active ? 'Ativo' : 'Inativo'}
                     </span>
                   </td>

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabaseClient';
+import CourtTag from '../lib/courtTag';
 import { useAuth } from '../lib/useAuth';
 import { useToast } from '../lib/useToast';
 import { getErrorMessage } from '../lib/errorMessage';
@@ -1657,11 +1658,7 @@ export default function CasesPanel({ notice }) {
                               </button>
                             </span>
                           )}
-                          {caseItem.court && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded nc-badge nc-badge-blue font-semibold">
-                              {caseItem.court}
-                            </span>
-                          )}
+                          {caseItem.court && <CourtTag value={caseItem.court} />}
                           {caseItem.judicial_district && (
                             <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1E2022] text-gray-300 border border-white/[0.10] font-medium inline-flex items-center gap-1" title="Comarca / Cidade">
                               <NavIcon name="pin" size={10} className="inline" /> {caseItem.judicial_district}

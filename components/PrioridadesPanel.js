@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
+import CourtTag from '../lib/courtTag';
 import { safeError } from '../lib/safeLogger';
 import { useAuth } from '../lib/useAuth';
 import useRefreshOnFocus from '../lib/useRefreshOnFocus';
@@ -193,9 +194,7 @@ export default function PrioridadesPanel() {
           <span>{i.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
         </div>
       )}
-      {i.tribunal && (
-        <span className="nc-badge nc-badge-neutral inline-block mt-2 text-[10px] px-1.5 py-0.5 rounded font-bold">{i.tribunal}</span>
-      )}
+      {i.tribunal && <CourtTag value={i.tribunal} className="mt-2" />}
     </li>
   );
 

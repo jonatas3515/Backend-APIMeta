@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
+import CourtTag from '../lib/courtTag';
 import { safeError } from '../lib/safeLogger';
 
 const STEP_LABELS = {
@@ -110,7 +111,7 @@ export default function ProcessAnalyticsPanel({ hideSummaryCards = false }) {
             Object.entries(metrics.by_court).map(([court, count]) => (
               <BarRow
                 key={court}
-                label={court}
+                label={<CourtTag value={court} />}
                 count={count}
                 total={courtTotal}
                 isMax={maxCourtCount > 0 && count === maxCourtCount}

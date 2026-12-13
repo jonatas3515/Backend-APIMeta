@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
@@ -40,7 +41,7 @@ export default function OfficeSettingsPanel() {
     try {
       const res = await apiJson(`/api/cron/daily-notifications?trigger=${trigger}&force=true`);
       if (res.success) {
-        setMsg({ type: 'success', text: `✓ Teste de alerta (${trigger}) disparado para o WhatsApp (73) 99934-8552!` });
+        setMsg({ type: 'success', text: `Teste de alerta (${trigger}) disparado para o WhatsApp (73) 99934-8552!` });
       } else {
         setMsg({ type: 'error', text: res.error || 'Erro ao enviar alerta de teste.' });
       }
@@ -222,15 +223,15 @@ export default function OfficeSettingsPanel() {
 
   return (
     <div className="p-4 md:p-6 space-y-4 overflow-y-auto" data-testid="office-settings-panel">
-      <h2 className="text-lg font-bold text-white">🏢 Configurações do Escritório</h2>
+      <h2 className="text-lg font-bold text-white flex items-center gap-2"><NavIcon name="building" size={18} /> Configurações do Escritório</h2>
 
       {msg && (
-        <div className={`p-3 rounded text-sm ${msg.type === 'error' ? 'bg-red-950/60 text-red-300 border border-red-800/60' : 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60'}`}>{msg.text}</div>
+        <div className={`p-3 rounded text-sm ${msg.type === 'error' ? 'nc-badge nc-badge-red' : 'nc-badge nc-badge-emerald'}`}>{msg.text}</div>
       )}
 
       {/* Logo */}
       <section className="bg-[#1B1D1E] rounded-lg shadow p-4">
-        <h3 className="font-bold text-sm text-gray-100 mb-1">🖼️ Logo do Escritório</h3>
+        <h3 className="font-bold text-sm text-gray-100 mb-1 flex items-center gap-1.5"><NavIcon name="file" size={14} /> Logo do Escritório</h3>
         <p className="text-xs text-gray-500 mb-3">
           A logo definida aqui aparecerá na barra lateral (menu superior esquerdo), no cabeçalho do Dashboard e nos relatórios/documentos emitidos pelo escritório.
         </p>
@@ -240,7 +241,7 @@ export default function OfficeSettingsPanel() {
               <img src={form.logo_url} alt="Logo do escritório" className="max-w-full max-h-full object-contain rounded" />
             ) : (
               <div className="text-center p-4">
-                <span className="text-2xl block mb-1">🏢</span>
+                <span className="block mb-1 text-gray-400"><NavIcon name="building" size={22} /></span>
                 <span className="text-xs text-gray-400">Nenhuma logo personalizada</span>
               </div>
             )}
@@ -258,15 +259,15 @@ export default function OfficeSettingsPanel() {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="px-3 py-2 rounded bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-[#2A2D2F] text-sm font-medium transition"
+                className="px-3 py-2 rounded bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-[#2A2D2F] text-sm font-medium transition inline-flex items-center gap-1.5"
               >
-                📤 Enviar imagem do dispositivo
+                <NavIcon name="upload" size={13} /> Enviar imagem do dispositivo
               </button>
               <button
                 type="button"
                 onClick={() => save({ logo_url: form.logo_url }, 'logo')}
                 disabled={saving === 'logo'}
-                className="px-4 py-2 rounded bg-nc-yellow text-nc-black text-sm font-bold hover:bg-yellow-400 disabled:opacity-60 transition shadow-xs"
+                className="px-4 py-2 rounded nc-btn-accent text-sm font-bold disabled:opacity-60 transition shadow-xs"
                 data-testid="save-logo"
               >
                 {saving === 'logo' ? 'Salvando...' : 'Salvar Logo'}
@@ -278,7 +279,7 @@ export default function OfficeSettingsPanel() {
 
       {/* Cor principal do escritório */}
       <section className="bg-[#1B1D1E] rounded-lg shadow p-4" data-testid="office-theme-section">
-        <h3 className="font-bold text-sm text-gray-100 mb-1">🎨 Cor Principal do Escritório</h3>
+        <h3 className="font-bold text-sm text-gray-100 mb-1 flex items-center gap-1.5"><NavIcon name="sparkles" size={14} /> Cor Principal do Escritório</h3>
         <p className="text-xs text-gray-500 mb-3">
           Escolha a cor de destaque aplicada em botões, abas ativas e badges da área logada do seu escritório.
         </p>
@@ -312,7 +313,7 @@ export default function OfficeSettingsPanel() {
             type="button"
             onClick={() => save({ theme_color: form.theme_color }, 'theme')}
             disabled={saving === 'theme'}
-            className="px-4 py-2 rounded bg-nc-yellow text-nc-black text-sm font-bold hover:bg-yellow-400 disabled:opacity-60 transition shadow-xs"
+            className="px-4 py-2 rounded nc-btn-accent text-sm font-bold disabled:opacity-60 transition shadow-xs"
             data-testid="save-theme-color"
           >
             {saving === 'theme' ? 'Salvando...' : 'Salvar Cor'}
@@ -322,9 +323,9 @@ export default function OfficeSettingsPanel() {
 
       {/* Mensagem de aniversario */}
       <section className="bg-[#1B1D1E] rounded-lg shadow p-4">
-        <h3 className="font-bold text-sm text-gray-100 mb-2">🎂 Mensagem de Aniversário</h3>
+        <h3 className="font-bold text-sm text-gray-100 mb-2 flex items-center gap-1.5"><NavIcon name="cake" size={14} /> Mensagem de Aniversário</h3>
         <p className="text-xs text-gray-400 mb-3">
-          Variáveis disponíveis: <code className="text-amber-400 font-mono">{"{nome}"}</code> (preenche com o primeiro nome ou nome composto, ex.: <em>Rogerio</em>, <em>João Pedro</em>, <em>Ana Maria</em>) e <code className="text-amber-400 font-mono">{"{escritorio}"}</code>.
+          Variáveis disponíveis: <code className="text-gray-200 font-mono bg-[#111314] px-1 py-0.5 rounded border border-gray-800">{"{nome}"}</code> (preenche com o primeiro nome ou nome composto, ex.: <em>Rogerio</em>, <em>João Pedro</em>, <em>Ana Maria</em>) e <code className="text-gray-200 font-mono bg-[#111314] px-1 py-0.5 rounded border border-gray-800">{"{escritorio}"}</code>.
         </p>
         <textarea
           rows={9}
@@ -334,7 +335,7 @@ export default function OfficeSettingsPanel() {
           placeholder="Use {nome} e {escritorio} como variáveis"
         />
         <div className="flex gap-2 mt-2">
-          <button onClick={() => save({ birthday_message: form.birthday_message }, 'bday')} disabled={saving === 'bday'} className="px-4 py-2 rounded bg-nc-yellow text-nc-black text-sm font-bold hover:bg-yellow-400 transition">
+          <button onClick={() => save({ birthday_message: form.birthday_message }, 'bday')} disabled={saving === 'bday'} className="px-4 py-2 rounded nc-btn-accent text-sm font-bold transition">
             {saving === 'bday' ? 'Salvando...' : 'Salvar'}
           </button>
           <button onClick={() => setForm({ ...form, birthday_message: BIRTHDAY_DEFAULT })} className="px-4 py-2 rounded bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-[#2A2D2F] text-sm font-medium transition">
@@ -345,7 +346,7 @@ export default function OfficeSettingsPanel() {
 
       {/* Mensagem semanal */}
       <section className="bg-[#1B1D1E] rounded-lg shadow p-4">
-        <h3 className="font-bold text-sm text-gray-100 mb-3">🎉 Mensagem de Aniversário Semanal</h3>
+        <h3 className="font-bold text-sm text-gray-100 mb-3 flex items-center gap-1.5"><NavIcon name="cake" size={14} /> Mensagem de Aniversário Semanal</h3>
         <p className="text-xs text-gray-400 mb-2">Enviada até 7 dias antes do aniversário do cliente.</p>
         <textarea
           rows={3}
@@ -354,7 +355,7 @@ export default function OfficeSettingsPanel() {
           className="w-full px-3 py-2 bg-[#181A1B] border border-[#2A2D2F] rounded text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-nc-yellow"
         />
         <div className="flex gap-2 mt-2">
-          <button onClick={() => save({ birthday_message_weekly: form.birthday_message_weekly }, 'bdayw')} disabled={saving === 'bdayw'} className="px-4 py-2 rounded bg-nc-yellow text-nc-black text-sm font-bold hover:bg-yellow-400 transition">
+          <button onClick={() => save({ birthday_message_weekly: form.birthday_message_weekly }, 'bdayw')} disabled={saving === 'bdayw'} className="px-4 py-2 rounded nc-btn-accent text-sm font-bold transition">
             {saving === 'bdayw' ? 'Salvando...' : 'Salvar'}
           </button>
           <button onClick={() => setForm({ ...form, birthday_message_weekly: BIRTHDAY_WEEKLY_DEFAULT })} className="px-4 py-2 rounded bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-[#2A2D2F] text-sm font-medium transition">
@@ -365,7 +366,7 @@ export default function OfficeSettingsPanel() {
 
       {/* Horario/notificacoes */}
       <section className="bg-[#1B1D1E] rounded-lg shadow p-4">
-        <h3 className="font-bold text-sm text-gray-100 mb-3">⏰ Horário e Fuso das Notificações</h3>
+        <h3 className="font-bold text-sm text-gray-100 mb-3 flex items-center gap-1.5"><NavIcon name="clock" size={14} /> Horário e Fuso das Notificações</h3>
         <div className="flex flex-wrap gap-2 items-center">
           <select
             value={form.notify_hour}
@@ -382,21 +383,21 @@ export default function OfficeSettingsPanel() {
             <option value="America/Bahia">America/Bahia</option>
             <option value="America/Sao_Paulo">America/Sao_Paulo</option>
           </select>
-          <button onClick={() => save({ notify_hour: form.notify_hour, notify_timezone: form.notify_timezone }, 'tz')} disabled={saving === 'tz'} className="px-4 py-2 rounded bg-nc-yellow text-nc-black text-sm font-bold hover:bg-yellow-400 transition">
+          <button onClick={() => save({ notify_hour: form.notify_hour, notify_timezone: form.notify_timezone }, 'tz')} disabled={saving === 'tz'} className="px-4 py-2 rounded nc-btn-accent text-sm font-bold transition">
             {saving === 'tz' ? 'Salvando...' : 'Salvar'}
           </button>
           <button
             onClick={() => {
               if (typeof window !== 'undefined' && 'Notification' in window) {
                 Notification.requestPermission().then((p) => {
-                  if (p === 'granted') new Notification('🔔 JusJNC', { body: 'Notificação de teste do escritório.' });
+                  if (p === 'granted') new Notification('JusJNC', { body: 'Notificação de teste do escritório.' });
                 });
               }
               setMsg({ type: 'success', text: 'Notificação de teste disparada.' });
             }}
-            className="px-4 py-2 rounded bg-blue-950/60 text-blue-300 border border-blue-800/60 text-sm font-medium hover:bg-blue-900/60 transition"
+            className="px-4 py-2 rounded nc-btn text-sm font-medium transition inline-flex items-center gap-1.5"
           >
-            🔔 Testar Notificação
+            <NavIcon name="bell" size={13} /> Testar Notificação
           </button>
         </div>
       </section>
@@ -404,22 +405,22 @@ export default function OfficeSettingsPanel() {
       {/* Alertas Automaticos no WhatsApp do Advogado */}
       <section className="bg-[#1B1D1E] rounded-lg shadow p-4 border border-[#2A2D2F]">
         <h3 className="font-bold text-sm text-gray-100 mb-2 flex items-center gap-2">
-          <span>📱</span> Alertas Automáticos no WhatsApp Forense (73 99934-8552)
+          <NavIcon name="smartphone" size={15} /> Alertas Automáticos no WhatsApp Forense (73 99934-8552)
         </h3>
         <p className="text-xs text-gray-400 mb-3">
           O assistente dispara resumos automáticos para o seu número pessoal nos seguintes horários:
         </p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4 text-xs">
           <div className="p-3 bg-[#181A1B] border border-gray-800 rounded-lg">
-            <span className="font-bold text-nc-yellow block mb-1">⏰ 12:00 — Véspera (D-1)</span>
+            <span className="font-bold text-white mb-1 flex items-center gap-1.5"><NavIcon name="clock" size={13} /> 12:00 — Véspera (D-1)</span>
             <span className="text-gray-300">Resumo dos compromissos, audiências e prazos fatais de amanhã.</span>
           </div>
           <div className="p-3 bg-[#181A1B] border border-gray-800 rounded-lg">
-            <span className="font-bold text-blue-400 block mb-1">☀️ 07:00 — No Dia (D)</span>
+            <span className="font-bold text-white mb-1 flex items-center gap-1.5"><NavIcon name="sun" size={13} /> 07:00 — No Dia (D)</span>
             <span className="text-gray-300">Agenda matinal com todos os prazos e audiências previstos para hoje.</span>
           </div>
           <div className="p-3 bg-[#181A1B] border border-gray-800 rounded-lg">
-            <span className="font-bold text-emerald-400 block mb-1">🎂 09:00 — Aniversários</span>
+            <span className="font-bold text-white mb-1 flex items-center gap-1.5"><NavIcon name="cake" size={13} /> 09:00 — Aniversários</span>
             <span className="text-gray-300">Aviso dos clientes que completam aniversário na data de hoje.</span>
           </div>
         </div>
@@ -429,34 +430,34 @@ export default function OfficeSettingsPanel() {
             disabled={testingNotif}
             className="px-3 py-2 rounded bg-[#181A1B] hover:bg-[#2A2D2F] text-gray-200 border border-gray-700 text-xs font-medium transition flex items-center gap-1.5 disabled:opacity-50"
           >
-            <span>⏰</span> {testingNotif ? 'Enviando...' : 'Testar Véspera (12h)'}
+            <NavIcon name="clock" size={13} /> {testingNotif ? 'Enviando...' : 'Testar Véspera (12h)'}
           </button>
           <button
             onClick={() => handleTestNotification('day')}
             disabled={testingNotif}
             className="px-3 py-2 rounded bg-[#181A1B] hover:bg-[#2A2D2F] text-gray-200 border border-gray-700 text-xs font-medium transition flex items-center gap-1.5 disabled:opacity-50"
           >
-            <span>☀️</span> {testingNotif ? 'Enviando...' : 'Testar No Dia (7h)'}
+            <NavIcon name="sun" size={13} /> {testingNotif ? 'Enviando...' : 'Testar No Dia (7h)'}
           </button>
           <button
             onClick={() => handleTestNotification('bday')}
             disabled={testingNotif}
             className="px-3 py-2 rounded bg-[#181A1B] hover:bg-[#2A2D2F] text-gray-200 border border-gray-700 text-xs font-medium transition flex items-center gap-1.5 disabled:opacity-50"
           >
-            <span>🎂</span> {testingNotif ? 'Enviando...' : 'Testar Aniversários (9h)'}
+            <NavIcon name="cake" size={13} /> {testingNotif ? 'Enviando...' : 'Testar Aniversários (9h)'}
           </button>
         </div>
       </section>
 
       {/* Backup */}
       <section className="bg-[#1B1D1E] rounded-lg shadow p-4">
-        <h3 className="font-bold text-sm text-gray-100 mb-3">💾 Backup de Dados</h3>
+        <h3 className="font-bold text-sm text-gray-100 mb-3 flex items-center gap-1.5"><NavIcon name="archive" size={14} /> Backup de Dados</h3>
         <div className="flex flex-wrap gap-2">
-          <button onClick={exportBackup} className="px-4 py-2 rounded bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-[#2A2D2F] text-sm font-medium transition">
-            ⬇️ Exportar Backup JSON
+          <button onClick={exportBackup} className="px-4 py-2 rounded bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-[#2A2D2F] text-sm font-medium transition inline-flex items-center gap-1.5">
+            <NavIcon name="download" size={13} /> Exportar Backup JSON
           </button>
-          <label className="px-4 py-2 rounded bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-[#2A2D2F] text-sm font-medium cursor-pointer transition">
-            ⬆️ Importar Backup
+          <label className="px-4 py-2 rounded bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-[#2A2D2F] text-sm font-medium cursor-pointer transition inline-flex items-center gap-1.5">
+            <NavIcon name="upload" size={13} /> Importar Backup
             <input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])} />
           </label>
         </div>

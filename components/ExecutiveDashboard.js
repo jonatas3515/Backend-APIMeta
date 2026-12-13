@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { apiJson } from '../lib/apiClient';
+import CourtTag from '../lib/courtTag';
 import { useAuth } from '../lib/useAuth';
 import useRefreshOnFocus from '../lib/useRefreshOnFocus';
 import { safeError } from '../lib/safeLogger';
@@ -231,7 +232,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
         </div>
         <div className="p-4 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-sm border-l-4 border-l-white/[0.10]">
           <p className="text-xs text-gray-400 flex items-center gap-1.5"><NavIcon name="building" size={14} /> Tribunal Principal</p>
-          <p className="text-2xl font-bold text-white mt-1 truncate" data-testid="kpi-court">{loading ? '…' : (topCourt && topCourt[1] > 0 ? topCourt[0] : '-')}</p>
+          <p className="text-2xl font-bold text-white mt-1 truncate" data-testid="kpi-court">{loading ? '…' : (topCourt && topCourt[1] > 0 ? <CourtTag value={topCourt[0]} className="text-sm" /> : '-')}</p>
           <span className="text-[10px] text-gray-500">Maior volume de casos</span>
         </div>
         <div className="p-4 bg-[#1B1D1E] border border-white/[0.06] rounded-xl shadow-sm border-l-4 border-l-white/[0.10]">
