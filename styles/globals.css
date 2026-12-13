@@ -733,3 +733,107 @@ html[data-theme="light"] .nc-fab {
   border-color: rgba(0,0,0,0.10);
 }
 html[data-theme="light"] .nc-fab:hover { background-color: #F5F5F5; }
+
+/* ============================================================================
+   PAINEL DE NOTIFICACOES (.nc-notif-panel)
+   Renderizado via Portal diretamente em document.body (fora de .nc-internal):
+   por isso as regras do Modo Claro usam html[data-theme="light"] .nc-notif-panel.
+   Escuro: superficie #1B1D1E, texto claro. Claro: branco #FFFFFF, texto #18181B.
+   ============================================================================ */
+
+/* Itens de notificacao por prioridade */
+.nc-notif-item {
+  border-left: 4px solid transparent;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  border-right: 1px solid rgba(255,255,255,0.06);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.nc-notif-critical { border-left-color: #EF4444; background-color: rgba(127,29,29,0.20); color: #FECACA; }
+.nc-notif-high     { border-left-color: #F59E0B; background-color: rgba(120,53,15,0.20); color: #FDE68A; }
+.nc-notif-normal   { border-left-color: #3B82F6; background-color: #1E2022; color: #E5E5E5; }
+.nc-notif-low      { border-left-color: #4B5563; background-color: #1E2022; color: #D4D4D4; }
+
+/* Filtro ativo: cor suave do escritorio (usa tokens --office-btn-soft-*) */
+.nc-notif-tab-active {
+  background-color: var(--office-btn-soft-bg, rgba(255,230,0,0.30));
+  color: var(--office-btn-soft-text, #09090B);
+  border-color: var(--office-btn-soft-border, rgba(202,138,4,0.45));
+}
+.nc-notif-tab-active:hover { background-color: var(--office-btn-soft-bg-hover, rgba(255,230,0,0.42)); }
+
+/* ---- Modo Claro ---- */
+html[data-theme="light"] .nc-notif-panel {
+  background-color: #FFFFFF !important;
+  color: #18181B;
+  border-color: rgba(15,23,42,0.10) !important;
+}
+html[data-theme="light"] .nc-notif-panel .text-white,
+html[data-theme="light"] .nc-notif-panel .nc-notif-item-title { color: #18181B; }
+html[data-theme="light"] .nc-notif-panel .text-gray-100 { color: #18181B; }
+html[data-theme="light"] .nc-notif-panel .text-gray-300 { color: #3F3F46; }
+html[data-theme="light"] .nc-notif-panel .text-gray-400 { color: #52525B; }
+html[data-theme="light"] .nc-notif-panel .text-gray-500 { color: #71717A; }
+html[data-theme="light"] .nc-notif-panel .border-gray-800 { border-color: rgba(15,23,42,0.08); }
+html[data-theme="light"] .nc-notif-panel .border-gray-700 { border-color: rgba(15,23,42,0.14); }
+html[data-theme="light"] .nc-notif-panel .hover\:border-gray-700:hover { border-color: rgba(15,23,42,0.20); }
+html[data-theme="light"] .nc-notif-panel .bg-\[\#1B1D1E\] { background-color: #FFFFFF; }
+html[data-theme="light"] .nc-notif-panel .bg-\[\#1E2022\] { background-color: #F4F4F5; }
+html[data-theme="light"] .nc-notif-panel .hover\:bg-\[\#1E2022\]:hover { background-color: #E4E4E7; }
+html[data-theme="light"] .nc-notif-panel .hover\:text-white:hover { color: #18181B; }
+html[data-theme="light"] .nc-notif-panel .hover\:text-gray-100:hover { color: #18181B; }
+html[data-theme="light"] .nc-notif-panel .text-nc-yellow { color: var(--office-accent-text, #18181B); }
+html[data-theme="light"] .nc-notif-panel .text-nc-yellow:hover { color: #09090B; }
+html[data-theme="light"] .nc-notif-panel .hover\:text-nc-yellow-dark:hover { color: #09090B; }
+
+html[data-theme="light"] .nc-notif-panel .nc-notif-item {
+  border-top-color: rgba(15,23,42,0.06);
+  border-right-color: rgba(15,23,42,0.06);
+  border-bottom-color: rgba(15,23,42,0.06);
+}
+html[data-theme="light"] .nc-notif-panel .nc-notif-critical { background-color: #FEF2F2; color: #7F1D1D; border-left-color: #EF4444; }
+html[data-theme="light"] .nc-notif-panel .nc-notif-high     { background-color: #FFFBEB; color: #78350F; border-left-color: #F59E0B; }
+html[data-theme="light"] .nc-notif-panel .nc-notif-normal   { background-color: #FFFFFF; color: #27272A; border-left-color: #3B82F6; }
+html[data-theme="light"] .nc-notif-panel .nc-notif-low      { background-color: #FFFFFF; color: #52525B; border-left-color: #A1A1AA; }
+
+html[data-theme="light"] .nc-notif-panel .nc-badge-red     { background-color: #FEE2E2; color: #B91C1C; border-color: #FECACA; }
+
+/* ============================================================================
+   PRIORIDADES + alertas reutilizaveis
+   ============================================================================ */
+
+/* Card "Itens Atrasados": vermelho suave no claro, discreto no escuro */
+.nc-card-overdue {
+  background-color: rgba(127,29,29,0.20);
+  border: 1px solid rgba(153,27,27,0.40);
+}
+html[data-theme="light"] .nc-internal .nc-card-overdue {
+  background-color: #FEF2F2;
+  border-color: #FECACA;
+}
+
+/* Alertas de feedback */
+.nc-alert-danger {
+  background-color: rgba(127,29,29,0.50);
+  border: 1px solid rgba(153,27,27,0.60);
+  color: #FCA5A5;
+}
+html[data-theme="light"] .nc-internal .nc-alert-danger {
+  background-color: #FEF2F2;
+  border-color: #FECACA;
+  color: #B91C1C;
+}
+.nc-alert-success {
+  background-color: rgba(16,185,129,0.10);
+  border: 1px solid rgba(16,185,129,0.25);
+  color: #6EE7B7;
+}
+html[data-theme="light"] .nc-internal .nc-alert-success {
+  background-color: #ECFDF5;
+  border-color: #A7F3D0;
+  color: #047857;
+}
+
+/* Textos coloridos usados em Prioridades harmonizados no claro */
+html[data-theme="light"] .nc-internal .text-yellow-400 { color: #A16207; }
+html[data-theme="light"] .nc-internal .text-blue-400 { color: #1D4ED8; }
+html[data-theme="light"] .nc-internal .text-emerald-400 { color: #047857; }

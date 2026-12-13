@@ -109,6 +109,16 @@ function reducer(state, action) {
         rateLimited: false,
         authExpired: false
       };
+    case 'REMOVE_NOTIFICATION': {
+      const id = action.payload;
+      const exists = state.notifications.some((n) => n.id === id);
+      if (!exists) return state;
+      return {
+        ...state,
+        notifications: state.notifications.filter((n) => n.id !== id),
+        unreadCount: Math.max(0, state.unreadCount - 1)
+      };
+    }
     default:
       return state;
   }
@@ -344,6 +354,12 @@ export function NotificationProvider({ children }) {
     panelOpenRef.current = false;
   }, []);
 
+  // Remoção otimista local após ação confirmada (ex.: triagem revisada)
+  const removeNotification = useCallback((id) => {
+    if (!id) return;
+    dispatch({ type: 'REMOVE_NOTIFICATION', payload: id });
+  }, []);
+
   useEffect(() => {
     const run = () => {
       if (
@@ -403,7 +419,8 @@ export function NotificationProvider({ children }) {
     refreshNotifications,
     fetchNotificationCount,
     openPanel,
-    closePanel
+    closePanel,
+    removeNotification
   };
 
   return (
@@ -419,7 +436,8 @@ function createFallbackState() {
     refreshNotifications: () => Promise.resolve(),
     fetchNotificationCount: () => Promise.resolve(),
     openPanel: () => {},
-    closePanel: () => {}
+    closePanel: () => {},
+    removeNotification: () => {}
   };
 }
 

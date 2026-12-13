@@ -7,6 +7,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import NotificationItem from './NotificationItem';
 import Portal from './Portal';
+import NavIcon from './NavIcons';
 import {
   groupNotifications,
   validateInternalNotificationRoute,
@@ -31,6 +32,8 @@ export default function NotificationPanel(props) {
     authExpired,
     networkError,
     refreshNotifications,
+    fetchNotificationCount,
+    removeNotification,
     openPanel,
     closePanel
   } = useNotifications();
@@ -124,7 +127,10 @@ export default function NotificationPanel(props) {
             method: 'PATCH',
             body: JSON.stringify({ triage_status: 'revisado' })
           });
-          if (!rateLimited) refreshNotifications({ force: true });
+          // Baixa otimista imediata + reconciliação em background
+          removeNotification(notification.id);
+          refreshNotifications({ force: true });
+          fetchNotificationCount({ force: true });
         } catch (err) {
           console.error('[NOTIFICATIONS] Erro ao marcar triagem como revisada:', err);
         }
@@ -247,6 +253,7 @@ export default function NotificationPanel(props) {
       <div
         ref={panelRef}
         className={`
+          nc-notif-panel
           ${isMobile
             ? 'fixed inset-0 z-[1000] bg-[#1B1D1E] text-gray-100'
             : 'fixed bg-[#1B1D1E] text-gray-100 rounded-2xl shadow-2xl border border-gray-800 z-[1000]'
@@ -270,8 +277,9 @@ export default function NotificationPanel(props) {
         <div className="flex-shrink-0 border-b border-gray-800 p-4">
           {renderAlert()}
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-bold text-white">
-              🔔 Notificações {countReliable && unreadCount > 0 && `(${unreadCount})`}
+            <h2 className="text-lg font-bold text-white nc-notif-title flex items-center gap-2">
+              <NavIcon name="bell" size={18} />
+              Notificações {countReliable && unreadCount > 0 && `(${unreadCount})`}
               {!countReliable && !rateLimited && !authExpired && !networkError && (
                 <span className="ml-1 text-xs text-yellow-500" title="Atualização parcial" aria-hidden="true">●</span>
               )}
@@ -282,30 +290,31 @@ export default function NotificationPanel(props) {
                 className="p-2 rounded-full hover:bg-[#1E2022] transition-colors"
                 aria-label="Fechar"
               >
-                ✕
+                <NavIcon name="x" size={16} />
               </button>
             )}
           </div>
 
           {/* Abas */}
-          <div className="flex gap-2 overflow-x-auto">
+          <div className="flex flex-wrap gap-2">
             {[
-              { key: 'critical', label: '🔴 Críticas', count: grouped.critical.length },
-              { key: 'today', label: '📅 Hoje', count: grouped.today.length },
-              { key: 'upcoming', label: '📋 Próximas', count: grouped.upcoming.length },
-              { key: 'all', label: '📌 Todas', count: notifications.length }
+              { key: 'critical', label: 'Críticas', icon: 'warning', count: grouped.critical.length },
+              { key: 'today', label: 'Hoje', icon: 'calendar', count: grouped.today.length },
+              { key: 'upcoming', label: 'Próximas', icon: 'hourglass', count: grouped.upcoming.length },
+              { key: 'all', label: 'Todas', icon: 'pin', count: notifications.length }
             ].map(tab => (
               <button
                 key={tab.key}
                 onClick={() => setActiveGroup(tab.key)}
                 className={`
-                  px-3 py-1.5 text-xs font-medium rounded-full whitespace-nowrap transition-colors
+                  inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full whitespace-nowrap transition-colors border
                   ${activeGroup === tab.key
-                    ? 'bg-nc-yellow text-nc-black font-bold shadow-sm'
-                    : 'bg-[#1E2022] text-gray-400 hover:text-white border border-gray-800 hover:border-gray-700'
+                    ? 'nc-notif-tab-active font-semibold shadow-sm'
+                    : 'bg-[#1E2022] text-gray-400 hover:text-white border-gray-800 hover:border-gray-700'
                   }
                 `}
               >
+                <NavIcon name={tab.icon} size={12} />
                 {tab.label} {tab.count > 0 && `(${tab.count})`}
               </button>
             ))}
@@ -316,14 +325,16 @@ export default function NotificationPanel(props) {
         <div className="flex-1 overflow-y-auto p-4">
           {isLoadingList && currentNotifications.length === 0 && (
             <div className="flex flex-col items-center justify-center py-12 text-gray-400">
-              <div className="animate-spin text-3xl mb-2">⏳</div>
+              <NavIcon name="refresh" size={28} className="animate-spin mb-2" />
               <p className="text-sm">Carregando notificações...</p>
             </div>
           )}
 
           {!isLoadingList && !authExpired && !networkError && !rateLimited && currentNotifications.length === 0 && (
             <div className="flex flex-col items-center justify-center py-12 text-gray-400">
-              <div className="text-5xl mb-3">{notifications.length === 0 ? '🔕' : '📂'}</div>
+              <div className="mb-3 opacity-60">
+                <NavIcon name={notifications.length === 0 ? 'bell' : 'folder'} size={44} />
+              </div>
               <p className="text-sm font-medium">
                 {notifications.length === 0 ? 'Nenhuma notificação' : 'Nenhuma notificação nesta categoria'}
               </p>

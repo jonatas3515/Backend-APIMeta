@@ -237,6 +237,14 @@ export default function Home() {
     return () => window.removeEventListener('nc:office-updated', handler);
   }, []);
 
+  // Expõe os tokens do tema também no :root para conteúdo via Portal
+  // (ex.: painel de notificações montado em document.body, fora de .nc-internal)
+  useEffect(() => {
+    const vars = officeThemeVars(officeThemeColor);
+    const root = document.documentElement;
+    Object.entries(vars).forEach(([key, value]) => root.style.setProperty(key, value));
+  }, [officeThemeColor]);
+
   const isTabAllowed = (tab, view) => {
     if (authLoading || (authUser && !profile)) return true;
     if (!tab) return true;

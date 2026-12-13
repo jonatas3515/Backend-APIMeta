@@ -314,7 +314,7 @@ describe('NotificationPanel - Layout e Portal', () => {
     );
 
     await waitFor(() => {
-      const header = screen.getByText(/🔔 Notificações/);
+      const header = screen.getByText(/Notificações/);
       expect(header).toBeInTheDocument();
       expect(header).toBeVisible();
     });

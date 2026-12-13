@@ -27,8 +27,20 @@ function supabaseChain(result = { data: [], error: null }) {
   return chain;
 }
 
+function mockCaseFixtures() {
+  return [
+    { id: 'c-over', title: 'Caso Atrasado', deadline_date: '2020-01-10', status: 'em_analise' },
+    { id: 'c-today', title: 'Caso de Hoje', deadline_date: todayDateOnly(), status: 'em_analise', deadline_type: 'Audiência' },
+    { id: 'c-week', title: 'Caso Semana', deadline_date: addDaysDateOnly(todayDateOnly(), 3), status: 'prospect' }
+  ];
+}
+
 jest.mock('../lib/supabaseClient', () => ({
-  supabase: { from: jest.fn(() => supabaseChain({ data: [], error: null })) }
+  supabase: {
+    from: jest.fn((table) => supabaseChain(
+      table === 'cases' ? { data: mockCaseFixtures(), error: null } : { data: [], error: null }
+    ))
+  }
 }));
 
 
@@ -76,6 +88,9 @@ describe('PrioridadesPanel', () => {
     expect(screen.getByTestId('group-overdue')).toHaveTextContent('Caso Atrasado');
     expect(screen.getByTestId('group-today')).toHaveTextContent('Caso de Hoje');
     expect(screen.getByTestId('group-week')).toHaveTextContent('Caso Semana');
+    // deadline_type 'Audiência' classifica como Audiência (não rotula por case_value)
+    expect(screen.getByTestId('group-today')).toHaveTextContent('Audiência');
+    expect(screen.getByTestId('group-overdue')).not.toHaveTextContent('Honorário');
   });
 });
 

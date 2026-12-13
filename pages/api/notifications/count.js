@@ -105,7 +105,7 @@ async function handler(req, res) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
-  if (!notificationCache.checkRateLimit(userId)) {
+  if (!notificationCache.checkRateLimit(userId, 'count')) {
     res.setHeader('Retry-After', '3');
     return res.status(429).json({
       error: 'rate_limited',
@@ -119,10 +119,10 @@ async function handler(req, res) {
   // Parâmetro refresh é reconhecido somente como '1'
   const isRefresh = req.query?.refresh === '1';
   if (isRefresh) {
-    notificationCache.invalidate(userId, userRole);
+    notificationCache.invalidate(userId, userRole, officeId);
   }
 
-  const cached = notificationCache.get(userId, 'count', userRole);
+  const cached = notificationCache.get(userId, 'count', userRole, officeId);
   if (cached !== null) {
     return res.status(200).json(cached);
   }
@@ -137,7 +137,7 @@ async function handler(req, res) {
     };
 
     if (result.countReliable) {
-      notificationCache.set(userId, response, 'count', userRole);
+      notificationCache.set(userId, response, 'count', userRole, officeId);
     }
 
     return res.status(200).json(response);

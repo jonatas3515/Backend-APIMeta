@@ -4,26 +4,27 @@
  */
 
 import { useState } from 'react';
+import NavIcon from './NavIcons';
 import { formatRelativeDate, validateInternalNotificationRoute, getNotificationActionLabel } from '../lib/notificationHelpers';
 
 const ICONS = {
-  message: '💬',
-  deadline: '📅',
-  deadline_overdue: '🔴',
-  deadline_today: '⏰',
-  reminder: '⏰',
-  reminder_overdue: '🔴',
-  event_today: '📅',
-  case_critical: '⚖️',
-  process_movement: '📜',
-  signature: '✍️'
+  message: 'chat',
+  deadline: 'calendar',
+  deadline_overdue: 'warning',
+  deadline_today: 'clock',
+  reminder: 'clock',
+  reminder_overdue: 'warning',
+  event_today: 'calendar',
+  case_critical: 'scale',
+  process_movement: 'file',
+  signature: 'signature'
 };
 
-const PRIORITY_COLORS = {
-  critical: 'border-l-4 border-red-500 bg-red-950/20 text-red-200 border-t border-r border-b border-gray-800',
-  high: 'border-l-4 border-amber-500 bg-amber-950/20 text-amber-200 border-t border-r border-b border-gray-800',
-  normal: 'border-l-4 border-blue-500 bg-[#1E2022] text-gray-200 border-t border-r border-b border-gray-800',
-  low: 'border-l-4 border-gray-600 bg-[#1E2022] text-gray-300 border-t border-r border-b border-gray-800'
+const PRIORITY_CLASSES = {
+  critical: 'nc-notif-item nc-notif-critical',
+  high: 'nc-notif-item nc-notif-high',
+  normal: 'nc-notif-item nc-notif-normal',
+  low: 'nc-notif-item nc-notif-low'
 };
 
 export default function NotificationItem({ notification, onAction }) {
@@ -39,8 +40,8 @@ export default function NotificationItem({ notification, onAction }) {
     }
   };
 
-  const icon = ICONS[notification.type] || '🔔';
-  const priorityClass = PRIORITY_COLORS[notification.priority] || PRIORITY_COLORS.normal;
+  const icon = ICONS[notification.type] || 'bell';
+  const priorityClass = PRIORITY_CLASSES[notification.priority] || PRIORITY_CLASSES.normal;
   const relativeDate = formatRelativeDate(notification.createdAt, notification.isOverdue ? 'past' : 'future');
   const hasValidLink = validateInternalNotificationRoute(notification?.link);
   const actionLabel = getNotificationActionLabel(notification.type);
@@ -49,14 +50,14 @@ export default function NotificationItem({ notification, onAction }) {
     <div className={`p-3 rounded-lg ${priorityClass} hover:shadow-md transition-shadow`}>
       <div className="flex items-start gap-3">
         {/* Ícone */}
-        <div className="flex-shrink-0 text-2xl" aria-hidden="true">
-          {icon}
+        <div className="flex-shrink-0 mt-0.5" aria-hidden="true">
+          <NavIcon name={icon} size={20} />
         </div>
 
         {/* Conteúdo */}
         <div className="flex-1 min-w-0">
           {/* Título */}
-          <h4 className="text-sm font-semibold text-white font-semibold truncate">
+          <h4 className="text-sm font-semibold text-white nc-notif-item-title truncate">
             {notification.title}
           </h4>
 
@@ -83,7 +84,7 @@ export default function NotificationItem({ notification, onAction }) {
         {/* Badge de prioridade (opcional) */}
         {notification.priority === 'critical' && (
           <div className="flex-shrink-0">
-            <span className="inline-block px-2 py-0.5 text-xs font-bold text-red-400 bg-red-500/20 border border-red-500/30 rounded-full">
+            <span className="nc-badge nc-badge-red inline-block px-2 py-0.5 text-xs font-bold rounded-full">
               Urgente
             </span>
           </div>

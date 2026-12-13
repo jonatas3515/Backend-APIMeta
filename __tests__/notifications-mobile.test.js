@@ -215,12 +215,12 @@ describe('NotificationPanel - Mobile', () => {
     );
 
     await waitFor(() => {
-      const closeButton = screen.getByText('✕');
+      const closeButton = screen.getByLabelText('Fechar');
       expect(closeButton).toBeInTheDocument();
       expect(closeButton).toBeVisible();
     });
 
-    const closeButton = screen.getByText('✕');
+    const closeButton = screen.getByLabelText('Fechar');
     fireEvent.click(closeButton);
 
     expect(mockOnClose).toHaveBeenCalledTimes(1);
