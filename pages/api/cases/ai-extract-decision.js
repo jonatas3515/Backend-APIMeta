@@ -93,7 +93,11 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem markdown em volta, sem introdu�
     "valor_dano_material": null,
     "valor_dano_moral": null,
     "outras_verbas": null,
+    "valor_da_causa": null,
     "valor_condenacao": null,
+    "valor_condenacao_fonte": "<condenacao | acordo | execucao | planilha_atualizada | null>",
+    "justica_gratuita": null,
+    "justica_gratuita_parte": null,
     "honorarios_percentual": null,
     "honorarios_base": "<condenacao | causa | fixo | null>",
     "honorarios_valor_estimado": null,
@@ -120,6 +124,9 @@ Regras Cruciais:
    - Se houver fixação de honorários (ex: "honorários em 20% do valor da condenação"), preencha "honorarios_percentual": 20 e "honorarios_base": "condenacao".
    - Calcule "honorarios_valor_estimado" aplicando o percentual sobre o valor TOTAL da condenação (ex: 20% de 11.154,68 = 2230.94).
    - Adicione na observação que o valor é aproximado antes da incidência de juros moratórios e correção monetária.
+   - JUIZADOS ESPECIAIS — ART. 55 DA LEI 9.099/95 (REGRA ABSOLUTA): em 1º grau nos Juizados Especiais (Vara do Sistema dos Juizados / Procedimento do Juizado Especial Cível / JEC) NÃO EXISTE condenação em honorários sucumbenciais (salvo litigância de má-fé EXPRESSAMENTE declarada na decisão). Se o ato for de 1º grau de Juizado (sentença, decisão de extinção, despacho) e NÃO houver fixação expressa de honorários no texto, retorne 'honorarios_percentual': null, 'honorarios_base': null e 'honorarios_valor_estimado': null. Sucumbência no Juizado SÓ EXISTE em 2º grau / Turma Recursal (recurso inominado improvido/não conhecido) — aí sim extraia normalmente.
+   - JUSTIÇA GRATUITA (Art. 98, §3º CPC): se a decisão deferir ou mencionar gratuidade de justiça, preencha 'justica_gratuita': true e 'justica_gratuita_parte': 'autor' | 'reu' | 'ambos'. Se NÃO houver menção, retorne 'justica_gratuita': null.
+   - VALOR DA CAUSA vs VALOR DA CONDENAÇÃO (REGRA ABSOLUTA): 'valor_da_causa' recebe APENAS o valor atribuído à causa na petição inicial. 'valor_condenacao' recebe APENAS o valor real de condenação, acordo homologado ou débito atualizado em cumprimento de sentença/planilha — JAMAIS copie o valor da causa para 'valor_condenacao'. Se o texto só menciona o valor da causa (ex: petição inicial), 'valor_condenacao' DEVE SER null. Preencha 'valor_condenacao_fonte' com a origem do valor ('condenacao', 'acordo', 'execucao' ou 'planilha_atualizada').
 3. DADOS DE COMARCA, VARA E ÓRGÃO:
    - Se houver no texto "ORIGEM: Vara do Sistema dos Juizados - ITAMARAJU", extraia com precisão: comarca "Itamaraju", vara "Vara do Sistema dos Juizados", cidade "Itamaraju".
    - Extraia o Tribunal (ex: .8.05 = TJBA), Órgão (ex: 1ª Turma Recursal) e Relator(a).

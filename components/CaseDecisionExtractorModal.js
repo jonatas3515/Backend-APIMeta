@@ -319,8 +319,13 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         if (ana.valores?.honorarios_percentual) {
           setEditableHonorariosPercentual(Number(ana.valores.honorarios_percentual));
         }
-        if (ana.valores?.tem_valores || ana.valores?.honorarios_percentual) {
+        // Sucumbência suspensa por JG ou vedada no JEC 1º grau não é pré-marcada
+        // como honorário líquido a receber (Art. 98 §3º CPC / Art. 55 Lei 9.099).
+        const feesSuspended = !!(ana.valores?.exigibilidade_suspensa_jg || ana.valores?.sucumbencia_bloqueada_jec);
+        if ((ana.valores?.tem_valores || ana.valores?.honorarios_percentual) && !feesSuspended) {
           setApplyFees(true);
+        } else {
+          setApplyFees(false);
         }
 
         // Pré-carrega os honorários contratuais já configurados no caso (percentual/fixo/misto)
@@ -1682,6 +1687,21 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                         {' '}— só grava se "Definir Honorários Contratuais" estiver marcado abaixo.
                       </p>
                     </div>
+
+                    {(analysis.valores?.exigibilidade_suspensa_jg || analysis.valores?.sucumbencia_bloqueada_jec || analysis.valores?.justica_gratuita === true) && (
+                      <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-300 space-y-1" data-testid="valores-jg-notice">
+                        {analysis.valores?.justica_gratuita === true && (
+                          <p className="text-[11px] text-amber-900 font-semibold flex items-center gap-1.5">
+                            <NavIcon name="shield" size={12} /> Justiça Gratuita deferida{analysis.valores?.justica_gratuita_parte ? ` (${analysis.valores.justica_gratuita_parte === 'ambos' ? 'ambas as partes' : `parte ${analysis.valores.justica_gratuita_parte}`})` : ''}
+                          </p>
+                        )}
+                        {analysis.valores?.sucumbencia_observacao && (
+                          <p className="text-[11px] text-amber-900 flex items-center gap-1.5">
+                            <NavIcon name="warning" size={12} /> {analysis.valores.sucumbencia_observacao}
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                     {analysis.valores?.observacao_correcao_juros && (
                       <p className="text-[11px] text-amber-800 bg-amber-50/80 p-1.5 rounded border border-amber-200">
