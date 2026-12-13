@@ -14,7 +14,8 @@ describe('Configurações — padronização visual', () => {
     'components/OfficeSettingsPanel.js',
     'components/NotificationSettings.js',
     'components/ProfilePanel.js',
-    'components/CalendarSettings.js'
+    'components/CalendarSettings.js',
+    'components/NotificationPermissionPrompt.js'
   ];
 
   test('nenhuma subaba usa azul fixo em botões/badges', () => {
