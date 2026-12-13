@@ -628,7 +628,7 @@ export default function Home() {
                   ref={notificationBellRef}
                   userId={authUser?.id}
                   userRole={profile?.role}
-                  onOpen={() => setIsNotificationPanelOpen(true)}
+                  onOpen={() => setIsNotificationPanelOpen((v) => !v)}
                 />
                 <NotificationPanel
                   isOpen={isNotificationPanelOpen}

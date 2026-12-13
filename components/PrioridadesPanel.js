@@ -8,9 +8,9 @@ import NavIcon from './NavIcons';
 import { compareDateOnly, daysUntilDateOnly, formatDateOnlyBR } from '../lib/dateOnly';
 
 const TIPO_BADGE = {
-  'Audiência': 'nc-badge nc-badge-amber',
-  'Honorário': 'nc-badge nc-badge-emerald',
-  'Tarefa': 'nc-badge nc-badge-blue',
+  'Audiência': 'nc-badge nc-badge-neutral',
+  'Honorário': 'nc-badge nc-badge-neutral',
+  'Tarefa': 'nc-badge nc-badge-neutral',
   'Prazo': 'nc-badge nc-badge-neutral'
 };
 
@@ -151,8 +151,8 @@ export default function PrioridadesPanel() {
 
   const resumo = [
     { key: 'overdue', titulo: 'Itens Atrasados', count: groups.overdue.length, card: groups.overdue.length > 0 ? 'nc-card-overdue' : 'nc-card', label: groups.overdue.length > 0 ? 'text-red-300' : 'text-gray-400', countClass: groups.overdue.length > 0 ? 'text-red-400' : 'text-gray-300', icon: 'warning' },
-    { key: 'today', titulo: 'Para Hoje', count: groups.today.length, card: 'nc-card', label: 'text-gray-300', countClass: 'text-yellow-400', icon: 'sun' },
-    { key: 'week', titulo: 'Próximos 7 Dias', count: groups.week.length, card: 'nc-card', label: 'text-gray-400', countClass: 'text-blue-400', icon: 'calendar' }
+    { key: 'today', titulo: 'Para Hoje', count: groups.today.length, card: 'nc-card', label: 'text-gray-400', countClass: 'text-gray-100', icon: 'sun' },
+    { key: 'week', titulo: 'Próximos 7 Dias', count: groups.week.length, card: 'nc-card', label: 'text-gray-400', countClass: 'text-gray-100', icon: 'calendar' }
   ];
 
   const renderItem = (i) => (
@@ -188,13 +188,13 @@ export default function PrioridadesPanel() {
         </div>
       )}
       {i.valor && (
-        <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400 mt-1">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-gray-300 mt-1">
           <NavIcon name="money" size={14} />
           <span>{i.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
         </div>
       )}
       {i.tribunal && (
-        <span className="nc-badge nc-badge-blue inline-block mt-2 text-[10px] px-1.5 py-0.5 rounded font-bold">{i.tribunal}</span>
+        <span className="nc-badge nc-badge-neutral inline-block mt-2 text-[10px] px-1.5 py-0.5 rounded font-bold">{i.tribunal}</span>
       )}
     </li>
   );
@@ -225,7 +225,7 @@ export default function PrioridadesPanel() {
         <div className="nc-card rounded-xl p-4 text-xs md:text-sm text-gray-300 flex items-start gap-2">
           <NavIcon name="pin" size={15} className="flex-shrink-0 mt-0.5" />
           <p><span className="font-bold">Como funciona:</span> Os itens são organizados automaticamente por urgência.
-          Primeiro aparecem os <span className="text-red-400 font-bold">atrasados</span>, depois os de <span className="text-yellow-400 font-bold">hoje</span> e por fim os dos <span className="text-blue-400 font-bold">próximos 7 dias</span>. Eventos com honorários têm destaque financeiro.</p>
+          Primeiro aparecem os <span className="text-red-400 font-bold">atrasados</span>, depois os de <span className="font-bold">hoje</span> e por fim os dos <span className="font-bold">próximos 7 dias</span>. Eventos com honorários têm destaque financeiro.</p>
         </div>
 
         {errorMsg && (
@@ -273,8 +273,8 @@ export default function PrioridadesPanel() {
 
             {/* Grade de 3 colunas */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {renderColumn('Hoje', groups.today, 'text-yellow-400', 'group-today', 'pin')}
-              {renderColumn('Próximos 7 Dias', groups.week, 'text-blue-400', 'group-week', 'calendar')}
+              {renderColumn('Hoje', groups.today, 'text-gray-300', 'group-today', 'pin')}
+              {renderColumn('Próximos 7 Dias', groups.week, 'text-gray-300', 'group-week', 'calendar')}
               {renderColumn('Atrasos', groups.overdue, 'text-red-400', 'group-overdue', 'warning')}
             </div>
           </>

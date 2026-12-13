@@ -47,7 +47,18 @@ export default function NotificationItem({ notification, onAction }) {
   const actionLabel = getNotificationActionLabel(notification.type);
 
   return (
-    <div className={`p-3 rounded-lg ${priorityClass} hover:shadow-md transition-shadow`}>
+    <div
+      className={`p-3 rounded-lg ${priorityClass} hover:shadow-md transition-shadow ${hasValidLink ? 'cursor-pointer' : ''}`}
+      onClick={hasValidLink ? handleAction : undefined}
+      onKeyDown={hasValidLink ? (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleAction();
+        }
+      } : undefined}
+      role={hasValidLink ? 'button' : undefined}
+      tabIndex={hasValidLink ? 0 : undefined}
+    >
       <div className="flex items-start gap-3">
         {/* Ícone */}
         <div className="flex-shrink-0 mt-0.5" aria-hidden="true">
@@ -71,7 +82,7 @@ export default function NotificationItem({ notification, onAction }) {
           {/* Ações */}
           <div className="flex items-center gap-2 mt-2">
             <button
-              onClick={handleAction}
+              onClick={(e) => { e.stopPropagation(); handleAction(); }}
               disabled={!hasValidLink || loading}
               className="text-xs font-medium text-nc-yellow hover:text-nc-yellow-dark disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               data-testid="notification-action"
