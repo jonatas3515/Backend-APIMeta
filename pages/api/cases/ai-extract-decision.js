@@ -54,7 +54,20 @@ export async function getOfficeIdentity(office) {
   };
 }
 
-function buildPrompt(decisionText, caseContext = '', identity = MATRIZ_IDENTITY) {
+export const MAX_DECISION_TEXT_CHARS = 45000;
+const DECISION_TEXT_HALF = 22500;
+const OMISSION_MARKER = '\n[... trecho intermediário omitido ...]\n';
+
+// Recorte inteligente: preserva o início (cabeçalho + eventos mais recentes)
+// e o final (dispositivo da sentença/acórdão e valores condenatórios),
+// omitindo apenas o miolo quando o texto excede o limite do prompt.
+export function trimDecisionText(text) {
+  const value = String(text || '');
+  if (value.length <= MAX_DECISION_TEXT_CHARS) return value;
+  return value.slice(0, DECISION_TEXT_HALF) + OMISSION_MARKER + value.slice(-DECISION_TEXT_HALF);
+}
+
+export function buildPrompt(decisionText, caseContext = '', identity = MATRIZ_IDENTITY) {
   const officeLabel = identity.officeLabel;
   const primaryLawyer = identity.lawyerNames[0] || 'O ADVOGADO DO ESCRITÓRIO';
   const lawyerList = identity.lawyerNames.join(', ');
@@ -67,7 +80,7 @@ ${caseContext ? `Contexto do Caso Atual: ${caseContext}` : ''}
 
 Texto do Ato Judicial:
 """
-${decisionText.slice(0, 6000)}
+${trimDecisionText(decisionText)}
 """
 
 Retorne ESTRITAMENTE um objeto JSON válido (sem markdown em volta, sem introdução e sem explicações), seguindo EXATAMENTE esta estrutura:
@@ -160,6 +173,7 @@ Regras Cruciais:
    - Calcule "honorarios_valor_estimado" aplicando o percentual sobre o valor TOTAL da condenação (ex: 20% de 11.154,68 = 2230.94).
    - Adicione na observação que o valor é aproximado antes da incidência de juros moratórios e correção monetária.
    - JUIZADOS ESPECIAIS — ART. 55 DA LEI 9.099/95 (REGRA ABSOLUTA): em 1º grau nos Juizados Especiais (Vara do Sistema dos Juizados / Procedimento do Juizado Especial Cível / JEC) NÃO EXISTE condenação em honorários sucumbenciais (salvo litigância de má-fé EXPRESSAMENTE declarada na decisão). Se o ato for de 1º grau de Juizado (sentença, decisão de extinção, despacho) e NÃO houver fixação expressa de honorários no texto, retorne 'honorarios_percentual': null, 'honorarios_base': null e 'honorarios_valor_estimado': null. Sucumbência no Juizado SÓ EXISTE em 2º grau / Turma Recursal (recurso inominado improvido/não conhecido) — aí sim extraia normalmente.
+   - ATENÇÃO — TURMA RECURSAL MANTENDO SENTENÇA DE JUIZADO: quando o texto trouxer sentença de 1º grau de Juizado MANTIDA por acórdão da Turma Recursal (ex: recurso inominado improvido), SOMe as verbas condenatórias líquidas do dispositivo da sentença em 'valor_condenacao' (ex: danos materiais R$ 7.154,68 + danos morais R$ 4.000,00 = 11154.68) E extraia o percentual de sucumbência fixado no acórdão (ex: "Custas e honorários, estes em 20% do valor da condenação" -> 'honorarios_percentual': 20, 'honorarios_base': 'condenacao'). A vedação de sucumbência do Art. 55 aplica-se SOMENTE a decisões de 1º grau — condenação expressa em honorários pela Turma Recursal/2º grau DEVE ser extraída e calculada normalmente.
    - JUSTIÇA GRATUITA (Art. 98, §3º CPC): se a decisão deferir ou mencionar gratuidade de justiça, preencha 'justica_gratuita': true e 'justica_gratuita_parte': 'autor' | 'reu' | 'ambos'. Se NÃO houver menção, retorne 'justica_gratuita': null.
    - VALOR DA CAUSA vs VALOR DA CONDENAÇÃO (REGRA ABSOLUTA): 'valor_da_causa' recebe APENAS o valor atribuído à causa na petição inicial. 'valor_condenacao' recebe APENAS o valor real de condenação, acordo homologado ou débito atualizado em cumprimento de sentença/planilha — JAMAIS copie o valor da causa para 'valor_condenacao'. Se o texto só menciona o valor da causa (ex: petição inicial), 'valor_condenacao' DEVE SER null. Preencha 'valor_condenacao_fonte' com a origem do valor ('condenacao', 'acordo', 'execucao' ou 'planilha_atualizada').
 3. DADOS DE COMARCA, VARA E ÓRGÃO:
@@ -212,6 +226,9 @@ Regras Cruciais:
       * Se este ato tornou alguma tarefa aberta obsoleta (ex: bloqueio SISBAJUD cancelado/desbloqueado torna obsoleta a tarefa "Avaliar impenhorabilidade/excesso de execução"), copie o título EXATO dela em 'tarefas_obsoletas_sugeridas'. A decisão final de concluir/cancelar é SEMPRE do advogado — apenas sinalize.
 6. REGRAS CRÍTICAS PARA 'tipo_de_prazo', 'audiencia' E EVENTOS PASSADOS:
    - ATENÇÃO MÁXIMA A HISTÓRICO PROCESSUAL: Em extratos de sistemas judiciais (Projudi, PJe, e-SAJ), os eventos mais recentes aparecem no topo com numeração maior (ex: evento 103, 102... ou evento 227, 226...). Dê prioridade total aos eventos mais recentes do topo!
+   - PRAZOS EM HISTÓRICO DE EVENTOS (REGRA ABSOLUTA CONTRA PRAZOS FANTASMAS): a existência de prazo ativo DEVE ser avaliada EXCLUSIVAMENTE a partir do(s) evento(s) mais recente(s) do topo e da última decisão/despacho ainda pendente.
+     * Se a intimação/movimentação mais recente dirigida à nossa parte indicar explicitamente 'Sem prazo' (ex: 'Juntada de Alvará', '(P/ Advgs. de ...) Sem prazo', 'Transitado em Julgado', 'Baixa definitiva'), retorne 'prazo.identificado': false — NÃO crie prazo.
+     * JAMAIS extraia como prazo ativo um prazo de evento anterior que já possua evento posterior de cumprimento ('Intimação cumprido(a)', 'Juntada de Petição' da nossa parte após a intimação) ou de decurso ('Decorrido prazo').
    - NUNCA identifique audiências que já foram REALIZADAS, REDESIGNADAS NO PASSADO ou CANCELADAS como audiência futura! Se no histórico constar "Audiência de Conciliação Realizada" em datas passadas (2025, início de 2026, etc.), a 'audiencia.identificada' DEVE SER FALSE.
    - Só marque 'audiencia.identificada = true' se houver uma AUDIÊNCIA FUTURA efetivamente agendada/pautada e pendente.
    - 'titulo_sugerido' e 'tipo_caso': JAMAIS dê nome de "Conciliação" ou "Audiência de Conciliação" ao processo por causa de conciliações passadas. Use a fase ou matéria principal (ex: "Cumprimento de Sentença — [Cliente]" ou "Recurso Inominado — [Cliente]" ou o assunto "Dano Moral / Consumidor").
@@ -333,7 +350,7 @@ async function handler(req, res) {
     const sanitizedOpenTasks = Array.isArray(openTasks)
       ? openTasks.filter((t) => t && typeof t === 'object').slice(0, 50).map((t) => ({ id: t.id, title: t.title }))
       : [];
-    sanitizeDecisionExtraction(parsed, { caseContext, openTasks: sanitizedOpenTasks });
+    sanitizeDecisionExtraction(parsed, { caseContext, openTasks: sanitizedOpenTasks, text });
 
     // Normalização e proteção matemática de valores (Garantia de integridade)
     if (parsed.valores) {

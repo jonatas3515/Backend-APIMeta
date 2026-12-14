@@ -1682,18 +1682,39 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                         )}
                       </div>
                       <p className="text-[10px] text-gray-500">
-                        Total contratual estimado: <strong className="text-emerald-700">
-                          {formatBRL(calculateFeeAmount({
-                            fee_type: contractualFeeMode,
-                            fee_percentage: Number(contractualFeePercentage) || 30,
-                            fee_basis: contractualFeeBasis,
-                            awarded_value: editableCondenacao !== '' ? Number(editableCondenacao) : null,
-                            fee_fixed_value: contractualFeeFixed !== '' ? Number(contractualFeeFixed) : null,
-                            case_value: targetCase?.case_value ?? null
-                          }) || 0)}
-                        </strong>
-                        {contractualFeeMode === 'misto' && ' (fixo + % sobre a base)'}
-                        {' '}— só grava se "Definir Honorários Contratuais" estiver marcado abaixo.
+                        {(() => {
+                          const condNum = editableCondenacao !== '' ? Number(editableCondenacao) : null;
+                          const hasCond = condNum != null && Number.isFinite(condNum) && condNum > 0;
+                          const causaNum = targetCase?.case_value != null ? Number(targetCase.case_value) : null;
+                          const hasCausa = causaNum != null && Number.isFinite(causaNum) && causaNum > 0;
+                          let basisNote = '';
+                          if (contractualFeeMode !== 'fixo') {
+                            if ((contractualFeeBasis === 'condenacao' || contractualFeeBasis === 'acordo') && hasCond) {
+                              basisNote = ' — sobre o Valor da Condenação';
+                            } else if (contractualFeeBasis === 'causa' && hasCausa) {
+                              basisNote = ' — sobre o Valor da Causa';
+                            } else if (hasCausa) {
+                              basisNote = ' — sobre Valor da Causa (informe o valor da condenação/execução acima para recalcular)';
+                            }
+                          }
+                          return (
+                            <>
+                              Total contratual estimado: <strong className="text-emerald-700">
+                                {formatBRL(calculateFeeAmount({
+                                  fee_type: contractualFeeMode,
+                                  fee_percentage: Number(contractualFeePercentage) || 30,
+                                  fee_basis: contractualFeeBasis,
+                                  awarded_value: condNum,
+                                  fee_fixed_value: contractualFeeFixed !== '' ? Number(contractualFeeFixed) : null,
+                                  case_value: targetCase?.case_value ?? null
+                                }) || 0)}
+                              </strong>
+                              <span className={basisNote.includes('informe o valor') ? 'text-amber-600' : ''}>{basisNote}</span>
+                              {contractualFeeMode === 'misto' && ' (fixo + % sobre a base)'}
+                              {' '}— só grava se "Definir Honorários Contratuais" estiver marcado abaixo.
+                            </>
+                          );
+                        })()}
                       </p>
                     </div>
 
