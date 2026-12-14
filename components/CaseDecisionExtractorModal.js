@@ -20,6 +20,13 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
   const daysLeft = calculateTrialDaysRemaining(office?.trial_ends_at);
   const hasAiAccess = isMasterOrMatriz || canAccessFeature(office?.plan, 'ai_extract_decision', office);
 
+  // Degustação do Agente IA: 3 análises grátis por escritório (server-side).
+  const AI_TRIAL_LIMIT = 3;
+  const [aiTrialUsed, setAiTrialUsed] = useState(() => Math.max(0, Number(office?.ai_decision_trial_used || 0)));
+  const aiTrialRemaining = Math.max(0, AI_TRIAL_LIMIT - aiTrialUsed);
+  const inAiTrial = !hasAiAccess && aiTrialRemaining > 0;
+  const canUseAi = hasAiAccess || inAiTrial;
+
   const [text, setText] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -250,6 +257,9 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
       if (res && res.analysis) {
         const ana = res.analysis;
         setAnalysis(ana);
+        if (res.trial && res.trial.active) {
+          setAiTrialUsed(Number(res.trial.used) || aiTrialUsed + 1);
+        }
         // Prazo exclusivo da parte contrária: não lançar no caso (desmarcado por padrão)
         setApplyDeadline(!ana?.prazo?.para_parte_contraria);
 
@@ -458,6 +468,9 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         setError('Não foi possível analisar o ato judicial. Verifique o texto e tente novamente.');
       }
     } catch (err) {
+      if (err?.payload?.trialExhausted) {
+        setAiTrialUsed(Number(err.payload.trialUsed) || AI_TRIAL_LIMIT);
+      }
       setError(err.message || 'Erro ao comunicar com a inteligência artificial.');
     } finally {
       setAnalyzing(false);
@@ -1073,7 +1086,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
               <h3 className="font-bold text-lg leading-tight">Agente IA de Decisões e Despachos</h3>
               <p className="text-xs text-gray-400 mt-0.5">
                 {targetCase
-                  ? `Caso: ${targetCase.title} (${targetCase.process_number || 'Sem CNJ'})`
+                  ? `Caso: ${(targetCase.title && String(targetCase.title).trim()) || targetCase.process_number || targetCase.client_name || 'processo identificado'}${targetCase.title ? ` (${targetCase.process_number || 'Sem CNJ'})` : ''}`
                   : 'Análise automática de ato judicial (identifica ou cadastra novos casos)'}
               </p>
             </div>
@@ -1094,17 +1107,28 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
             </div>
           )}
 
-          {!hasAiAccess ? (
-            <div className="p-8 bg-slate-900 border-2 border-amber-500/70 rounded-2xl text-center space-y-4 shadow-xl">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-3xl">
-                <NavIcon name="crown" size={28} className="text-amber-400" />
+          {inAiTrial && (
+            <div className="flex items-start sm:items-center gap-2 rounded-lg border px-3 py-2 text-xs nc-notice-amber" data-testid="ai-trial-notice">
+              <NavIcon name="sparkles" size={14} className="shrink-0 mt-0.5 sm:mt-0" />
+              <span className="leading-snug">
+                Degustação gratuita: <strong>{aiTrialRemaining} de {AI_TRIAL_LIMIT} análises restantes</strong> • Uso ilimitado no Plano Enterprise
+              </span>
+            </div>
+          )}
+
+          {!canUseAi ? (
+            <div className="p-8 bg-[#1B1D1E] border-2 border-amber-500/70 rounded-2xl text-center space-y-4 shadow-xl">
+              <div className="w-14 h-14 mx-auto rounded-2xl nc-badge nc-badge-amber flex items-center justify-center text-3xl">
+                <NavIcon name="crown" size={28} />
               </div>
               <h4 className="text-white font-black text-lg">Agente de IA Exclusivo do Plano Enterprise</h4>
-              <p className="text-slate-300 text-xs sm:text-sm max-w-md mx-auto leading-relaxed">
-                A extração inteligente de decisões, audiências e sentenças com IA faz parte do <strong>Plano Enterprise</strong>.
+              <p className="text-gray-300 text-xs sm:text-sm max-w-md mx-auto leading-relaxed">
+                {aiTrialUsed >= AI_TRIAL_LIMIT
+                  ? <>Você utilizou suas <strong>3 análises gratuitas</strong> do Agente IA. Faça upgrade para o <strong>Plano Enterprise</strong> e continue extraindo decisões, audiências e sentenças sem limites.</>
+                  : <>A extração inteligente de decisões, audiências e sentenças com IA faz parte do <strong>Plano Enterprise</strong>.</>}
               </p>
               {profile?.role === 'estagiario' ? (
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-gray-400">
                   Entre em contato com o administrador ou advogado do escritório para solicitar a liberação deste recurso.
                 </p>
               ) : (

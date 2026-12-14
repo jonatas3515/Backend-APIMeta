@@ -328,9 +328,9 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
                   onClick={() => setSelectedProcess(p)}
                   className={`p-3 border rounded-xl cursor-pointer transition ${selectedProcess?.id === p.id ? 'bg-[#1E2022] border-yellow-500/60 ring-1 ring-yellow-500/40 text-white' : 'bg-[#181A1B] border-gray-800 hover:border-gray-700'}`}
                 >
-                  <div className="flex justify-between">
-                    <span className="font-mono font-medium">{formatCNJ(p.process_number)}</span>
-                    <span className="text-xs px-2 py-0.5 rounded bg-[#2A2D2F] text-gray-300 border border-gray-700">{p.monitoring_status}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <span className="font-mono font-medium min-w-0 break-all">{formatCNJ(p.process_number)}</span>
+                    <span className="text-xs px-2 py-0.5 rounded bg-[#2A2D2F] text-gray-300 border border-gray-700 max-w-full whitespace-normal break-words">{p.monitoring_status}</span>
                   </div>
                   <div className="text-sm text-gray-400 inline-flex items-center gap-1.5">{(p.court_name || p.court_code) && <CourtTag value={p.court_name || p.court_code?.toUpperCase()} />} {p.is_primary && '• Principal'}</div>
                   <div className="text-xs text-gray-500">Última consulta: {p.last_checked_at ? new Date(p.last_checked_at).toLocaleString('pt-BR') : '—'}</div>
@@ -367,7 +367,7 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
                     <button
                       type="button"
                       onClick={() => setShowExtractorModal(true)}
-                      className="px-2.5 py-1 text-xs bg-purple-950/60 border border-purple-800/60 text-purple-300 hover:bg-purple-900/60 rounded font-semibold transition inline-flex items-center gap-1"
+                      className="px-2.5 py-1 text-xs nc-btn-accent rounded font-semibold transition inline-flex items-center gap-1"
                       title="Analisar despacho ou decisão do processo com IA"
                     >
                       <NavIcon name="bot" size={14} /> Analisar com IA

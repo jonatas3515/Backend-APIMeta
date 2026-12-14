@@ -27,6 +27,38 @@ const MATRIZ_IDENTITY = {
   lawyerNames: ['JONATAS DO NASCIMENTO COSTA']
 };
 
+// Degustação do Agente IA: escritórios fora de Master/Matriz/Trial/Enterprise
+// (ex.: plano Básico) têm 3 análises gratuitas, contadas 100% server-side.
+export const AI_DECISION_TRIAL_LIMIT = 3;
+
+async function getAiDecisionTrialUsage(officeId) {
+  if (!officeId) return 0;
+  const { data } = await supabaseAdmin
+    .from('offices')
+    .select('ai_decision_trial_used')
+    .eq('id', officeId)
+    .maybeSingle();
+  return Math.max(0, Number(data?.ai_decision_trial_used || 0));
+}
+
+// Incremento atômico condicional: só incrementa se o contador ainda estiver no
+// valor lido (evita corrida entre chamadas simultâneas do mesmo escritório).
+// Retorna o saldo real atualizado.
+async function consumeAiDecisionTrial(officeId, expectedUsed) {
+  const { data } = await supabaseAdmin
+    .from('offices')
+    .update({ ai_decision_trial_used: expectedUsed + 1 })
+    .eq('id', officeId)
+    .eq('ai_decision_trial_used', expectedUsed)
+    .select('ai_decision_trial_used')
+    .maybeSingle();
+  if (data && data.ai_decision_trial_used != null) {
+    return Number(data.ai_decision_trial_used);
+  }
+  // Corrida: outro request incrementou entre a leitura e o update — relê o saldo real
+  return getAiDecisionTrialUsage(officeId);
+}
+
 // Identidade do escritório autenticado para o prompt: a matriz mantém os
 // termos exatos originais; demais escritórios usam seu nome real + os
 // usuários advogados/admins ativos do próprio office_id.
@@ -273,12 +305,28 @@ async function handler(req, res) {
   const isMasterOrMatriz = profile?.is_master || office?.id === '00000000-0000-0000-0000-000000000001';
   const hasAccess = isMasterOrMatriz || canAccessFeature(office?.plan, 'ai_extract_decision', office);
 
+  // Degustação (3 grátis) para planos sem acesso ilimitado ao recurso
+  let aiTrial = null;
   if (!hasAccess) {
-    return res.status(403).json({
-      error: 'O Agente de IA para análise de atos judiciais é exclusivo do Plano Enterprise.',
-      upgradeRequired: true,
-      requiredPlan: 'Enterprise'
-    });
+    const officeId = office?.id || profile?.office_id;
+    if (!officeId) {
+      return res.status(403).json({
+        error: 'O Agente de IA para análise de atos judiciais é exclusivo do Plano Enterprise.',
+        upgradeRequired: true,
+        requiredPlan: 'Enterprise'
+      });
+    }
+    const used = await getAiDecisionTrialUsage(officeId);
+    if (used >= AI_DECISION_TRIAL_LIMIT) {
+      return res.status(403).json({
+        error: 'Você utilizou suas 3 análises gratuitas do Agente IA. Faça upgrade para o Plano Enterprise para uso ilimitado.',
+        upgradeRequired: true,
+        trialExhausted: true,
+        trialLimit: AI_DECISION_TRIAL_LIMIT,
+        trialUsed: AI_DECISION_TRIAL_LIMIT
+      });
+    }
+    aiTrial = { officeId, used };
   }
 
   const { text, caseContext, openTasks } = req.body || {};
@@ -386,7 +434,22 @@ async function handler(req, res) {
       }
     }
 
-    return res.status(200).json({ success: true, analysis: parsed });
+    // Contabiliza a degustação SOMENTE após a análise concluída com sucesso.
+    if (aiTrial) {
+      const newUsed = await consumeAiDecisionTrial(aiTrial.officeId, aiTrial.used);
+      return res.status(200).json({
+        success: true,
+        analysis: parsed,
+        trial: {
+          active: true,
+          used: newUsed,
+          remaining: Math.max(0, AI_DECISION_TRIAL_LIMIT - newUsed),
+          limit: AI_DECISION_TRIAL_LIMIT
+        }
+      });
+    }
+
+    return res.status(200).json({ success: true, analysis: parsed, trial: { active: false } });
   } catch (error) {
     safeError('ai_extract_decision_error', error, { route: '/api/cases/ai-extract-decision' });
     return res.status(500).json({ error: 'Erro ao processar despacho com IA. Tente novamente.' });

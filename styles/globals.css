@@ -879,6 +879,31 @@ html[data-theme="light"] .nc-internal .nc-alert-danger {
   border: 1px solid rgba(16,185,129,0.25);
   color: #6EE7B7;
 }
+
+/* Avisos inline do Chat / degustação IA — legíveis nos dois temas */
+.nc-notice-amber {
+  background-color: rgba(69, 26, 3, 0.60);
+  border-color: rgba(146, 64, 14, 0.60);
+  color: #FCD34D;
+}
+html[data-theme="light"] .nc-internal .nc-notice-amber {
+  background-color: #FFFBEB;
+  border-color: #FDE68A;
+  color: #92400E;
+}
+.nc-notice-amber .nc-notice-action { color: #FDE68A; }
+html[data-theme="light"] .nc-internal .nc-notice-amber .nc-notice-action { color: #78350F; }
+
+.nc-notice-red {
+  background-color: rgba(69, 10, 10, 0.60);
+  border-color: rgba(153, 27, 27, 0.60);
+  color: #FCA5A5;
+}
+html[data-theme="light"] .nc-internal .nc-notice-red {
+  background-color: #FEF2F2;
+  border-color: #FECACA;
+  color: #B91C1C;
+}
 html[data-theme="light"] .nc-internal .nc-alert-success {
   background-color: #ECFDF5;
   border-color: #A7F3D0;

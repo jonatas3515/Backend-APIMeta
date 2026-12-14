@@ -63,13 +63,16 @@ export default function CasesPanel({ notice }) {
   const office = profile?.office;
   const isMasterOrMatriz = profile?.is_master || office?.id === '00000000-0000-0000-0000-000000000001';
   const hasAiAccess = isMasterOrMatriz || canAccessFeature(office?.plan, 'ai_extract_decision', office);
+  // Degustação: 3 análises grátis por escritório (contador server-side)
+  const aiTrialRemaining = Math.max(0, 3 - Number(office?.ai_decision_trial_used || 0));
+  const canUseAi = hasAiAccess || aiTrialRemaining > 0;
   const [showSubscription, setShowSubscription] = useState(false);
 
   const handleOpenDecisionExtractor = (target = { isGeneral: true }) => {
     // Estagiário nunca aciona o extrator nem o modal de upgrade
     if (profile?.role === 'estagiario') return;
-    if (!hasAiAccess) {
-      addToast('O Agente de IA para análise de despachos e sentenças é exclusivo do Plano Enterprise.', 'error');
+    if (!canUseAi) {
+      addToast('Você utilizou suas 3 análises gratuitas do Agente IA. Faça upgrade para o Plano Enterprise para uso ilimitado.', 'error');
       setShowSubscription(true);
       return;
     }
@@ -1320,7 +1323,7 @@ export default function CasesPanel({ notice }) {
           onOpenDocuments={() => setDocsCase(selectedCase)}
           onOpenFee={() => setFeeCase(selectedCase)}
           onOpenDecisionExtractor={profile?.role === 'estagiario' ? null : () => handleOpenDecisionExtractor(selectedCase)}
-          hasAiAccess={hasAiAccess}
+          hasAiAccess={canUseAi}
           onOpenRequest={() => {
             if (!selectedCase.conversation_id) {
               alert('Caso sem conversa vinculada. Vincule uma conversa antes de solicitar documentos.');
@@ -1449,18 +1452,25 @@ export default function CasesPanel({ notice }) {
           <button
             onClick={() => handleOpenDecisionExtractor({ isGeneral: true })}
             className={`px-2.5 py-1.5 ${
-              hasAiAccess
+              canUseAi
                 ? 'nc-btn-accent hover:brightness-110 border border-transparent'
                 : 'nc-btn-accent hover:brightness-110 border border-amber-500/40'
             } rounded-md font-semibold text-xs shadow-sm inline-flex items-center gap-1.5 transition`}
             title={
               hasAiAccess
                 ? 'Extrair prazos, audiências, decisões e honorários usando IA'
-                : 'Recurso exclusivo do Plano Enterprise. Clique para solicitar upgrade.'
+                : (canUseAi
+                    ? `Degustação gratuita: ${aiTrialRemaining} de 3 análises restantes. Uso ilimitado no Plano Enterprise.`
+                    : 'Recurso exclusivo do Plano Enterprise. Clique para solicitar upgrade.')
             }
           >
             <NavIcon name="bot" size={14} /> Analisar Decisão / Despacho (IA)
-            {!hasAiAccess && (
+            {!hasAiAccess && canUseAi && (
+              <span className="px-1.5 py-0.5 rounded text-[10px] nc-badge nc-badge-amber font-black uppercase tracking-wider shadow-xs">
+                {aiTrialRemaining} grátis
+              </span>
+            )}
+            {!canUseAi && (
               <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-400 text-neutral-900 font-black uppercase tracking-wider shadow-xs">
                 <NavIcon name="crown" size={10} className="inline" /> Enterprise
               </span>

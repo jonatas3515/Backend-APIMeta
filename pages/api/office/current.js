@@ -17,7 +17,7 @@ async function handler(req, res) {
     try {
       const { data, error } = await supabaseAdmin
         .from('offices')
-        .select('id, name, cnpj, email, phone, logo_url, plan, status, trial_ends_at, theme_color, created_at, birthday_message, birthday_message_weekly, notify_hour, notify_timezone')
+        .select('id, name, cnpj, email, phone, logo_url, plan, status, trial_ends_at, theme_color, created_at, birthday_message, birthday_message_weekly, notify_hour, notify_timezone, ai_decision_trial_used')
         .eq('id', officeId)
         .maybeSingle();
 
@@ -28,7 +28,7 @@ async function handler(req, res) {
       }
 
       logger('info', 'OFFICE_CURRENT_SUCCESS', { userId, officeId, httpStatus: 200 });
-      return res.status(200).json(data);
+      return res.status(200).json({ ...data, ai_decision_trial_limit: 3 });
     } catch (error) {
       logger('error', 'OFFICE_CURRENT_ERROR', { userId, officeId, httpStatus: 500 });
       return res.status(500).json({ error: 'Erro ao buscar escritório' });

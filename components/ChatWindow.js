@@ -1760,7 +1760,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
           
           {/* Aviso persistente: plano sem WhatsApp ou Meta não conectada */}
           {channelStatus && channelStatus.can_send === false && (
-            <div className="mb-2 flex items-start sm:items-center justify-between gap-2 rounded-nc border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200" data-testid="channel-notice">
+            <div className="mb-2 mr-12 sm:mr-14 flex items-start sm:items-center justify-between gap-2 rounded-nc border nc-notice-amber px-3 py-2 text-xs" data-testid="channel-notice">
               <span className="leading-snug">
                 {!channelStatus.whatsapp_plan
                   ? 'Envio via WhatsApp disponível a partir do plano Profissional.'
@@ -1769,7 +1769,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
               {!channelStatus.whatsapp_plan && userRole === 'admin' && (
                 <button
                   onClick={() => window.dispatchEvent(new CustomEvent('nc:open-subscription'))}
-                  className="flex-shrink-0 font-semibold text-amber-100 hover:text-white underline underline-offset-2 transition"
+                  className="flex-shrink-0 font-semibold nc-notice-action underline underline-offset-2 transition"
                 >
                   Ver planos
                 </button>
@@ -1782,10 +1782,10 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
             <div
               role="alert"
               data-testid="send-notice"
-              className={`mb-2 flex items-start justify-between gap-2 rounded-nc border px-3 py-2 text-xs ${
+              className={`mb-2 mr-12 sm:mr-14 flex items-start justify-between gap-2 rounded-nc border px-3 py-2 text-xs ${
                 sendNotice.type === 'warning'
-                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-                  : 'border-red-500/40 bg-red-500/10 text-red-200'
+                  ? 'nc-notice-amber'
+                  : 'nc-notice-red'
               }`}
             >
               <span className="leading-snug">{sendNotice.text}</span>
