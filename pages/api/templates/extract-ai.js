@@ -55,7 +55,29 @@ function extractTextFromDocxBuffer(buffer) {
   return null;
 }
 
-const SYSTEM_INSTRUCTION = `Você é um Especialista Sênior em Automação Jurídica e Padronização Documental da Neves & Costa Advocacia e Consultoria.
+const MATRIZ_OFFICE_SECTION = `Mantenha os dados profissionais do escritório Neves & Costa:
+- Dr. JONATAS DO NASCIMENTO COSTA, OAB/BA 69.148
+- Dr. OSMAR ALVES DAS NEVES FILHO, OAB/BA 58.799
+- Endereço profissional: Rua Palmeiras, n.º 105, Novo Prado, Itamaraju – Bahia, CEP 45.836-000.`;
+
+function buildOfficeSection(officeName) {
+  if (officeName && /neves\s*&\s*costa/i.test(officeName)) {
+    return MATRIZ_OFFICE_SECTION;
+  }
+  const name = officeName || 'o escritório do usuário';
+  return `O escritório do usuário é '${name}'. Preserve SOMENTE os dados profissionais desse escritório que constarem no próprio documento analisado. NÃO copie dados de outros escritórios. Quando o documento não informar um dado do escritório ou do advogado, mantenha o marcador original ou use placeholders claros ({{escritorio_nome}}, {{escritorio_endereco}}, {{advogado_nome}}, {{advogado_oab}}).`;
+}
+
+function buildSystemInstruction(officeName) {
+  const roleOffice = (officeName && /neves\s*&\s*costa/i.test(officeName))
+    ? 'da Neves & Costa Advocacia e Consultoria'
+    : `do escritório ${officeName || 'do usuário'}`;
+  return SYSTEM_INSTRUCTION_TEMPLATE
+    .replace('{{ROLE_OFFICE}}', roleOffice)
+    .replace('{{OFFICE_SECTION}}', buildOfficeSection(officeName));
+}
+
+const SYSTEM_INSTRUCTION_TEMPLATE = `Você é um Especialista Sênior em Automação Jurídica e Padronização Documental {{ROLE_OFFICE}}.
 Sua missão é analisar o documento jurídico fornecido (em formato PDF, texto de Word ou rascunho de petição/contrato) e transformá-lo em um MODELO (TEMPLATE) PADRONIZADO E REUTILIZÁVEL para o sistema do escritório.
 
 DIRETRIZES DE PADRONIZAÇÃO DE VARIÁVEIS (PLACEHOLDERS):
@@ -87,10 +109,7 @@ Utilize estritamente os nomes padrão abaixo sempre que aplicável:
 - {{year}} : Ano corrente
 
 2. DADOS DO ESCRITÓRIO:
-Mantenha os dados profissionais do escritório Neves & Costa:
-- Dr. JONATAS DO NASCIMENTO COSTA, OAB/BA 69.148
-- Dr. OSMAR ALVES DAS NEVES FILHO, OAB/BA 58.799
-- Endereço profissional: Rua Palmeiras, n.º 105, Novo Prado, Itamaraju – Bahia, CEP 45.836-000.
+{{OFFICE_SECTION}}
 
 3. RETORNO OBRIGATÓRIO EM JSON ESTREITO:
 Retorne EXCLUSIVAMENTE um objeto JSON válido (sem comentários adicionais, sem texto introdutório):
@@ -159,6 +178,8 @@ async function handler(req, res) {
       hasText: !!rawText
     });
 
+    const systemInstruction = buildSystemInstruction(req.user?.office?.name);
+
     const callModel = async (url) => {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 45000);
@@ -167,7 +188,7 @@ async function handler(req, res) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          system_instruction: { parts: [{ text: systemInstruction }] },
           contents: [{ parts: contentsParts }],
           generationConfig: {
             temperature: 0.1,

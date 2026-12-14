@@ -57,7 +57,7 @@ async function handleGet(req, res) {
       }
 
       // Busca case_summary, intake_data, media_summary
-      const proposal = await generateInsightWithAI(conversation);
+      const proposal = await generateInsightWithAI(conversation, req.user?.office?.name);
 
       return res.status(200).json(proposal);
     } else if (action === 'similar') {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { formatPhone } from '../lib/formatters';
 import { apiJson } from '../lib/apiClient';
+import { useAuth } from '../lib/useAuth';
 import NavIcon from './NavIcons';
 
 function calcAge(dateStr) {
@@ -29,6 +30,8 @@ function formatBirthday(dateStr) {
 
 
 export default function ClientsList({ onSelectClient }) {
+  const { office } = useAuth();
+  const defaultState = office?.address_state || 'BA';
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -52,7 +55,7 @@ export default function ClientsList({ onSelectClient }) {
     email: '',
     birth_or_foundation_date: '',
     municipality: '',
-    state: 'BA'
+    state: defaultState
   });
 
   useEffect(() => {
@@ -106,7 +109,7 @@ export default function ClientsList({ onSelectClient }) {
           email: newClient.email.trim() || null,
           birth_or_foundation_date: newClient.birth_or_foundation_date || null,
           municipality: newClient.municipality.trim() || null,
-          state: newClient.state || 'BA'
+          state: newClient.state || defaultState
         })
       });
 
@@ -119,7 +122,7 @@ export default function ClientsList({ onSelectClient }) {
         email: '',
         birth_or_foundation_date: '',
         municipality: '',
-        state: 'BA'
+        state: defaultState
       });
 
       await fetchClients();

@@ -58,7 +58,7 @@ export default function DocumentRequestModal({ caseItem, conversation, onClose }
     if (draft?.message) {
       const rawName = (conversation?.client_name || caseItem?.client_name || '').trim();
       const salutation = formatClientSalutation(rawName);
-      const intro = `${salutation} Aqui é do escritório Neves & Costa Advocacia.\n\n`;
+      const intro = `${salutation} Aqui é do escritório ${profile?.office?.name || 'do escritório'}.\n\n`;
 
       if (!draft.message.startsWith('Olá')) {
         setCustomMessage(intro + draft.message);

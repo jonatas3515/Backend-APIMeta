@@ -4,7 +4,8 @@ import { apiJson } from '../lib/apiClient';
 import { safeError } from '../lib/safeLogger';
 import { isTrialActive, calculateTrialDaysRemaining } from '../lib/plans';
 
-const FALLBACK_OFFICE = { name: 'Neves & Costa Advogados', plan: 'enterprise', status: 'active' };
+// Placeholder neutro enquanto o escritório carrega — nunca exibir o nome da matriz.
+const FALLBACK_OFFICE = { name: 'JusJNC', plan: 'enterprise', status: 'active' };
 
 const PLAN_LABELS = {
   trial: 'TRIAL',

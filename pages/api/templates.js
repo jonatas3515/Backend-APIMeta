@@ -125,7 +125,7 @@ async function handleGet(req, res) {
       const placeholders = {
         client_name: conversation.client_name || '[Nome do Cliente]',
         client_phone: conversation.client_phone || '[Telefone]',
-        municipality: conversation.municipality || intake.municipality || 'Itamaraju',
+        municipality: conversation.municipality || intake.municipality || req.user?.office?.address_city || (officeId === '00000000-0000-0000-0000-000000000001' ? 'Itamaraju' : '[Cidade]'),
         agency: conversation.agency || intake.agency || '[Órgão/Entidade]',
         client_role: conversation.client_role || '[Papel do Cliente]',
         case_type: conversation.case_type || template.case_type || '[Tipo de Caso]',

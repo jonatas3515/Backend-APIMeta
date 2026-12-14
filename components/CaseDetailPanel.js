@@ -6,6 +6,7 @@ import CaseProcessMonitoring from './CaseProcessMonitoring';
 import GeneratedDocumentsPanel from './GeneratedDocumentsPanel';
 import { stripFeeFromNotes } from '../lib/caseFeeHelper';
 import { apiJson } from '../lib/apiClient';
+import { useAuth } from '../lib/useAuth';
 import { formatClientSalutation } from '../lib/genderFromName';
 
 function formatDate(value) {
@@ -92,6 +93,7 @@ export default function CaseDetailPanel({
   unlinking = false,
   userCanEdit = false
 }) {
+  const { office } = useAuth();
   const [sendingAlert, setSendingAlert] = useState(false);
   const [alertFeedback, setAlertFeedback] = useState(null);
   const [showGenerateDocModal, setShowGenerateDocModal] = useState(false);
@@ -295,7 +297,7 @@ export default function CaseDetailPanel({
                   const processDetail = caseItem.process_number
                     ? `trazer informações sobre o andamento do seu processo nº ${caseItem.process_number}.`
                     : 'trazer informações sobre o andamento do seu processo.';
-                  const text = `${salutation} Aqui é do escritório Neves & Costa Advocacia. Gostaria de ${processDetail}`;
+                  const text = `${salutation} Aqui é do escritório ${office?.name || 'do escritório'}. Gostaria de ${processDetail}`;
 
                   return (
                     <a

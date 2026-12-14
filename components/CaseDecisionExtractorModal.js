@@ -503,6 +503,15 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
       const batchToken = operationBatchId || newUid();
       const partialErrors = [];
 
+      // Escritório da sessão: nunca cair silenciosamente na matriz — aborta
+      // com erro claro se o office_id não estiver carregado.
+      const sessionOfficeId = office?.id || profile?.office_id || null;
+      if (!sessionOfficeId) {
+        setError('Escritório da sessão não identificado; recarregue a página e tente novamente.');
+        setApplying(false);
+        return;
+      }
+
       const persistDraftProgress = (extra = {}) => {
         try {
           if (typeof window !== 'undefined') {
@@ -531,7 +540,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         }
         const canonicalPhone = cleanPhone.length >= 10 ? (cleanPhone.length === 11 ? `55${cleanPhone}` : cleanPhone) : null;
         const cleanDoc = clientDetails.document_number ? clientDetails.document_number.replace(/\D/g, '') : null;
-        const tenantOfficeId = office?.id || '00000000-0000-0000-0000-000000000001';
+        const tenantOfficeId = sessionOfficeId;
 
         let existingClient = null;
         try {
@@ -600,7 +609,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
               client_status: 'lead',
               unread: false,
               municipality: (newCaseData.judicial_district || dp.comarca || dp.cidade || '').trim() || null,
-              state: 'BA',
+              state: office?.address_state || 'BA',
               created_at: new Date().toISOString(),
               updated_at: new Date().toISOString()
             };
@@ -690,7 +699,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
 
           const newCasePayload = {
             conversation_id: conversationId,
-            office_id: office?.id || '00000000-0000-0000-0000-000000000001',
+            office_id: sessionOfficeId,
             title: newCaseData.title.trim(),
             process_number: processNumberTrimmed,
             court: newCaseData.court || dp.tribunal || 'TJ',

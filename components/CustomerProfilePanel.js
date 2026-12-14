@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
-import { formatPhone, formatDocument } from '../lib/formatters';
+import { useAuth } from '../lib/useAuth';
+import { formatPhone, formatDocument, formatLocation } from '../lib/formatters';
 import LgpdExportButton from './LgpdExportButton';
 import LgpdDeletionRequestButton from './LgpdDeletionRequestButton';
 import ConsentManager from './ConsentManager';
@@ -57,6 +58,7 @@ function shortDate(value) {
 }
 
 export default function CustomerProfilePanel({ conversation, isOpen, onClose, onConversationUpdate }) {
+  const { office, profile } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -90,7 +92,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
     const lastDate = data.recent_messages?.[0]?.created_at || data.customer.last_contact_at || data.customer.first_contact_at;
     const daysSince = lastDate ? Math.floor((Date.now() - new Date(lastDate).getTime()) / (1000 * 60 * 60 * 24)) : 0;
     const clientName = data.customer.name || 'Cliente';
-    const suggestedMessage = `Olá ${clientName}, tudo bem? Sou da Neves & Costa Advogados. Gostaria de saber como você está e se tem alguma dúvida sobre o andamento do seu atendimento.`;
+    const suggestedMessage = `Olá ${clientName}, tudo bem? Sou da equipe ${office?.name || 'do escritório'}. Gostaria de saber como você está e se tem alguma dúvida sobre o andamento do seu atendimento.`;
     return {
       daysSince,
       isNeeded: daysSince >= 7,
@@ -303,7 +305,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
                       {shortDate(customer.birth_or_foundation_date)}
                     </p>
                   )}
-                  <p><span className="text-gray-400">Localização:</span> {customer.municipality || '-'}{customer.state ? `/${customer.state}` : ''}</p>
+                  <p><span className="text-gray-400">Localização:</span> {formatLocation(customer.municipality, customer.state)}</p>
                   <p><span className="text-gray-400">Primeiro contato:</span> {shortDate(customer.first_contact_at)}</p>
                 </div>
               </section>
@@ -368,7 +370,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
               </section>
 
               {/* Consentimentos LGPD */}
-              <ConsentManager clientId={conversationId} />
+              <ConsentManager clientId={conversationId} canManage={profile?.role !== 'estagiario'} />
 
               {/* Histórico de Casos */}
               <section className="bg-[#1E2022] rounded-xl border border-white/[0.06] p-4 text-gray-100">

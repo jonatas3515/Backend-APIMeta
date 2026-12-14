@@ -57,7 +57,7 @@ export default function ChangePassword() {
   return (
     <>
       <Head>
-        <title>Alterar Senha - Chat N&C</title>
+        <title>Alterar Senha - JusJNC</title>
         <link rel="icon" href="/Logo transparente.png" />
       </Head>
 
@@ -66,7 +66,7 @@ export default function ChangePassword() {
           <div className="text-center mb-8">
             <img src="/Logo transparente.png" alt="N&C Logo" className="w-24 h-24 mx-auto mb-4" />
             <h1 className="text-2xl font-bold text-white">Alterar Senha</h1>
-            <p className="text-gray-400 mt-2 text-sm">Chat N&C - Advocacia</p>
+            <p className="text-gray-400 mt-2 text-sm">JusJNC - Gestão Jurídica</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">

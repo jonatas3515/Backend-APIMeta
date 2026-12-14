@@ -55,6 +55,8 @@ async function handlePost(req, res) {
         });
       }
 
+      const officeName = req.user?.office?.name || 'o escritório';
+
       // Busca caso associado
       const { data: caseData, error: caseError } = await supabase
         .from('cases')
@@ -69,7 +71,7 @@ async function handlePost(req, res) {
 
         // Aprimora com IA se houver dados
         if (caseData && caseData.case_summary) {
-          const aiPrompt = `Você é um assistente jurídico da Neves & Costa. 
+          const aiPrompt = `Você é um assistente jurídico do escritório ${officeName}. 
 Com base no resumo abaixo, explique para o cliente em português simples (máximo 3 frases) o que é o caso, 
 qual é o problema principal e que tipo de análise o escritório está fazendo. 
 Deixe claro que isso NÃO é parecer jurídico nem garante resultado.
@@ -93,7 +95,7 @@ Responda APENAS com o texto para o cliente, sem explicações adicionais.`;
 
         // Aprimora com IA se houver dados
         if (caseData) {
-          const aiPrompt = `Você é um assistente jurídico da Neves & Costa.
+          const aiPrompt = `Você é um assistente jurídico do escritório ${officeName}.
 Com base no status abaixo, explique para o cliente em português simples (máximo 2 frases) 
 em que etapa está o caso e qual é o próximo passo. Deixe claro que é apenas andamento, sem comentário jurídico.
 
@@ -129,7 +131,7 @@ Responda APENAS com o texto para o cliente, sem explicações adicionais.`;
         // Aprimora com IA
         if (pendingDocs.length > 0) {
           const docList = pendingDocs.map(d => `- ${d.name}: ${d.description}`).join('\n');
-          const aiPrompt = `Você é um assistente jurídico da Neves & Costa.
+          const aiPrompt = `Você é um assistente jurídico do escritório ${officeName}.
 Com base na lista de documentos faltantes abaixo, explique para o cliente em português simples (máximo 3 frases) 
 quais documentos ainda precisa enviar e por que são importantes, sem prometer resultado.
 

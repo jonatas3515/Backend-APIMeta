@@ -1,4 +1,5 @@
 import { generateDocument, getTemplateList } from '../../lib/documentTemplates';
+import { withAuth } from '../../lib/auth';
 
 export const config = {
   api: {
@@ -8,7 +9,7 @@ export const config = {
   }
 };
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method === 'GET') {
     // Listar templates disponíveis
     return res.status(200).json({
@@ -25,7 +26,15 @@ export default async function handler(req, res) {
     }
     
     try {
-      const document = generateDocument(templateId, data);
+      const office = req.user?.office;
+      const isMatriz = req.user?.office_id === '00000000-0000-0000-0000-000000000001';
+      const officeContext = {
+        isMatriz,
+        name: office?.name || null,
+        city: isMatriz ? (office?.address_city || 'Itamaraju') : (office?.address_city || null),
+        state: office?.address_state || (isMatriz ? 'BA' : null)
+      };
+      const document = generateDocument(templateId, data, officeContext);
       
       return res.status(200).json({
         success: true,
@@ -40,3 +49,5 @@ export default async function handler(req, res) {
   
   return res.status(405).json({ error: 'Method not allowed' });
 }
+
+export default withAuth(handler, { minRole: 'estagiario' });

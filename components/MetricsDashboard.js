@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import useAreaFilter from '../hooks/useAreaFilter';
 import ExportButtons from './ExportButtons';
+import { useAuth } from '../lib/useAuth';
 import { exportMetricsPdf, exportMetricsExcel } from '../lib/export';
 import { normalizeFunnelStage, getFunnelStageLabel } from '../lib/funnelStages';
 import NavIcon from './NavIcons';
 
 export default function MetricsDashboard({ conversations }) {
+  const { office } = useAuth();
   const { selectedArea } = useAreaFilter();
   const [metrics, setMetrics] = useState({
     totalConversations: 0,
@@ -99,7 +101,8 @@ export default function MetricsDashboard({ conversations }) {
         conversionRate: metrics.conversionRate
       })),
       timeSeriesData: [],
-      filters: {}
+      filters: {},
+      officeName: office?.name
     };
     return exportMetricsPdf(exportData);
   };

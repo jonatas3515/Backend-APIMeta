@@ -39,7 +39,7 @@ async function handleGet(req, res) {
   try {
     const { data: conversation, error: convError } = await supabase
       .from('conversations')
-      .select('id, client_phone, assigned_user_id')
+      .select('id, client_phone, assigned_user_id, office_id')
       .eq('id', clientId)
       .single();
 
@@ -48,11 +48,21 @@ async function handleGet(req, res) {
       return res.status(404).json({ error: 'Titular não encontrado' });
     }
 
+    // Isolamento multi-tenant: consentimentos só do próprio escritório
+    const sameOffice = Boolean(conversation.office_id && user.office_id && conversation.office_id === user.office_id);
+    if (conversation.office_id && user.office_id && !sameOffice) {
+      logger('warn', 'CONSENT_GET_CROSS_TENANT', { httpStatus: 403, userId: user.id, conversationId: clientId });
+      return res.status(403).json({ error: 'Acesso negado' });
+    }
+
+    // Leitura permitida para qualquer membro ativo do mesmo escritório
+    // (admin, advogado e estagiário visualizam consentimentos dos seus clientes);
+    // para registros legados sem office_id, mantém a regra admin/advogado/dono
     const isAdmin = user.role === 'admin';
     const isLawyer = user.role === 'advogado';
     const isOwner = conversation.assigned_user_id === user.id;
 
-    if (!isAdmin && !isLawyer && !isOwner) {
+    if (!sameOffice && !isAdmin && !isLawyer && !isOwner) {
       logger('warn', 'CONSENT_GET_FORBIDDEN', { httpStatus: 403, userId: user.id, conversationId: clientId });
       return res.status(403).json({ error: 'Acesso negado' });
     }
@@ -88,7 +98,7 @@ async function handlePost(req, res) {
   try {
     const { data: conversation, error: convError } = await supabase
       .from('conversations')
-      .select('id, client_phone, assigned_user_id')
+      .select('id, client_phone, assigned_user_id, office_id')
       .eq('id', clientId)
       .single();
 
@@ -97,6 +107,14 @@ async function handlePost(req, res) {
       return res.status(404).json({ error: 'Titular não encontrado' });
     }
 
+    // Isolamento multi-tenant: consentimentos só do próprio escritório
+    const sameOffice = Boolean(conversation.office_id && user.office_id && conversation.office_id === user.office_id);
+    if (conversation.office_id && user.office_id && !sameOffice) {
+      logger('warn', 'CONSENT_CREATE_CROSS_TENANT', { httpStatus: 403, userId: user.id, conversationId: clientId });
+      return res.status(403).json({ error: 'Acesso negado' });
+    }
+
+    // Escrita restrita a admin/advogado do escritório ou responsável direto
     const isAdmin = user.role === 'admin';
     const isLawyer = user.role === 'advogado';
     const isOwner = conversation.assigned_user_id === user.id;

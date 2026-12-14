@@ -209,7 +209,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
         ) : activeTab === 'audit' ? (
           <div className="space-y-3">
             <ExportButtons
-              onPdf={() => exportAuditPdf({ auditLogs })}
+              onPdf={() => exportAuditPdf({ auditLogs, officeName: profile?.office?.name })}
               onExcel={() => exportAuditExcel({ auditLogs })}
               disabled={auditLogs.length === 0}
             />

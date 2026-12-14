@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import { apiJson } from '../lib/apiClient';
 import { maskField, formatPhone } from '../lib/formatters';
 import NavIcon from './NavIcons';
 
@@ -28,7 +28,7 @@ export default function DocumentGenerator({ conversation }) {
 
   const fetchTemplates = async () => {
     try {
-      const { data } = await axios.get('/api/documents');
+      const data = await apiJson('/api/documents');
       setTemplates(data.templates || []);
     } catch (error) {
       console.error('Erro ao buscar templates:', error);
@@ -39,14 +39,14 @@ export default function DocumentGenerator({ conversation }) {
     e.preventDefault();
     setLoading(true);
     try {
-      const { data } = await axios.post('/api/documents', {
-        templateId: selectedTemplate,
-        data: formData
+      const data = await apiJson('/api/documents', {
+        method: 'POST',
+        body: { templateId: selectedTemplate, data: formData }
       });
       setDocument(data.document);
     } catch (error) {
       console.error('Erro ao gerar documento:', error);
-      alert(error.response?.data?.error || 'Erro ao gerar documento');
+      alert(error.message || 'Erro ao gerar documento');
     } finally {
       setLoading(false);
     }

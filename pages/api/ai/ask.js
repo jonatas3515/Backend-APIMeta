@@ -66,6 +66,16 @@ export default async function handler(req, res) {
     ? null
     : profile.office_id;
 
+  let officeName = null;
+  if (profile.office_id) {
+    const { data: off } = await supabaseServer
+      .from('offices')
+      .select('name')
+      .eq('id', profile.office_id)
+      .maybeSingle();
+    officeName = off?.name || null;
+  }
+
   const { query, area = null, tribunal = null, type = null } = req.body || {};
   const safeQuery = (query || '').trim().slice(0, MAX_QUERY_LENGTH);
   if (safeQuery.length < 3) {
@@ -103,7 +113,7 @@ export default async function handler(req, res) {
     });
 
     const context = buildContext(results, MAX_CONTEXT_LENGTH);
-    const answer = await askRag(safeQuery, context);
+    const answer = await askRag(safeQuery, context, officeName);
     const latencyMs = Date.now() - start;
     const emptyRetrieval = !results || results.length === 0;
     const abstentionUsed = (answer || '').toLowerCase().includes(ABSTENTION_PHRASE);

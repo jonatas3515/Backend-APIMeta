@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabaseClient';
 import useAreaFilter from '../hooks/useAreaFilter';
 import { LEGAL_AREAS } from '../lib/legalAreas';
 import ExportButtons from './ExportButtons';
+import { useAuth } from '../lib/useAuth';
 import { exportFunnelPdf, exportFunnelExcel } from '../lib/export';
 import CaseSuggestionBanner from './CaseSuggestionBanner';
 import CaseCreationModal from './CaseCreationModal';
@@ -32,6 +33,7 @@ const FUNNEL_STAGES = BASE_FUNNEL_STAGES.map(stage => ({
 }));
 
 export default function FunnelKanban({ conversations = [], onSelectConversation }) {
+  const { office } = useAuth();
   const { selectedArea, setSelectedArea } = useAreaFilter();
   const [items, setItems] = useState(conversations);
   const [filters, setFilters] = useState({
@@ -208,7 +210,7 @@ export default function FunnelKanban({ conversations = [], onSelectConversation 
     };
   });
 
-  const handleExportPdf = () => exportFunnelPdf({ metrics, conversions, filters });
+  const handleExportPdf = () => exportFunnelPdf({ metrics, conversions, filters, officeName: office?.name });
   const handleExportExcel = () => exportFunnelExcel({ metrics, conversions });
 
   const handleCreateCase = (conversation) => {

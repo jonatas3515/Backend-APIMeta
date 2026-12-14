@@ -5,23 +5,12 @@ import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
 import { useAuth } from '../lib/useAuth';
 import { OFFICE_THEME_COLORS, OFFICE_THEMES } from '../lib/officeTheme';
-
-const BIRTHDAY_DEFAULT = `Prezado(a) {nome},
-
-Em nome de toda a equipe Neves & Costa Advocacia e Consultoria, gostaríamos de lhe desejar um *Feliz Aniversário!*
-Que este novo ciclo que se inicia seja repleto de realizações, saúde, paz e muitas conquistas, tanto na vida pessoal quanto na profissional. É uma imensa honra contar com sua confiança e tê-lo(a) como parte da nossa trajetória.
-Tenha um excelente dia ao lado de seus familiares e amigos.
-
-Atenciosamente,
-
-⚖️ Equipe Neves & Costa
-📱 (73) 99934-8552
-🌐 www.nevesecosta.com.br`;
-const BIRTHDAY_WEEKLY_DEFAULT = 'Olá {nome}! Seu aniversário está chegando! 🎉 Desejamos uma semana maravilhosa. Equipe {escritorio}.';
+import { buildBirthdayDefault, BIRTHDAY_WEEKLY_DEFAULT } from '../lib/officeDefaults';
 
 export default function OfficeSettingsPanel() {
   const { profile } = useAuth();
   const officeId = profile?.office_id;
+  const [office, setOffice] = useState(null);
   const [form, setForm] = useState({
     logo_url: '',
     theme_color: 'yellow',
@@ -41,7 +30,7 @@ export default function OfficeSettingsPanel() {
     try {
       const res = await apiJson(`/api/cron/daily-notifications?trigger=${trigger}&force=true`);
       if (res.success) {
-        setMsg({ type: 'success', text: `Teste de alerta (${trigger}) disparado para o WhatsApp (73) 99934-8552!` });
+        setMsg({ type: 'success', text: `Teste de alerta (${trigger}) disparado para o WhatsApp do escritório!` });
       } else {
         setMsg({ type: 'error', text: res.error || 'Erro ao enviar alerta de teste.' });
       }
@@ -57,10 +46,11 @@ export default function OfficeSettingsPanel() {
     apiJson('/api/office/current')
       .then((data) => {
         if (!mounted || !data) return;
+        setOffice(data);
         setForm({
           logo_url: data.logo_url || '',
           theme_color: data.theme_color || 'yellow',
-          birthday_message: data.birthday_message || BIRTHDAY_DEFAULT,
+          birthday_message: data.birthday_message || buildBirthdayDefault(data),
           birthday_message_weekly: data.birthday_message_weekly || BIRTHDAY_WEEKLY_DEFAULT,
           notify_hour: data.notify_hour ?? 9,
           notify_timezone: data.notify_timezone || 'America/Bahia'
@@ -71,10 +61,11 @@ export default function OfficeSettingsPanel() {
         supabase.from('offices').select('*').eq('id', officeId).single()
           .then(({ data }) => {
             if (!mounted || !data) return;
+            setOffice(data);
             setForm({
               logo_url: data.logo_url || '',
               theme_color: data.theme_color || 'yellow',
-              birthday_message: data.birthday_message || BIRTHDAY_DEFAULT,
+              birthday_message: data.birthday_message || buildBirthdayDefault(data),
               birthday_message_weekly: data.birthday_message_weekly || BIRTHDAY_WEEKLY_DEFAULT,
               notify_hour: data.notify_hour ?? 9,
               notify_timezone: data.notify_timezone || 'America/Bahia'
@@ -338,7 +329,7 @@ export default function OfficeSettingsPanel() {
           <button onClick={() => save({ birthday_message: form.birthday_message }, 'bday')} disabled={saving === 'bday'} className="px-4 py-2 rounded nc-btn-accent text-sm font-bold transition">
             {saving === 'bday' ? 'Salvando...' : 'Salvar'}
           </button>
-          <button onClick={() => setForm({ ...form, birthday_message: BIRTHDAY_DEFAULT })} className="px-4 py-2 rounded bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-[#2A2D2F] text-sm font-medium transition">
+          <button onClick={() => setForm({ ...form, birthday_message: buildBirthdayDefault(office) })} className="px-4 py-2 rounded bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-[#2A2D2F] text-sm font-medium transition">
             Restaurar Padrão
           </button>
         </div>
@@ -405,7 +396,7 @@ export default function OfficeSettingsPanel() {
       {/* Alertas Automaticos no WhatsApp do Advogado */}
       <section className="bg-[#1B1D1E] rounded-lg shadow p-4 border border-[#2A2D2F]">
         <h3 className="font-bold text-sm text-gray-100 mb-2 flex items-center gap-2">
-          <NavIcon name="smartphone" size={15} /> Alertas Automáticos no WhatsApp Forense (73 99934-8552)
+          <NavIcon name="smartphone" size={15} /> Alertas Automáticos no WhatsApp Forense
         </h3>
         <p className="text-xs text-gray-400 mb-3">
           O assistente dispara resumos automáticos para o seu número pessoal nos seguintes horários:

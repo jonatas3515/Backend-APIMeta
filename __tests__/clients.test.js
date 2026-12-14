@@ -210,6 +210,69 @@ describe('POST /api/clients — validação', () => {
   });
 });
 
+describe('POST /api/clients — município/UF', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  test('"Itamaraju/BA" no campo município é separado sem duplicar UF', async () => {
+    const dupCheck = chain({ data: [] });
+    const insertB = chain({ data: { id: 'conv-m1' } });
+    mockFrom([dupCheck, insertB]);
+
+    const { req, res } = reqRes({ ...VALID_BODY, municipality: 'Itamaraju/BA', state: 'BA' });
+    await clientsHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(201);
+    const payload = insertB.insert.mock.calls[0][0];
+    expect(payload.municipality).toBe('Itamaraju');
+    expect(payload.state).toBe('BA');
+  });
+
+  test('"Ilhéus - BA" extrai UF do município quando state não vem', async () => {
+    const dupCheck = chain({ data: [] });
+    const insertB = chain({ data: { id: 'conv-m2' } });
+    mockFrom([dupCheck, insertB]);
+
+    const { req, res } = reqRes({ ...VALID_BODY, municipality: 'Ilhéus - BA', state: '' });
+    await clientsHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(201);
+    const payload = insertB.insert.mock.calls[0][0];
+    expect(payload.municipality).toBe('Ilhéus');
+    expect(payload.state).toBe('BA');
+  });
+
+  test('state explícito vence a UF embutida no município', async () => {
+    const dupCheck = chain({ data: [] });
+    const insertB = chain({ data: { id: 'conv-m3' } });
+    mockFrom([dupCheck, insertB]);
+
+    const { req, res } = reqRes({ ...VALID_BODY, municipality: 'São Paulo/SP', state: 'MG' });
+    await clientsHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(201);
+    const payload = insertB.insert.mock.calls[0][0];
+    expect(payload.municipality).toBe('São Paulo');
+    expect(payload.state).toBe('MG');
+  });
+
+  test('sem state nem UF no município, usa UF do escritório da sessão', async () => {
+    const dupCheck = chain({ data: [] });
+    const insertB = chain({ data: { id: 'conv-m4' } });
+    mockFrom([dupCheck, insertB]);
+
+    const { req, res } = reqRes(
+      { ...VALID_BODY, municipality: 'Porto Alegre', state: '' },
+      { office: { id: OFFICE_A, name: 'Sul Advogados', address_state: 'RS' } }
+    );
+    await clientsHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(201);
+    const payload = insertB.insert.mock.calls[0][0];
+    expect(payload.municipality).toBe('Porto Alegre');
+    expect(payload.state).toBe('RS');
+  });
+});
+
 describe('ClientsList — contratos de fonte', () => {
   const fs = require('fs');
   const path = require('path');

@@ -1,4 +1,4 @@
-import { withAuth } from '@/lib/auth';
+import { withAuth, supabaseAdmin } from '@/lib/auth';
 import { askGeminiJson } from '@/lib/ai';
 import { safeError } from '@/lib/safeLogger';
 import { canAccessFeature } from '@/lib/plans';
@@ -22,7 +22,42 @@ function extractJson(text) {
   }
 }
 
-function buildPrompt(decisionText, caseContext = '') {
+const MATRIZ_IDENTITY = {
+  officeLabel: 'NEVES & COSTA ADVOCACIA',
+  lawyerNames: ['JONATAS DO NASCIMENTO COSTA']
+};
+
+// Identidade do escritório autenticado para o prompt: a matriz mantém os
+// termos exatos originais; demais escritórios usam seu nome real + os
+// usuários advogados/admins ativos do próprio office_id.
+export async function getOfficeIdentity(office) {
+  if (!office?.id || office.id === '00000000-0000-0000-0000-000000000001') {
+    return MATRIZ_IDENTITY;
+  }
+  let lawyerNames = [];
+  try {
+    const { data: members } = await supabaseAdmin
+      .from('users')
+      .select('name')
+      .eq('office_id', office.id)
+      .eq('is_active', true)
+      .in('role', ['admin', 'advogado'])
+      .order('created_at', { ascending: true })
+      .limit(10);
+    lawyerNames = (members || [])
+      .map((m) => String(m.name || '').trim().toUpperCase())
+      .filter(Boolean);
+  } catch (_) {}
+  return {
+    officeLabel: String(office.name || 'ESCRITÓRIO DO USUÁRIO').toUpperCase(),
+    lawyerNames: lawyerNames.length ? lawyerNames : [String(office.name || 'ADVOGADO DO ESCRITÓRIO').toUpperCase()]
+  };
+}
+
+function buildPrompt(decisionText, caseContext = '', identity = MATRIZ_IDENTITY) {
+  const officeLabel = identity.officeLabel;
+  const primaryLawyer = identity.lawyerNames[0] || 'O ADVOGADO DO ESCRITÓRIO';
+  const lawyerList = identity.lawyerNames.join(', ');
   const today = new Date().toISOString().slice(0, 10);
   return `Você é um advogado especialista em processo civil, juizados especiais e direito bancário/consumidor no Brasil.
 Analise o texto do ato judicial (despacho, decisão monocrática, sentença, acórdão ou certidão) abaixo e extraia com máxima precisão jurídica todas as informações processuais, valores e diligências.
@@ -185,10 +220,10 @@ Regras Cruciais:
 7. QUALIFICAÇÃO DAS PARTES E IDENTIFICAÇÃO DO POLO REPRESENTADO:
    - Extraia com atenção os dados de qualificação de ambas as partes (autor e réu): nome completo, CPF/CNPJ, data de nascimento (formato AAAA-MM-DD) e telefone/WhatsApp, caso constem no cabeçalho, relatório, petição ou qualificação processual.
    - PRIORIDADE 1 - CONTEXTO FORNECIDO: Se o 'Contexto do Caso Atual' informar qual polo o escritório representa ('reu' ou 'autor') ou o nome do cliente já cadastrado, defina OBRIGATORIAMENTE 'polo_representado_sugerido' com esse mesmo polo e 'cliente_provavel' com o nome desse cliente!
-   - PRIORIDADE 2 - ADVOGADOS DO ESCRITÓRIO (JONATAS DO NASCIMENTO COSTA / NEVES & COSTA):
-     * O escritório usuário deste sistema é a 'NEVES & COSTA ADVOCACIA' e o advogado principal é 'JONATAS DO NASCIMENTO COSTA'.
+   - PRIORIDADE 2 - ADVOGADOS DO ESCRITÓRIO (${lawyerList} / ${officeLabel}):
+     * O escritório usuário deste sistema é '${officeLabel}' e o(s) advogado(s) do escritório é(são) '${lawyerList}'.
      * ATENÇÃO AO HISTÓRICO DE EVENTOS / MOVIMENTAÇÕES: Se o cabeçalho tiver "Advogados Mostrar/Ocultar", examine os eventos do processo!
-     * Se constar petição juntada por 'JONATAS DO NASCIMENTO COSTA' ou advogado de 'NEVES & COSTA' em prol da ré/executada (ex: logo após prazo da ré/executada), defina 'polo_representado_sugerido' como 'reu' e 'cliente_provavel' com o nome da parte ré/executada!
+     * Se constar petição juntada por '${primaryLawyer}' ou advogado de '${officeLabel}' em prol da ré/executada (ex: logo após prazo da ré/executada), defina 'polo_representado_sugerido' como 'reu' e 'cliente_provavel' com o nome da parte ré/executada!
      * Se constar atuação em prol do autor/exequente, defina 'polo_representado_sugerido' como 'autor' e 'cliente_provavel' com o nome da parte autora.
    - PRIORIDADE 3 - TÍTULO DO CASO NO CONTEXTO: Se o título contiver o nome da parte ré (ex: "Cumprimento de Sentença — DALCINEIA SANTOS DA HORA"), essa parte é a cliente defendida! Defina 'polo_representado_sugerido' como 'reu'.
    - Apenas se for impossível identificar por qualquer dos critérios acima, sugira 'autor'.
@@ -198,15 +233,15 @@ Regras Cruciais:
      * 'Decisão Interlocutória': pronunciamento do juiz COM conteúdo decisório sobre incidente, liminar, tutela, penhora, bloqueio, IDPJ, perícia, etc.
      * 'Sentença': ato do juiz de 1º grau que resolve o mérito ou extingue o processo.
      * 'Acórdão': decisão colegiada de turma recursal ou tribunal.
-   - ADVOGADOS / PARTES (Jonatas do Nascimento Costa, Neves & Costa, Autor, Réu, Exequente, Executado):
+   - ADVOGADOS / PARTES (${lawyerList}, ${officeLabel}, Autor, Réu, Exequente, Executado):
      * NUNCA classifique uma manifestação, requerimento ou protocolo de petição feito por advogado ou partes como 'Despacho' ou 'Decisão'! Quem despacha é o juiz!
-     * Se a movimentação do topo for 'Juntada de Petição', 'Petição', 'Manifestação', 'Requerimento', 'Contestação', 'Protocolo do IDPJ', 'Cumprimento de Sentença' ou qualquer peça protocolada pelo advogado (ex: JONATAS DO NASCIMENTO COSTA), defina 'tipo_ato' obrigatoriamente como 'Petição / Manifestação' (ou 'Juntada de Petição') e 'resultado' como 'peticao_juntada'!
+     * Se a movimentação do topo for 'Juntada de Petição', 'Petição', 'Manifestação', 'Requerimento', 'Contestação', 'Protocolo do IDPJ', 'Cumprimento de Sentença' ou qualquer peça protocolada pelo advogado (ex: ${primaryLawyer}), defina 'tipo_ato' obrigatoriamente como 'Petição / Manifestação' (ou 'Juntada de Petição') e 'resultado' como 'peticao_juntada'!
    - CARTÓRIO / SECRETARIA / SERVENTUÁRIO:
      * 'Ato Ordinatório': atos administrativos praticados pela secretaria/cartório (ex: "Remetidos os autos", "Ato ordinatório praticado").
      * 'Certidão': atos que atestam fatos processuais (ex: decurso de prazo, trânsito em julgado).
 9. REGRA CRUCIAL PARA 'data_ato':
    - Extraia a data exata em que o ato/movimentação processual do topo foi praticado, protocolado ou publicado.
-   - Exemplo concreto de histórico Projudi: '239 Juntada de Petição 20/11/26 JONATAS DO NASCIMENTO COSTA' -> a data do ato é '2026-11-20' (20 de novembro de 2026)!
+   - Exemplo concreto de histórico Projudi: '239 Juntada de Petição 20/11/26 ${primaryLawyer}' -> a data do ato é '2026-11-20' (20 de novembro de 2026)!
    - NÃO invente a data de hoje. Use a data que consta na movimentação no formato AAAA-MM-DD. Se ausente, retorne null.
 10. Seja estrito: não invente datas ou valores ausentes no texto.`;
 }
@@ -235,7 +270,8 @@ async function handler(req, res) {
   }
 
   try {
-    const prompt = buildPrompt(text.trim(), caseContext);
+    const identity = await getOfficeIdentity(office);
+    const prompt = buildPrompt(text.trim(), caseContext, identity);
     const rawAiResponse = await askGeminiJson(prompt);
     const parsed = extractJson(rawAiResponse);
 
@@ -278,8 +314,12 @@ async function handler(req, res) {
       parsed.tipo_ato = parsed.tipo_ato.trim();
       if (/despacho/i.test(parsed.tipo_ato)) {
         const snippet = text.slice(0, 1500);
+        const lawyerPattern = identity.lawyerNames
+          .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+          .join('|');
+        const lawyerRe = lawyerPattern ? new RegExp(lawyerPattern, 'i') : null;
         if (/juntada de peti[cç][aã]o|manifesta[cç][aã]o|protocolo do idpj|peti[cç][aã]o do autor|peti[cç][aã]o do r[eé]u/i.test(snippet) ||
-            /jonatas do nascimento costa/i.test(snippet)) {
+            (lawyerRe && lawyerRe.test(snippet))) {
           parsed.tipo_ato = 'Petição / Manifestação';
           if (parsed.resultado === 'mero_expediente') {
             parsed.resultado = 'peticao_juntada';

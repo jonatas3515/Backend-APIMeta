@@ -1,5 +1,5 @@
 import { withAuth, supabaseAdmin } from '@/lib/auth';
-import { normalizePhoneForMatch } from '@/lib/formatters';
+import { normalizePhoneForMatch, splitMunicipalityState } from '@/lib/formatters';
 import logger from '@/lib/logger';
 
 // Cadastro manual de cliente (aba Chat > Clientes).
@@ -62,7 +62,13 @@ async function handler(req, res) {
       return res.status(400).json({ error: 'Data de nascimento/fundação inválida' });
     }
 
-    const state = sanitizeText(body.state, 2).toUpperCase() || 'BA';
+    // Aceita "Cidade/UF" no campo município sem duplicar a UF (ex.: "Itamaraju/BA")
+    const municipalityInput = sanitizeText(body.municipality, MAX_MUNICIPALITY + 4);
+    const municipalityParts = splitMunicipalityState(municipalityInput);
+    let state = sanitizeText(body.state, 2).toUpperCase();
+    if (!state && municipalityParts.state) state = municipalityParts.state;
+    if (!state) state = (req.user?.office?.address_state || 'BA').toUpperCase();
+    const municipality = (municipalityParts.municipality || municipalityInput).slice(0, MAX_MUNICIPALITY);
     const phoneNormalized = normalizePhoneForMatch(phoneDigits);
     if (phoneNormalized.length < 8) {
       return res.status(400).json({ error: 'Informe um WhatsApp/telefone válido (com DDD)' });
@@ -91,7 +97,7 @@ async function handler(req, res) {
       document_number: sanitizeText(body.document_number, MAX_DOC).replace(/\D/g, '') || null,
       email: email || null,
       birth_or_foundation_date: birthDate || null,
-      municipality: sanitizeText(body.municipality, MAX_MUNICIPALITY) || null,
+      municipality: municipality || null,
       state: state || null,
       status: 'open',
       mode: 'human',

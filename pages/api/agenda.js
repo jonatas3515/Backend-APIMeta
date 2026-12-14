@@ -312,7 +312,8 @@ async function handlePost(req, res) {
         })
         .join('\n');
 
-      const prompt = `Você é um assistente jurídico da Neves & Costa Advocacia. 
+      const officeName = req.user?.office?.name || 'o escritório';
+      const prompt = `Você é um assistente jurídico do escritório ${officeName}. 
 Baseado na agenda abaixo, gere um resumo executivo em tom informativo e operacional (não jurídico).
 O resumo deve ser conciso (2-4 frases) e destacar os prazos mais urgentes.
 

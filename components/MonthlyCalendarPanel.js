@@ -5,6 +5,7 @@ import { safeError } from '../lib/safeLogger';
 import useRefreshOnFocus from '../lib/useRefreshOnFocus';
 import AgendaPanel from './AgendaPanel';
 import { parseDateOnlyLocal } from '../lib/dateOnly';
+import { buildBirthdayDefault } from '../lib/officeDefaults';
 import NavIcon from './NavIcons';
 
 const FERIADOS = {
@@ -21,18 +22,6 @@ const FERIADOS = {
 
 const MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const WEEK_DAYS = ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
-
-const BIRTHDAY_DEFAULT = `Prezado(a) {nome},
-
-Em nome de toda a equipe Neves & Costa Advocacia e Consultoria, gostaríamos de lhe desejar um *Feliz Aniversário!*
-Que este novo ciclo que se inicia seja repleto de realizações, saúde, paz e muitas conquistas, tanto na vida pessoal quanto na profissional. É uma imensa honra contar com sua confiança e tê-lo(a) como parte da nossa trajetória.
-Tenha um excelente dia ao lado de seus familiares e amigos.
-
-Atenciosamente,
-
-⚖️ Equipe Neves & Costa
-📱 (73) 99934-8552
-🌐 www.nevesecosta.com.br`;
 
 export function formatSalutationName(fullName) {
   if (!fullName || typeof fullName !== 'string') return 'Cliente';
@@ -93,7 +82,8 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
   const [cursor, setCursor] = useState(() => new Date());
   const [cases, setCases] = useState([]);
   const [birthdays, setBirthdays] = useState([]);
-  const [birthdayTemplate, setBirthdayTemplate] = useState(BIRTHDAY_DEFAULT);
+  const [office, setOffice] = useState(null);
+  const [birthdayTemplate, setBirthdayTemplate] = useState(null);
   const [selectedDay, setSelectedDay] = useState(() => new Date());
   const [feedbackMsg, setFeedbackMsg] = useState(null);
   const [isMobile, setIsMobile] = useState(false);
@@ -134,6 +124,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
       setBirthdays(uniqueBdays);
       const officeData = officeR.status === 'fulfilled' ? (officeR.value?.data || officeR.value) : null;
       if (officeData) {
+        setOffice(officeData);
         const tpl = officeData.birthday_message || officeData.birthday_message_template;
         if (tpl) setBirthdayTemplate(tpl);
       }
@@ -431,9 +422,9 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                       {selectedBirthdays.map((b) => {
                         const cleanPhone = (b.phone || '').replace(/\D/g, '');
                         const salutationName = formatSalutationName(b.client_name);
-                        const formattedText = (birthdayTemplate || BIRTHDAY_DEFAULT)
+                        const formattedText = (birthdayTemplate || buildBirthdayDefault(office))
                           .replace(/\{nome\}/g, salutationName)
-                          .replace(/\{escritorio\}/g, 'Neves & Costa Advocacia');
+                          .replace(/\{escritorio\}/g, office?.name || 'nosso escritório');
                         const msg = encodeURIComponent(formattedText);
                         const appUrl = isMobile
                           ? `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${msg}`

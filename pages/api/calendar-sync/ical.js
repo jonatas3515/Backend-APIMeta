@@ -37,11 +37,18 @@ export default async function handler(req, res) {
   const endDate = addDaysDateOnly(startDate, 90);
 
   try {
+    const { data: office } = await supabaseAdmin
+      .from('offices')
+      .select('name')
+      .eq('id', user.office_id)
+      .maybeSingle();
+    const officeName = office?.name || null;
+
     const events = await getIcalEvents(startDate, endDate, user.office_id, user);
-    const ics = generateIcal(events);
+    const ics = generateIcal(events, officeName);
 
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="agenda-neves-costa.ics"');
+    res.setHeader('Content-Disposition', 'attachment; filename="agenda-juridica.ics"');
     res.setHeader('Cache-Control', 'no-cache');
     res.status(200).send(ics);
   } catch (error) {

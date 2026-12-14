@@ -109,6 +109,22 @@ export default async function handler(req, res) {
   const bypassLock = force === 'true';
 
   try {
+    // Assinatura dinâmica pelo escritório do destinatário: o destinatário
+    // padrão é o operador da matriz; destinatários customizados usam assinatura neutra
+    let assistantName = 'Jurídico';
+    if (recipient === TARGET_PHONE) {
+      try {
+        const { data: matrizOffice } = await supabase
+          .from('offices')
+          .select('name')
+          .eq('id', '00000000-0000-0000-0000-000000000001')
+          .maybeSingle();
+        if (matrizOffice?.name) assistantName = matrizOffice.name;
+      } catch (_) {}
+    }
+    const assistantSignature = `_Assistente ${assistantName}_`;
+    const assistantForense = `_Assistente Forense ${assistantName}_`;
+    const eveSignature = `_Mensagem automática gerada pelo Assistente ${assistantName} para preparação prévia._`;
     const brazil = getBrazilDateTime();
     const results = {
       execution_time: new Date().toISOString(),
@@ -166,7 +182,7 @@ Dr. Jonatas, você possui *${casesTomorrow.length}* compromisso(s) previsto(s) p
 
 ${itemsList}
 
-_Mensagem automática gerada pelo Assistente Neves & Costa para preparação prévia._`;
+${eveSignature}`;
 
           await sendWhatsAppMessage(recipient, messageText);
 
@@ -230,7 +246,7 @@ Seus compromissos forenses previstos para hoje:
 ${itemsList}
 
 Desejamos um excelente e produtivo dia de trabalho!
-_Assistente Forense Neves & Costa_`;
+${assistantForense}`;
 
           await sendWhatsAppMessage(recipient, messageText);
 
@@ -321,7 +337,7 @@ ${listText}
 👉 Acesse a aba *Chat* ou *Clientes* no painel para enviar a mensagem de felicitações!
 🔗 https://app.nevesecosta.com.br
 
-_Assistente Neves & Costa_`;
+${assistantSignature}`;
 
           await sendWhatsAppMessage(recipient, messageText);
 

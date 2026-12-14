@@ -45,7 +45,7 @@ async function handleGet(req, res) {
 
     const { data: conversation, error: convError } = await supabase
       .from('conversations')
-      .select('id, assigned_user_id')
+      .select('id, assigned_user_id, office_id')
       .eq('id', consent.conversation_id)
       .single();
 
@@ -54,11 +54,18 @@ async function handleGet(req, res) {
       return res.status(404).json({ error: 'Titular não encontrado' });
     }
 
+    // Isolamento multi-tenant
+    const sameOffice = Boolean(conversation.office_id && user.office_id && conversation.office_id === user.office_id);
+    if (conversation.office_id && user.office_id && !sameOffice) {
+      logger('warn', 'CONSENT_DETAIL_CROSS_TENANT', { httpStatus: 403, userId: user.id });
+      return res.status(403).json({ error: 'Acesso negado' });
+    }
+
     const isAdmin = user.role === 'admin';
     const isLawyer = user.role === 'advogado';
     const isOwner = conversation.assigned_user_id === user.id;
 
-    if (!isAdmin && !isLawyer && !isOwner) {
+    if (!sameOffice && !isAdmin && !isLawyer && !isOwner) {
       logger('warn', 'CONSENT_DETAIL_FORBIDDEN', { httpStatus: 403, userId: user.id });
       return res.status(403).json({ error: 'Acesso negado' });
     }
@@ -89,13 +96,20 @@ async function handleRevoke(req, res) {
 
     const { data: conversation, error: convError } = await supabase
       .from('conversations')
-      .select('id, assigned_user_id')
+      .select('id, assigned_user_id, office_id')
       .eq('id', consent.conversation_id)
       .single();
 
     if (convError || !conversation) {
       logger('warn', 'CONSENT_REVOKE_NOT_FOUND', { httpStatus: 404, userId: user.id });
       return res.status(404).json({ error: 'Titular não encontrado' });
+    }
+
+    // Isolamento multi-tenant
+    const sameOffice = Boolean(conversation.office_id && user.office_id && conversation.office_id === user.office_id);
+    if (conversation.office_id && user.office_id && !sameOffice) {
+      logger('warn', 'CONSENT_REVOKE_CROSS_TENANT', { httpStatus: 403, userId: user.id });
+      return res.status(403).json({ error: 'Acesso negado' });
     }
 
     const isAdmin = user.role === 'admin';

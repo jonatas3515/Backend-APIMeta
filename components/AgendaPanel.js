@@ -9,11 +9,13 @@ import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { buildInternalUrl } from '../lib/router';
 import { validateInternalNotificationRoute } from '../lib/notificationHelpers';
 import ExportButtons from './ExportButtons';
+import { useAuth } from '../lib/useAuth';
 import { exportAgendaPdf, exportAgendaExcel } from '../lib/export';
 import CaseCalendarSync from './CaseCalendarSync';
 import NavIcon from './NavIcons';
 
 export default function AgendaPanel() {
+  const { office } = useAuth();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('today');
   const [agenda, setAgenda] = useState({});
@@ -410,7 +412,7 @@ export default function AgendaPanel() {
                 return;
               }
               setApiError(null);
-              exportAgendaPdf({ agenda, filters });
+              exportAgendaPdf({ agenda, filters, officeName: office?.name });
             }}
             onExcel={() => {
               if ((agenda.total_items || 0) === 0) {

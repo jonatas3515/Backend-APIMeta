@@ -587,7 +587,7 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title>Chat N&C - Advocacia</title>
+        <title>{`${profile?.office?.name || 'JusJNC'} - Gestão Jurídica`}</title>
         <link rel="icon" href="/Logo transparente.png" />
       </Head>
       

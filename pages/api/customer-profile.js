@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth } from '@/lib/auth';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import { splitMunicipalityState } from '@/lib/formatters';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -88,11 +89,16 @@ async function handler(req, res) {
     if (!conversation_id) {
       return res.status(400).json({ error: 'conversation_id é obrigatório' });
     }
-    // Dados da conversa/cliente
+    // Dados da conversa/cliente (isolada pelo office_id da sessão)
+    const sessionOfficeId = req.user?.office_id;
+    if (!sessionOfficeId) {
+      return res.status(403).json({ error: 'Usuário sem escritório vinculado' });
+    }
     const { data: conversation, error: convError } = await supabase
       .from('conversations')
       .select('*')
       .eq('id', conversation_id)
+      .eq('office_id', sessionOfficeId)
       .single();
 
     if (convError) {
@@ -239,6 +245,7 @@ async function handler(req, res) {
 
     return res.status(200).json({
       anonymized: false,
+      office_name: req.user?.office?.name || null,
       customer,
       active_cases,
       closed_cases,
@@ -259,6 +266,11 @@ async function handlePatch(req, res) {
     return res.status(400).json({ error: 'conversation_id é obrigatório' });
   }
 
+  const sessionOfficeId = req.user?.office_id;
+  if (!sessionOfficeId) {
+    return res.status(403).json({ error: 'Usuário sem escritório vinculado' });
+  }
+
   try {
     const updates = {};
     for (const field of CUSTOMER_UPDATABLE_FIELDS) {
@@ -270,6 +282,20 @@ async function handlePatch(req, res) {
       updates[field] = sanitized.value;
     }
 
+    // Normaliza "Cidade/UF" digitada no campo município (ex.: "Itamaraju/BA")
+    if (typeof updates.municipality === 'string') {
+      const parsed = splitMunicipalityState(updates.municipality);
+      if (parsed.state) {
+        updates.municipality = parsed.municipality || null;
+        if (!Object.prototype.hasOwnProperty.call(req.body || {}, 'state') || !updates.state) {
+          updates.state = parsed.state;
+        }
+      }
+    }
+    if (typeof updates.state === 'string') {
+      updates.state = updates.state.trim().toUpperCase().slice(0, 2) || null;
+    }
+
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({ error: 'Nenhum campo válido para atualizar' });
     }
@@ -278,6 +304,7 @@ async function handlePatch(req, res) {
       .from('conversations')
       .update(updates)
       .eq('id', conversationId)
+      .eq('office_id', sessionOfficeId)
       .select()
       .single();
 
@@ -304,11 +331,17 @@ async function handlePost(req, res) {
     return res.status(400).json({ error: 'Ação ou conversation_id inválidos' });
   }
 
+  const sessionOfficeId = req.user?.office_id;
+  if (!sessionOfficeId) {
+    return res.status(403).json({ error: 'Usuário sem escritório vinculado' });
+  }
+
   try {
     const { data: conversation, error: convError } = await supabase
       .from('conversations')
       .select('id, client_phone, client_name, intake_data')
       .eq('id', conversation_id)
+      .eq('office_id', sessionOfficeId)
       .single();
 
     if (convError || !conversation) {
@@ -320,9 +353,10 @@ async function handlePost(req, res) {
       return res.status(400).json({ error: 'Conversa sem telefone do cliente' });
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://chatnevesecosta.vercel.app';
+    const officeName = req.user?.office?.name || 'Nosso escritório';
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://app.nevesecosta.com.br';
     const policyUrl = `${baseUrl}/politica-de-privacidade`;
-    const message = `Neves & Costa - LGPD\n\nPara prosseguir com o atendimento e armazenar seus dados com segurança, precisamos do seu consentimento conforme a LGPD.\n\nLeia nossa política de privacidade: ${policyUrl}\n\nSe concorda com o tratamento dos seus dados pessoais, responda apenas: *1* (ou diga ACEITO/CONCORDO).\n\nSe não concorda, responda: *2* (ou diga NÃO ACEITO/RECUSO).`;
+    const message = `${officeName} - LGPD\n\nPara prosseguir com o atendimento e armazenar seus dados com segurança, precisamos do seu consentimento conforme a LGPD.\n\nLeia nossa política de privacidade: ${policyUrl}\n\nSe concorda com o tratamento dos seus dados pessoais, responda apenas: *1* (ou diga ACEITO/CONCORDO).\n\nSe não concorda, responda: *2* (ou diga NÃO ACEITO/RECUSO).`;
 
     const waMessageId = await sendWhatsAppMessage(conversation.client_phone, message);
 

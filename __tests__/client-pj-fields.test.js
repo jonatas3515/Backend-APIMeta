@@ -7,7 +7,7 @@ const { createMocks } = require('node-mocks-http');
 
 jest.mock('../lib/auth', () => ({
   withAuth: (fn) => (req, res) => {
-    req.user = req.__testUser || { role: 'advogado', id: 'user-1' };
+    req.user = req.__testUser || { role: 'advogado', id: 'user-1', office_id: 'office-test' };
     return fn(req, res);
   },
   hasMinimumRole: () => true
@@ -97,7 +97,7 @@ describe('GET /api/customer-profile - campos PF/PJ', () => {
     const { req, res } = createMocks({
       method: 'GET',
       query: { conversation_id: 'conv-pj' },
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: 'office-test' }
     });
 
     await customerProfileHandler(req, res);
@@ -125,7 +125,7 @@ describe('GET /api/customer-profile - campos PF/PJ', () => {
     const { req, res } = createMocks({
       method: 'GET',
       query: { conversation_id: 'conv-legacy' },
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: 'office-test' }
     });
 
     await customerProfileHandler(req, res);
@@ -162,7 +162,7 @@ describe('PATCH /api/customer-profile - atualizacao PF/PJ', () => {
         email: ' CONTATO@XYZ.COM.BR ',
         birth_or_foundation_date: '2010-05-20'
       },
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: 'office-test' }
     });
 
     await customerProfileHandler(req, res);
@@ -193,7 +193,7 @@ describe('PATCH /api/customer-profile - atualizacao PF/PJ', () => {
         municipality: '',
         email: 'cliente@email.com'
       },
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: 'office-test' }
     });
 
     await customerProfileHandler(req, res);
@@ -213,7 +213,7 @@ describe('PATCH /api/customer-profile - atualizacao PF/PJ', () => {
       method: 'PATCH',
       query: { conversation_id: 'conv-1' },
       body: { email: 'nao-e-email' },
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: 'office-test' }
     });
 
     await customerProfileHandler(req, res);
@@ -228,7 +228,7 @@ describe('PATCH /api/customer-profile - atualizacao PF/PJ', () => {
       method: 'PATCH',
       query: { conversation_id: 'conv-1' },
       body: { person_type: 'alien' },
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: 'office-test' }
     });
 
     await customerProfileHandler(req, res);
@@ -243,7 +243,7 @@ describe('PATCH /api/customer-profile - atualizacao PF/PJ', () => {
       method: 'PATCH',
       query: { conversation_id: 'conv-1' },
       body: { birth_or_foundation_date: 'ontem' },
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: 'office-test' }
     });
 
     await customerProfileHandler(req, res);
@@ -261,7 +261,7 @@ describe('PATCH /api/customer-profile - atualizacao PF/PJ', () => {
       method: 'PATCH',
       query: { conversation_id: 'conv-1' },
       body: { client_name: 'Novo Nome', municipality: 'Maceio', state: 'AL' },
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: 'office-test' }
     });
 
     await customerProfileHandler(req, res);
@@ -279,7 +279,7 @@ describe('PATCH /api/customer-profile - atualizacao PF/PJ', () => {
       method: 'PATCH',
       query: { conversation_id: 'conv-1' },
       body: { hacker_field: 'x' },
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: 'office-test' }
     });
 
     await customerProfileHandler(req, res);
@@ -289,7 +289,7 @@ describe('PATCH /api/customer-profile - atualizacao PF/PJ', () => {
     const { req: req2, res: res2 } = createMocks({
       method: 'PATCH',
       body: { client_name: 'X' },
-      __testUser: { role: 'advogado', id: 'user-1' }
+      __testUser: { role: 'advogado', id: 'user-1', office_id: 'office-test' }
     });
 
     await customerProfileHandler(req2, res2);
