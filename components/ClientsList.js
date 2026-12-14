@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { formatPhone } from '../lib/formatters';
+import { apiJson } from '../lib/apiClient';
 import NavIcon from './NavIcons';
 
 function calcAge(dateStr) {
@@ -41,6 +42,8 @@ export default function ClientsList({ onSelectClient }) {
   // Modal Novo Cliente
   const [showNewModal, setShowNewModal] = useState(false);
   const [savingNew, setSavingNew] = useState(false);
+  const [newClientError, setNewClientError] = useState('');
+  const [editClientError, setEditClientError] = useState('');
   const [newClient, setNewClient] = useState({
     client_name: '',
     client_phone: '',
@@ -85,45 +88,27 @@ export default function ClientsList({ onSelectClient }) {
 
   const handleCreateClient = async (e) => {
     e.preventDefault();
+    setNewClientError('');
     if (!newClient.client_name.trim() || !newClient.client_phone.trim()) {
-      alert('Nome e WhatsApp são obrigatórios');
+      setNewClientError('Nome e WhatsApp são obrigatórios');
       return;
     }
 
     setSavingNew(true);
     try {
-      let cleanPhone = newClient.client_phone.replace(/\D/g, '');
-      if (cleanPhone.startsWith('55') && (cleanPhone.length === 12 || cleanPhone.length === 13)) {
-        cleanPhone = cleanPhone.slice(2);
-      }
-      if (cleanPhone.length === 10 && ['6', '7', '8', '9'].includes(cleanPhone[2])) {
-        cleanPhone = cleanPhone.slice(0, 2) + '9' + cleanPhone.slice(2);
-      }
-      const canonicalPhone = cleanPhone.length === 11 ? `55${cleanPhone}` : cleanPhone;
-
-      const payload = {
-        client_name: newClient.client_name.trim(),
-        client_phone: canonicalPhone,
-        phone: canonicalPhone,
-        person_type: newClient.person_type,
-        document_number: newClient.document_number.trim() || null,
-        email: newClient.email.trim() || null,
-        birth_or_foundation_date: newClient.birth_or_foundation_date || null,
-        municipality: newClient.municipality.trim() || null,
-        state: newClient.state || 'BA',
-        office_id: '00000000-0000-0000-0000-000000000001',
-        unread: false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-
-      const { data, error } = await supabase
-        .from('conversations')
-        .insert(payload)
-        .select()
-        .single();
-
-      if (error) throw error;
+      const data = await apiJson('/api/clients', {
+        method: 'POST',
+        body: JSON.stringify({
+          client_name: newClient.client_name.trim(),
+          client_phone: newClient.client_phone,
+          person_type: newClient.person_type,
+          document_number: newClient.document_number.trim() || null,
+          email: newClient.email.trim() || null,
+          birth_or_foundation_date: newClient.birth_or_foundation_date || null,
+          municipality: newClient.municipality.trim() || null,
+          state: newClient.state || 'BA'
+        })
+      });
 
       setShowNewModal(false);
       setNewClient({
@@ -138,12 +123,12 @@ export default function ClientsList({ onSelectClient }) {
       });
 
       await fetchClients();
-      if (onSelectClient && data) {
-        onSelectClient(data);
+      if (onSelectClient && data?.client) {
+        onSelectClient(data.client);
       }
     } catch (err) {
       console.error('Erro ao criar cliente:', err);
-      alert('Erro ao cadastrar cliente: ' + (err.message || ''));
+      setNewClientError(err.message || 'Erro ao cadastrar cliente. Tente novamente.');
     } finally {
       setSavingNew(false);
     }
@@ -152,6 +137,7 @@ export default function ClientsList({ onSelectClient }) {
   const handleSaveEditClient = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!editingClient || !editingName.trim() || savingEdit) return;
+    setEditClientError('');
     setSavingEdit(true);
     try {
       const { error } = await supabase
@@ -167,7 +153,7 @@ export default function ClientsList({ onSelectClient }) {
       await fetchClients();
     } catch (error) {
       console.error('Erro ao atualizar dados do cliente:', error);
-      alert('Erro ao atualizar dados do cliente: ' + (error.message || ''));
+      setEditClientError('Erro ao atualizar dados do cliente. Tente novamente.');
     } finally {
       setSavingEdit(false);
     }
@@ -218,7 +204,7 @@ export default function ClientsList({ onSelectClient }) {
             <NavIcon name="people" size={20} /> Lista de Clientes
           </h1>
           <button
-            onClick={() => setShowNewModal(true)}
+            onClick={() => { setNewClientError(''); setShowNewModal(true); }}
             className="px-2.5 py-1.5 rounded-md nc-btn-accent font-semibold text-xs hover:brightness-110 transition shadow-sm flex items-center gap-1"
             data-testid="btn-novo-cliente"
           >
@@ -340,6 +326,7 @@ export default function ClientsList({ onSelectClient }) {
                     onClick={(e) => {
                       e.stopPropagation();
                       setEditingClient(client);
+                      setEditClientError('');
                       setEditingName(client.client_name || '');
                       setEditingBirthDate(client.birth_or_foundation_date ? client.birth_or_foundation_date.slice(0, 10) : '');
                     }}
@@ -395,6 +382,11 @@ export default function ClientsList({ onSelectClient }) {
               <button onClick={() => setShowNewModal(false)} className="text-gray-400 hover:text-white"><NavIcon name="x" size={16} /></button>
             </div>
             <form onSubmit={handleCreateClient} className="p-5 space-y-3">
+              {newClientError && (
+                <div className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200" role="alert">
+                  {newClientError}
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-semibold text-gray-300 mb-1">Nome Completo *</label>
                 <input
@@ -506,6 +498,11 @@ export default function ClientsList({ onSelectClient }) {
               <button onClick={() => setEditingClient(null)} className="text-gray-400 hover:text-white text-lg"><NavIcon name="x" size={16} /></button>
             </div>
             <form onSubmit={handleSaveEditClient} className="p-5 space-y-4">
+              {editClientError && (
+                <div className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200" role="alert">
+                  {editClientError}
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-bold text-gray-300 mb-1">Nome Completo *</label>
                 <input
