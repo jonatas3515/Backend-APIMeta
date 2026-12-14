@@ -275,7 +275,7 @@ export default function SubscriptionModal({ open, onClose }) {
                         <p className="text-[11px] font-bold text-gray-300 uppercase tracking-wider mb-2">O que inclui:</p>
                         {(plan.highlights || []).map((highlight, idx) => (
                           <div key={idx} className="flex items-start gap-1.5 text-xs text-gray-300">
-                            <span className="text-red-400 font-bold shrink-0">✓</span>
+                            <span className="text-red-400 shrink-0 mt-0.5"><NavIcon name="check" size={11} /></span>
                             <span>{formatFeatureLabel(highlight)}</span>
                           </div>
                         ))}
