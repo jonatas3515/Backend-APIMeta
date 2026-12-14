@@ -117,6 +117,13 @@ describe('sanitizeDecisionExtraction — guard de prazo via texto bruto', () => 
     expect(out.prazo.historico_sem_prazo_ativo).toBe(true);
   });
 
+  test('IA já retornou identificado=false + histórico sem prazo -> flag marcada (pré-seleciona limpeza)', () => {
+    const p = mkParsed({ prazo: { identificado: false } });
+    const out = sanitizeDecisionExtraction(p, { text: PROJUDI_SEM_PRAZO });
+    expect(out.prazo.identificado).toBe(false);
+    expect(out.prazo.historico_sem_prazo_ativo).toBe(true);
+  });
+
   test('sem texto informado, prazo extraído é preservado', () => {
     const out = sanitizeDecisionExtraction(mkParsed(), {});
     expect(out.prazo.identificado).toBe(true);
