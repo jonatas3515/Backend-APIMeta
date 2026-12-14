@@ -6,6 +6,8 @@ import { convertAudioToOgg } from '@/lib/audio';
 import { uploadMediaToWhatsApp, sendWhatsAppMediaMessage } from '@/lib/whatsapp';
 import { resolveMediaKind, normalizeWhatsAppMime, MEDIA_MAX_BYTES } from '@/lib/mediaKind';
 import { safeLog, safeError } from '@/lib/safeLogger';
+import { canAccessFeature } from '@/lib/plans';
+import { resolveWhatsAppChannelCredentials } from '@/lib/officeWhatsAppChannels';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 
@@ -13,8 +15,6 @@ const supabase = createClient(
   SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
-
-const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
 
 async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -25,6 +25,11 @@ async function handler(req, res) {
     const { conversation_id, text, media_url, media_type, filename } = req.body;
     const userRole = req.user?.role;
     const userId = req.user?.id;
+    const officeId = req.user?.office_id;
+
+    if (!officeId) {
+      return res.status(403).json({ error: 'Acesso negado: usuário sem escritório associado' });
+    }
 
     if (!conversation_id || (!text && !media_url)) {
       return res.status(400).json({ error: 'conversation_id é obrigatório; informe text ou media_url' });
@@ -34,7 +39,8 @@ async function handler(req, res) {
       .from('conversations')
       .select('client_phone, assigned_user_id')
       .eq('id', conversation_id)
-      .single();
+      .eq('office_id', officeId)
+      .maybeSingle();
 
     if (convError) {
       safeError('send_message_fetch_conversation', convError, {
@@ -52,8 +58,33 @@ async function handler(req, res) {
     // Admin e Advogado podem acessar todas as conversas
     // Estagiário só pode acessar conversas atribuídas a ele
     if (userRole === 'estagiario' && conversation.assigned_user_id !== userId) {
-      return res.status(403).json({ error: 'Você não tem permissão para enviar mensagens nesta conversa' });
+      return res.status(403).json({ error: 'Você só pode enviar mensagens em conversas atribuídas a você.' });
     }
+
+    // Gating de plano: envio pelo WhatsApp (Meta) exige plano com canal próprio
+    // (matriz sempre permitida via canAccessFeature).
+    const office = req.user?.office || {};
+    const planAllowed = canAccessFeature(office.plan, 'whatsapp_channel', {
+      ...office,
+      is_master: req.user?.is_master
+    });
+    if (!planAllowed) {
+      return res.status(403).json({
+        error: 'O envio de mensagens pelo WhatsApp está disponível a partir do plano Profissional.',
+        code: 'WHATSAPP_PLAN_REQUIRED'
+      });
+    }
+
+    // Resolução de canal do escritório — fail-closed: nunca usa as envs da
+    // matriz para outro escritório.
+    const channel = await resolveWhatsAppChannelCredentials({ officeId });
+    if (!channel.ok) {
+      return res.status(422).json({
+        error: 'WhatsApp (Meta) não configurado para este escritório. Conecte o canal em Configurações → Assistente IA.',
+        code: 'WHATSAPP_NOT_CONFIGURED'
+      });
+    }
+    const waCredentials = channel.credentials || {};
 
     // Se tem mídia, faz upload para o servidor da Meta e envia por media_id
     let contentType = 'text';
@@ -150,7 +181,7 @@ async function handler(req, res) {
           media_mime: uploadMime,
           route: '/api/send-message'
         });
-        mediaId = await uploadMediaToWhatsApp(fileBuffer, uploadMime);
+        mediaId = await uploadMediaToWhatsApp(fileBuffer, uploadMime, waCredentials);
         safeLog('info', 'whatsapp_media_upload_status', {
           requestId: conversation_id,
           media_kind: contentType,
@@ -160,7 +191,7 @@ async function handler(req, res) {
 
         const mediaFilename = contentType === 'document' ? (filename || text || 'arquivo') : undefined;
         messageText = contentType === 'document' ? (text || mediaFilename) : (text || '');
-        waMessageId = await sendWhatsAppMediaMessage(conversation.client_phone, mediaId, contentType, text, mediaFilename);
+        waMessageId = await sendWhatsAppMediaMessage(conversation.client_phone, mediaId, contentType, text, mediaFilename, waCredentials);
         safeLog('info', 'whatsapp_send_status', {
           requestId: conversation_id,
           media_kind: contentType,
@@ -205,7 +236,7 @@ async function handler(req, res) {
     } else {
       // Envia mensagem de texto
       const { sendWhatsAppMessage } = await import('@/lib/whatsapp');
-      waMessageId = await sendWhatsAppMessage(conversation.client_phone, text);
+      waMessageId = await sendWhatsAppMessage(conversation.client_phone, text, waCredentials);
     }
 
     const { error: msgError } = await supabase

@@ -185,7 +185,8 @@ describe('ChatWindow media preview and send', () => {
       await new Promise(r => setTimeout(r, 10));
     });
 
-    expect(window.alert).toHaveBeenCalledWith(expect.stringMatching(/formato compatível|MP4/i));
+    expect(screen.getByTestId('send-notice').textContent).toMatch(/formato compatível|MP4/i);
+    expect(window.alert).not.toHaveBeenCalled();
     expect(mockApiCall).not.toHaveBeenCalledWith('/api/upload-file', expect.anything());
     expect(mockApiCall).not.toHaveBeenCalledWith('/api/send-message', expect.anything());
     // rascunho permanece para correção/cancelamento
@@ -208,7 +209,8 @@ describe('ChatWindow media preview and send', () => {
       await new Promise(r => setTimeout(r, 10));
     });
 
-    expect(window.alert).toHaveBeenCalledWith(expect.stringMatching(/16 MB|limite/i));
+    expect(screen.getByTestId('send-notice').textContent).toMatch(/16 MB|limite/i);
+    expect(window.alert).not.toHaveBeenCalled();
     expect(mockApiCall).not.toHaveBeenCalledWith('/api/upload-file', expect.anything());
     expect(mockApiCall).not.toHaveBeenCalledWith('/api/send-message', expect.anything());
   });
@@ -240,7 +242,8 @@ describe('ChatWindow media preview and send', () => {
       const sendCalls = mockApiCall.mock.calls.filter(([url]) => url === '/api/send-message');
       expect(sendCalls.length).toBe(1);
     });
-    expect(window.alert).toHaveBeenCalled();
+    expect(screen.getByTestId('send-notice')).toBeInTheDocument();
+    expect(window.alert).not.toHaveBeenCalled();
     // rascunho preservado após falha — nada é reenviado automaticamente
     expect(document.querySelector('video')).toBeTruthy();
   });
@@ -269,8 +272,9 @@ describe('ChatWindow media preview and send', () => {
     });
 
     await waitFor(() => {
-      expect(window.alert).toHaveBeenCalledWith(expect.stringMatching(/Não foi possível confirmar o envio/i));
+      expect(screen.getByTestId('send-notice').textContent).toMatch(/Não foi possível confirmar o envio/i);
     });
+    expect(window.alert).not.toHaveBeenCalled();
     // resultado desconhecido não é falha definitiva: rascunho preservado, sem retry automático
     expect(document.querySelector('video')).toBeTruthy();
     const sendCalls = mockApiCall.mock.calls.filter(([url]) => url === '/api/send-message');

@@ -16,9 +16,19 @@ const mockInsert = jest.fn().mockResolvedValue({ data: {}, error: null });
 
 jest.mock('@/lib/auth', () => ({
   withAuth: (handler) => async (req, res) => {
-    req.user = { id: 'u1', role: 'admin' };
+    req.user = {
+      id: 'u1',
+      role: 'admin',
+      office_id: '00000000-0000-0000-0000-000000000001',
+      office: { id: '00000000-0000-0000-0000-000000000001', name: 'Neves & Costa', plan: 'enterprise', status: 'active' }
+    };
     return handler(req, res);
   }
+}));
+
+jest.mock('@/lib/officeWhatsAppChannels', () => ({
+  resolveWhatsAppChannelCredentials: jest.fn().mockResolvedValue({ ok: true, credentialSource: 'legacy_matrix_env', credentials: null }),
+  isWhatsAppChannelConfigured: jest.fn().mockResolvedValue(true)
 }));
 
 jest.mock('@supabase/supabase-js', () => ({
@@ -27,6 +37,10 @@ jest.mock('@supabase/supabase-js', () => ({
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
       single: jest.fn().mockResolvedValue({
+        data: { client_phone: '5511000000000', assigned_user_id: 'u1' },
+        error: null
+      }),
+      maybeSingle: jest.fn().mockResolvedValue({
         data: { client_phone: '5511000000000', assigned_user_id: 'u1' },
         error: null
       }),
@@ -81,16 +95,16 @@ describe('/api/send-message — vídeo', () => {
   test('MP4 válido sobe como video/mp4 e envia tipo video', async () => {
     const r = await call(videoBody());
     expect(r.status).toBe(200);
-    expect(mockUploadMedia).toHaveBeenCalledWith(expect.any(Buffer), 'video/mp4');
+    expect(mockUploadMedia).toHaveBeenCalledWith(expect.any(Buffer), 'video/mp4', {});
     expect(mockSendMedia).toHaveBeenCalledWith(
-      expect.any(String), 'media-id-1', 'video', expect.anything(), undefined
+      expect.any(String), 'media-id-1', 'video', expect.anything(), undefined, {}
     );
   });
 
   test('MIME vazio usa extensão .mp4 com segurança', async () => {
     const r = await call(videoBody({ media_type: '' }));
     expect(r.status).toBe(200);
-    expect(mockUploadMedia).toHaveBeenCalledWith(expect.any(Buffer), 'video/mp4');
+    expect(mockUploadMedia).toHaveBeenCalledWith(expect.any(Buffer), 'video/mp4', {});
   });
 
   test('.mov / video-quicktime é rejeitado com reason claro, sem chamar a Meta', async () => {
@@ -176,6 +190,6 @@ describe('/api/send-message — vídeo', () => {
       filename: 'v.3gp'
     }));
     expect(r.status).toBe(200);
-    expect(mockUploadMedia).toHaveBeenCalledWith(expect.any(Buffer), 'video/3gpp');
+    expect(mockUploadMedia).toHaveBeenCalledWith(expect.any(Buffer), 'video/3gpp', {});
   });
 });

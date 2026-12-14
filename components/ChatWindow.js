@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { apiCall } from '../lib/apiClient';
+import { useAuth } from '../lib/useAuth';
 import { formatPhone } from '../lib/formatters';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { maybeNotify } from '../lib/notifications';
@@ -88,6 +89,9 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
   const [showCaseCreationModal, setShowCaseCreationModal] = useState(false);
   const [showCaseLinkModal, setShowCaseLinkModal] = useState(false);
   const [userRole, setUserRole] = useState(null);
+  const [sendNotice, setSendNotice] = useState(null);
+  const [channelStatus, setChannelStatus] = useState(null);
+  const { office } = useAuth();
   const activeConversationIdRef = useRef(null);
   const activeRequestIdRef = useRef(0);
 
@@ -126,6 +130,21 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
     };
     fetchUserRole();
   }, []);
+
+  // Status do canal WhatsApp do escritório (plano + Meta conectada) — aviso
+  // proativo no composer sem depender de erro no envio.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiCall('/api/office/whatsapp-status');
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (!cancelled) setChannelStatus(data);
+      } catch (_) {}
+    })();
+    return () => { cancelled = true; };
+  }, [office?.id]);
 
   const fetchActiveCase = async () => {
     try {
@@ -488,6 +507,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
     if (sending) return; // evita envios simultâneos por clique duplo
     if (!newMessage.trim() && !pendingFile && !pendingAudio) return;
 
+    setSendNotice(null);
     setSending(true);
     try {
       let mediaUrl = null;
@@ -507,7 +527,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
             media_size_bytes: fileToUpload.size,
             media_failure_reason: precheck.reason
           });
-          alert(precheck.message);
+          setSendNotice({ type: 'error', text: precheck.message });
           setSending(false);
           return;
         }
@@ -585,9 +605,11 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
 
       if (!response.ok) {
         let reason = null;
+        let serverError = null;
         try {
           const errData = await response.json();
           reason = errData?.reason || null;
+          serverError = errData?.error || null;
         } catch {}
         chatLog('media_failure', {
           conversation_id_hash: hashId(conversation.id),
@@ -603,14 +625,14 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
           upload_rejected: 'A Meta rejeitou o arquivo no upload',
           upload_failed: 'Falha de rede ao enviar o arquivo à Meta'
         };
-        throw new Error(friendly[reason] || `Erro ao enviar mensagem: ${response.status}`);
+        throw new Error(friendly[reason] || serverError || 'Erro ao enviar mensagem');
       }
 
       const sendData = await response.json();
 
       console.log('[CHAT] Mensagem enviada:', sendData);
       if (sendData.warning === 'persist_failed') {
-        alert('Mensagem enviada, mas não foi gravada no histórico do painel.');
+        setSendNotice({ type: 'warning', text: 'Mensagem enviada, mas não foi gravada no histórico do painel.' });
       }
       if (pendingFilePreview) {
         URL.revokeObjectURL(pendingFilePreview);
@@ -628,7 +650,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
       fetchMessages(); // Atualiza mensagens imediatamente
     } catch (error) {
       console.error('Erro ao enviar mensagem:', error);
-      alert(error.message || 'Erro ao enviar mensagem');
+      setSendNotice({ type: 'error', text: error.message || 'Erro ao enviar mensagem' });
     } finally {
       setSending(false);
     }
@@ -1736,6 +1758,47 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
             </div>
           )}
           
+          {/* Aviso persistente: plano sem WhatsApp ou Meta não conectada */}
+          {channelStatus && channelStatus.can_send === false && (
+            <div className="mb-2 flex items-start sm:items-center justify-between gap-2 rounded-nc border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200" data-testid="channel-notice">
+              <span className="leading-snug">
+                {!channelStatus.whatsapp_plan
+                  ? 'Envio via WhatsApp disponível a partir do plano Profissional.'
+                  : 'Conecte o WhatsApp (Meta) em Configurações → Assistente IA para enviar mensagens por aqui.'}
+              </span>
+              {!channelStatus.whatsapp_plan && userRole === 'admin' && (
+                <button
+                  onClick={() => window.dispatchEvent(new CustomEvent('nc:open-subscription'))}
+                  className="flex-shrink-0 font-semibold text-amber-100 hover:text-white underline underline-offset-2 transition"
+                >
+                  Ver planos
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Aviso de erro/aviso do último envio */}
+          {sendNotice && (
+            <div
+              role="alert"
+              data-testid="send-notice"
+              className={`mb-2 flex items-start justify-between gap-2 rounded-nc border px-3 py-2 text-xs ${
+                sendNotice.type === 'warning'
+                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+                  : 'border-red-500/40 bg-red-500/10 text-red-200'
+              }`}
+            >
+              <span className="leading-snug">{sendNotice.text}</span>
+              <button
+                onClick={() => setSendNotice(null)}
+                className="flex-shrink-0 opacity-70 hover:opacity-100 transition"
+                title="Fechar aviso"
+              >
+                <NavIcon name="x" size={14} />
+              </button>
+            </div>
+          )}
+
           {/* Preview de arquivo pendente */}
           {(pendingFile || pendingAudio) && (
             <div className="mb-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-white/[0.04] border border-white/[0.10] rounded-nc p-2">
