@@ -99,11 +99,11 @@ async function handler(req, res) {
       .select('*')
       .eq('id', conversation_id)
       .eq('office_id', sessionOfficeId)
-      .single();
+      .maybeSingle();
 
     if (convError) {
       console.error('[CUSTOMER-PROFILE] Erro na consulta de conversa:', convError);
-      return res.status(500).json({ error: convError.message || 'Erro na consulta de conversa' });
+      return res.status(500).json({ error: 'Erro na consulta de conversa' });
     }
 
     if (!conversation) {
@@ -306,7 +306,7 @@ async function handlePatch(req, res) {
       .eq('id', conversationId)
       .eq('office_id', sessionOfficeId)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) {
       console.error('[CUSTOMER-PROFILE] Erro ao atualizar cliente:', error);
@@ -342,7 +342,7 @@ async function handlePost(req, res) {
       .select('id, client_phone, client_name, intake_data')
       .eq('id', conversation_id)
       .eq('office_id', sessionOfficeId)
-      .single();
+      .maybeSingle();
 
     if (convError || !conversation) {
       console.error('[CUSTOMER-PROFILE] Erro ao buscar conversa:', convError);

@@ -23,11 +23,13 @@ jest.mock('@/lib/auth', () => ({
 }));
 
 jest.mock('@/lib/ai', () => ({ askGeminiJson: jest.fn() }));
+jest.mock('@/lib/whatsapp', () => ({ sendWhatsAppMessage: jest.fn(() => Promise.resolve('wa-id')) }));
 jest.mock('@/lib/logger', () => jest.fn());
 
 const { supabaseAdmin } = require('@/lib/auth');
 const consentsHandler = require('../pages/api/consents/index').default;
 const consentDetailHandler = require('../pages/api/consents/[id]').default;
+const customerProfileHandler = require('../pages/api/customer-profile').default;
 const { getOfficeIdentity } = require('../pages/api/cases/ai-extract-decision');
 const { buildRagSystemPrompt } = require('../lib/aiRag');
 const { buildBirthdayDefault, isMatrizOffice, BIRTHDAY_DEFAULT_MATRIZ } = require('../lib/officeDefaults');
@@ -112,6 +114,18 @@ describe('/api/consents — isolamento por office_id', () => {
     }, { id: 'u-est', role: 'estagiario', office_id: OFFICE_A });
     await consentsHandler(req, res);
     expect(res._getStatusCode()).toBe(403);
+  });
+
+  test('customer-profile cross-office retorna 404 limpo (sem erro cru do banco)', async () => {
+    // .eq('office_id', session) não casa → maybeSingle resolve data:null
+    const convB = chain({ data: null, error: null });
+    mockFromSupabase.mockImplementation(() => convB);
+    const { req, res } = consentsReq('GET', { query: { conversation_id: 'c2' } },
+      { id: 'u-admin', role: 'admin', office_id: OFFICE_A });
+    await customerProfileHandler(req, res);
+    expect(res._getStatusCode()).toBe(404);
+    const body = res._getJSONData ? res._getJSONData() : JSON.parse(res._getData());
+    expect(body.error).not.toMatch(/coerce|PGRST|PostgREST/i);
   });
 
   test('GET /api/consents/[id] cross-office retorna 403', async () => {
