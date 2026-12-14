@@ -342,6 +342,7 @@ html[data-theme="light"] .nc-internal .border-red-500\/30,
 html[data-theme="light"] .nc-internal .border-red-500\/40 { border-color: rgba(220, 38, 38, 0.30); }
 
 /* ---- Tons de alerta (tintas claras) --------------------------------------- */
+html[data-theme="light"] .nc-internal .bg-red-950\/10 { background-color: rgba(220, 38, 38, 0.05); }
 html[data-theme="light"] .nc-internal .bg-red-950\/40,
 html[data-theme="light"] .nc-internal .bg-red-950\/50,
 html[data-theme="light"] .nc-internal .bg-red-950\/60 { background-color: rgba(220, 38, 38, 0.08); }

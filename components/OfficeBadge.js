@@ -3,7 +3,6 @@ import { useAuth } from '../lib/useAuth';
 import { apiJson } from '../lib/apiClient';
 import { safeError } from '../lib/safeLogger';
 import { isTrialActive, calculateTrialDaysRemaining } from '../lib/plans';
-import SubscriptionModal from './SubscriptionModal';
 
 const FALLBACK_OFFICE = { name: 'Neves & Costa Advogados', plan: 'enterprise', status: 'active' };
 
@@ -19,8 +18,15 @@ const PLAN_LABELS = {
 export default function OfficeBadge({ layout = 'footer' }) {
   const { profile } = useAuth();
   const [office, setOffice] = useState(null);
-  const [showPlans, setShowPlans] = useState(false);
   const canUpgrade = profile?.role !== 'estagiario';
+
+  // O modal de planos é montado em pages/index.js dentro de .nc-internal
+  // (fora da sidebar .nc-keep-dark) para o Modo Claro funcionar corretamente.
+  const openPlans = () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('nc:open-subscription'));
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -92,7 +98,7 @@ export default function OfficeBadge({ layout = 'footer' }) {
       {showUpgradeButton && (
         <button
           type="button"
-          onClick={() => setShowPlans(true)}
+          onClick={openPlans}
           className={`w-full rounded-md transition font-extrabold ${
             inTrial
               ? 'text-[10px] py-1.5 px-2 bg-red-600 hover:bg-red-700 text-white shadow-sm'
@@ -103,7 +109,6 @@ export default function OfficeBadge({ layout = 'footer' }) {
           {inTrial ? 'Fazer Upgrade' : 'Solicitar Upgrade'}
         </button>
       )}
-      <SubscriptionModal open={showPlans} onClose={() => setShowPlans(false)} />
     </>
   );
 }

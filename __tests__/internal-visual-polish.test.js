@@ -12,7 +12,7 @@ describe('Internal visual polish', () => {
     const changePassword = readSource('pages/change-password.js');
 
     expect(indexPage).toContain('nc-internal flex flex-col md:flex-row');
-    expect(indexPage).toContain('<BetaFeedbackBanner office={profile?.office} isMaster={isMaster?.()} />');
+    expect(indexPage).toContain('<BetaFeedbackBanner office={profile?.office} isMaster={isMaster?.()} role={profile?.role} />');
     expect(adminPanel).toContain('nc-internal min-h-screen');
     expect(changePassword).toContain('nc-internal min-h-screen');
     expect(globals).toContain('.nc-internal input:not([type="checkbox"])');

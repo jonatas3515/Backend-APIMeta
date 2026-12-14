@@ -38,6 +38,9 @@ async function handler(req, res) {
           assunto: assunto || 'Comunicado Importante',
           mensagem,
           lida: false,
+          sender_user_id: userId || null,
+          sender_name: req.user?.name || null,
+          sender_email: req.user?.email || null,
           criado_em: new Date().toISOString()
         }));
         if (inserts.length > 0) {
@@ -54,6 +57,9 @@ async function handler(req, res) {
           assunto: assunto || 'Mensagem do Administrador',
           mensagem,
           lida: false,
+          sender_user_id: userId || null,
+          sender_name: req.user?.name || null,
+          sender_email: req.user?.email || null,
           criado_em: new Date().toISOString()
         })
         .select()

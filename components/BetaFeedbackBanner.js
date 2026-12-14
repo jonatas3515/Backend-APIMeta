@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { DEFAULT_OFFICE_ID } from '../lib/officeContext';
-import OfficeSupportModal from './OfficeSupportModal';
 
 const MAX_MESSAGE_LENGTH = 2000;
 const MIN_MESSAGE_LENGTH = 10;
@@ -12,7 +11,7 @@ const FEEDBACK_TYPES = {
   erro: 'Relato de erro'
 };
 
-export default function BetaFeedbackBanner({ office, isMaster = false }) {
+export default function BetaFeedbackBanner({ office, isMaster = false, role = null }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [feedbackType, setFeedbackType] = useState('sugestao');
   const [message, setMessage] = useState('');
@@ -20,13 +19,14 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const [eligible, setEligible] = useState(false);
-  const [supportOpen, setSupportOpen] = useState(false);
 
   const isMatrixOffice = office?.id === DEFAULT_OFFICE_ID || office?.name?.includes('Neves & Costa');
+  // Suporte/feedback é restrito a admin e advogado (API retorna 403 p/ estagiário)
+  const roleAllowed = role === 'admin' || role === 'advogado';
 
   useEffect(() => {
     let mounted = true;
-    if (!office || isMaster || isMatrixOffice || office.plan !== 'basico') {
+    if (!office || isMaster || isMatrixOffice || !roleAllowed || office.plan !== 'basico') {
       setEligible(false);
       return undefined;
     }
@@ -40,7 +40,7 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
       });
 
     return () => { mounted = false; };
-  }, [office?.id, office?.plan, isMaster, isMatrixOffice]);
+  }, [office?.id, office?.plan, isMaster, isMatrixOffice, roleAllowed]);
 
   if (!eligible) return null;
 
@@ -109,7 +109,7 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
           </button>
           <button
             type="button"
-            onClick={() => setSupportOpen(true)}
+            onClick={() => { if (typeof window !== 'undefined') window.location.href = '/?tab=support'; }}
             className="rounded-md border border-white/[0.10] bg-transparent px-2.5 py-1.5 text-xs font-medium text-neutral-300 transition hover:bg-white/[0.08] focus:outline-none focus:ring-1 focus:ring-red-500"
           >
             Ver histórico / respostas
@@ -221,7 +221,6 @@ export default function BetaFeedbackBanner({ office, isMaster = false }) {
         </div>
       )}
 
-      <OfficeSupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
     </>
   );
 }

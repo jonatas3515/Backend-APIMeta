@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
+import NavIcon from './NavIcons';
 import { PLANS } from '../lib/plans';
 import { formatFeatureLabel } from '../lib/featureLabels';
 import { safeError } from '../lib/safeLogger';
@@ -160,7 +161,7 @@ export default function SubscriptionModal({ open, onClose }) {
             <h3 className="font-bold text-lg">Planos e Assinatura</h3>
             <p className="text-xs text-gray-500">{data?.office?.name || 'Seu escritório'}</p>
           </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-300">✕</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-300" aria-label="Fechar"><NavIcon name="x" size={14} /></button>
         </div>
 
         <div className="p-4">

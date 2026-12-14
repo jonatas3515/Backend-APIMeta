@@ -47,6 +47,9 @@ import { isTrialExpired, canAccessFeature } from '../lib/plans';
 import TrialExpiredBlocker from '../components/TrialExpiredBlocker';
 import UserRoleBadge from '../components/UserRoleBadge';
 import BetaFeedbackBanner from '../components/BetaFeedbackBanner';
+import OfficeSupportPanel from '../components/OfficeSupportPanel';
+import SubscriptionModal from '../components/SubscriptionModal';
+import { DEFAULT_OFFICE_ID } from '../lib/officeContext';
 
 export default function Home() {
   const router = useRouter();
@@ -79,6 +82,7 @@ export default function Home() {
   }, [authUser, authLoading]);
   const { selectedArea, setSelectedArea } = useAreaFilter();
   const [showNewConvModal, setShowNewConvModal] = useState(false);
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [newPhone, setNewPhone] = useState('');
   const [newName, setNewName] = useState('');
   const [newMessage, setNewMessage] = useState('');
@@ -237,6 +241,14 @@ export default function Home() {
     return () => window.removeEventListener('nc:office-updated', handler);
   }, []);
 
+  // Modal "Planos e Assinatura" montado aqui (dentro de .nc-internal, fora da
+  // sidebar .nc-keep-dark) para o Modo Claro aplicar as superfícies claras.
+  useEffect(() => {
+    const openSub = () => setShowSubscriptionModal(true);
+    window.addEventListener('nc:open-subscription', openSub);
+    return () => window.removeEventListener('nc:open-subscription', openSub);
+  }, []);
+
   // Expõe os tokens do tema também no :root para conteúdo via Portal
   // (ex.: painel de notificações montado em document.body, fora de .nc-internal)
   useEffect(() => {
@@ -256,6 +268,15 @@ export default function Home() {
     if (tab === 'ai_assistant' && profile?.role === 'estagiario' && !profile?.is_master
       && !canAccessFeature(profile?.office?.plan, 'rag_custom', profile?.office)) {
       return false;
+    }
+    // Aba "Suporte": restrita a admin/advogado de escritórios assinantes.
+    if (tab === 'support') {
+      return Boolean(
+        canAccess('advogado')
+        && !profile?.is_master
+        && profile?.office?.id
+        && profile.office.id !== DEFAULT_OFFICE_ID
+      );
     }
     const nav = NAV_ITEMS.find((item) => item.key === tab);
     return nav ? canAccess(nav.minRole) : false;
@@ -655,7 +676,7 @@ export default function Home() {
               </NotificationProvider>
             </div>
           </header>
-          <BetaFeedbackBanner office={profile?.office} isMaster={isMaster?.()} />
+          <BetaFeedbackBanner office={profile?.office} isMaster={isMaster?.()} role={profile?.role} />
           <ActiveFilterBanner />
           <main className={`flex-1 flex flex-col ${activeTab === 'chat' ? 'md:flex-row md:overflow-hidden' : 'overflow-y-auto'} relative min-h-0 pb-16 md:pb-0 w-full min-w-0 max-w-full overflow-x-hidden`}>
           {activeTab === 'chat' ? (
@@ -765,10 +786,14 @@ export default function Home() {
             <FeatureGate feature="fee_reports" title="Tabelas e Catálogo de Honorários" requiredPlan="Profissional">
               <FeeAdminPanel initialView={feeView} />
             </FeatureGate>
+          ) : activeTab === 'support' ? (
+            <OfficeSupportPanel />
           ) : activeTab === 'users' ? (
             <SettingsPanel initialView={configView} />
           ) : null}
         </main>
+
+        <SubscriptionModal open={showSubscriptionModal} onClose={() => setShowSubscriptionModal(false)} />
       </div>
 
         {/* Modal de nova conversa */}

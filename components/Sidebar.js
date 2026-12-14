@@ -7,7 +7,6 @@ import { DEFAULT_OFFICE_ID } from '../lib/officeContext';
 import OfficeBadge from './OfficeBadge';
 import UserRoleBadge from './UserRoleBadge';
 import NavIcon from './NavIcons';
-import OfficeSupportModal from './OfficeSupportModal';
 
 const MOBILE_PRIMARY_KEYS = ['dashboard', 'chat', 'cases', 'monthly-calendar'];
 
@@ -16,7 +15,6 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
   const [moreOpen, setMoreOpen] = useState(false);
   const [officeLogo, setOfficeLogo] = useState(null);
   const [officeName, setOfficeName] = useState('JusJNC');
-  const [supportOpen, setSupportOpen] = useState(false);
   const [unreadSupport, setUnreadSupport] = useState(0);
 
   // Estagiário só vê a aba "IA" se o escritório tiver o recurso contratado
@@ -25,11 +23,13 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
     && !profile?.is_master
     && !canAccessFeature(profile?.office?.plan, 'rag_custom', profile?.office);
 
-  // Canal de suporte: visível para escritórios assinantes (não-matriz)
+  // Canal de suporte: visível para admin/advogado de escritórios assinantes
+  // (não-matriz). Estagiário não acessa suporte/feedback (API retorna 403).
   const canUseSupport = Boolean(
     profile?.office?.id
     && !profile?.is_master
     && profile.office.id !== DEFAULT_OFFICE_ID
+    && canAccess('advogado')
   );
 
   useEffect(() => {
@@ -44,8 +44,19 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
     };
     fetchUnread();
     const interval = setInterval(fetchUnread, 60000);
-    return () => { mounted = false; clearInterval(interval); };
+    window.addEventListener('nc:support-unread-refresh', fetchUnread);
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+      window.removeEventListener('nc:support-unread-refresh', fetchUnread);
+    };
   }, [canUseSupport]);
+
+  const openSupport = () => {
+    setMoreOpen(false);
+    if (onChangeTab) onChangeTab('support');
+    else if (typeof window !== 'undefined') window.location.href = '/?tab=support';
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -145,8 +156,12 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
           <OfficeBadge />
           {canUseSupport && (
             <button
-              onClick={() => setSupportOpen(true)}
-              className="w-full h-11 min-h-[44px] rounded-lg transition text-nc-gray-500 hover:text-nc-white hover:bg-nc-gray-800/50 flex items-center gap-2.5 px-3"
+              onClick={openSupport}
+              className={`w-full h-11 min-h-[44px] rounded-lg transition flex items-center gap-2.5 px-3 ${
+                activeTab === 'support'
+                  ? 'text-white bg-white/[0.06] border-l-[3px] border-l-[var(--office-accent)]'
+                  : 'text-nc-gray-500 hover:text-nc-white hover:bg-nc-gray-800/50'
+              }`}
               title="Mensagens / Suporte com o Admin Master"
             >
               <NavIcon name="chat" size={16} className="shrink-0" />
@@ -231,8 +246,12 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
           ))}
           {canUseSupport && (
             <button
-              onClick={() => { setMoreOpen(false); setSupportOpen(true); }}
-              className="w-full flex items-center gap-3 px-4 min-h-[44px] py-2.5 text-left transition text-nc-gray-300 hover:bg-nc-gray-800/30"
+              onClick={openSupport}
+              className={`w-full flex items-center gap-3 px-4 min-h-[44px] py-2.5 text-left transition ${
+                activeTab === 'support'
+                  ? 'text-white bg-white/[0.06] border-l-[3px] border-l-[var(--office-accent)]'
+                  : 'text-nc-gray-300 hover:bg-nc-gray-800/30'
+              }`}
             >
               <NavIcon name="chat" size={16} className="shrink-0" />
               <span className="text-sm font-semibold">Suporte</span>
@@ -251,14 +270,6 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
             <span className="text-sm font-semibold">Sair</span>
           </button>
         </nav>
-      )}
-
-      {canUseSupport && (
-        <OfficeSupportModal
-          open={supportOpen}
-          onClose={() => setSupportOpen(false)}
-          onRead={() => setUnreadSupport(0)}
-        />
       )}
     </>
   );

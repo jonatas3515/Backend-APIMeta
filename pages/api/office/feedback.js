@@ -22,7 +22,9 @@ async function isFeedbackEligible(user) {
   const office = user?.office;
   const isMatrixOffice = officeId === DEFAULT_OFFICE_ID || office?.name?.includes('Neves & Costa');
 
-  if (!officeId || user?.is_master || isMatrixOffice || office?.plan !== 'basico') {
+  // Suporte/feedback é restrito a admin e advogado do escritório
+  const allowedRole = user?.role === 'admin' || user?.role === 'advogado';
+  if (!officeId || !allowedRole || user?.is_master || isMatrixOffice || office?.plan !== 'basico') {
     return false;
   }
 
@@ -79,6 +81,9 @@ async function handler(req, res) {
         assunto: FEEDBACK_TYPES[tipo],
         mensagem,
         lida: false,
+        sender_user_id: userId || null,
+        sender_name: req.user?.name || null,
+        sender_email: req.user?.email || null,
         criado_em: new Date().toISOString()
       })
       .select('id, escritorio_id, remetente, assunto, lida, criado_em')

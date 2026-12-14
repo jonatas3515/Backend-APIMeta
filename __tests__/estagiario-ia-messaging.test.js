@@ -61,31 +61,33 @@ describe('Comunicação bidirecional Admin <-> Escritório', () => {
     expect(src).toContain('admin-thread-messages');
   });
 
-  test('OfficeSupportModal envia e marca respostas do admin como lidas', () => {
-    const src = readSrc('components/OfficeSupportModal.js');
+  test('OfficeSupportPanel envia e marca respostas do admin como lidas', () => {
+    const src = readSrc('components/OfficeSupportPanel.js');
     expect(src).toContain("'/api/office/messages'");
     expect(src).toContain("method: 'PATCH'");
     expect(src).toContain('office-support-thread');
   });
 
-  test('Sidebar expõe botão discreto de Suporte com contador', () => {
+  test('Sidebar expõe botão de Suporte (admin/advogado) navegando para ?tab=support', () => {
     const src = readSrc('components/Sidebar.js');
     expect(src).toContain('support-unread-badge');
     expect(src).toContain('nao_lidas_admin');
-    expect(src).toContain('OfficeSupportModal');
+    expect(src).toContain("onChangeTab('support')");
+    expect(src).toContain("canAccess('advogado')");
   });
 
-  test('BetaFeedbackBanner abre o histórico de suporte', () => {
+  test('BetaFeedbackBanner abre a tela de suporte ?tab=support', () => {
     const src = readSrc('components/BetaFeedbackBanner.js');
-    expect(src).toContain('OfficeSupportModal');
+    expect(src).toContain('/?tab=support');
     expect(src).toContain('Ver histórico / respostas');
   });
 
-  test('endpoint /api/office/messages isola por req.user.office_id', () => {
+  test('endpoint /api/office/messages isola por req.user.office_id e restringe roles', () => {
     const src = readSrc('pages/api/office/messages.js');
     // nunca aceita office_id do body — sempre da sessão
     expect(src).not.toMatch(/req\.body\?\.escritorio_id|req\.body\.escritorio_id|req\.query\.escritorio_id/);
     expect(src).toContain(".eq('escritorio_id', officeId)");
-    expect(src).toContain("minRole: 'estagiario'");
+    // estagiário bloqueado: apenas admin e advogado usam o canal de suporte
+    expect(src).toMatch(/role !== 'admin' && req\.user\?\.role !== 'advogado'/);
   });
 });

@@ -31,6 +31,9 @@ function reqRes(method, body = {}, user = {}) {
   const { req, res } = createMocks({ method, body });
   req.user = {
     id: 'user-1',
+    name: 'Dra. Ana',
+    email: 'ana@escritorio.test',
+    role: 'advogado',
     office_id: OFFICE_ID,
     is_master: false,
     ...user
@@ -71,6 +74,12 @@ describe('GET /api/office/messages', () => {
     await messagesHandler(req, res);
     expect(res._getStatusCode()).toBe(403);
   });
+
+  test('bloqueia estagiário (403) — canal restrito a admin e advogado', async () => {
+    const { req, res } = reqRes('GET', {}, { role: 'estagiario' });
+    await messagesHandler(req, res);
+    expect(res._getStatusCode()).toBe(403);
+  });
 });
 
 describe('POST /api/office/messages', () => {
@@ -94,6 +103,25 @@ describe('POST /api/office/messages', () => {
     expect(insertPayload.lida).toBe(false);
   });
 
+  test('grava identidade do remetente a partir da sessão (nunca do body)', async () => {
+    const b = chain({ data: { id: 'm-2' } });
+    supabaseAdmin.from.mockReturnValue(b);
+
+    const { req, res } = reqRes('POST', {
+      mensagem: 'Mensagem com tentativa de spoof de identidade',
+      sender_name: 'Hacker Fake',
+      sender_email: 'fake@evil.test',
+      sender_user_id: 'outro-user'
+    });
+    await messagesHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(201);
+    const insertPayload = b.insert.mock.calls[0][0];
+    expect(insertPayload.sender_user_id).toBe('user-1');
+    expect(insertPayload.sender_name).toBe('Dra. Ana');
+    expect(insertPayload.sender_email).toBe('ana@escritorio.test');
+  });
+
   test('rejeita mensagem curta demais', async () => {
     const { req, res } = reqRes('POST', { mensagem: 'oi' });
     await messagesHandler(req, res);
@@ -108,6 +136,12 @@ describe('POST /api/office/messages', () => {
 
   test('bloqueia POST do Admin Master', async () => {
     const { req, res } = reqRes('POST', { mensagem: 'teste de envio master' }, { is_master: true });
+    await messagesHandler(req, res);
+    expect(res._getStatusCode()).toBe(403);
+  });
+
+  test('bloqueia POST de estagiário (403)', async () => {
+    const { req, res } = reqRes('POST', { mensagem: 'mensagem do estagiário' }, { role: 'estagiario' });
     await messagesHandler(req, res);
     expect(res._getStatusCode()).toBe(403);
   });

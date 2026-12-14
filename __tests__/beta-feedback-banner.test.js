@@ -24,7 +24,7 @@ describe('BetaFeedbackBanner', () => {
     apiJson.mockImplementation((_endpoint, options) => Promise.resolve(
       options?.method === 'POST' ? { success: true } : { eligible: true }
     ));
-    render(<BetaFeedbackBanner office={basicOffice} isMaster={false} />);
+    render(<BetaFeedbackBanner office={basicOffice} isMaster={false} role="advogado" />);
 
     expect(await screen.findByText('Fase de testes')).toBeInTheDocument();
 

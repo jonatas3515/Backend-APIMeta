@@ -28,11 +28,16 @@ async function handler(req, res) {
     return res.status(403).json({ error: 'Canal exclusivo para escritórios assinantes' });
   }
 
+  // Suporte/feedback é restrito a admin e advogado do escritório
+  if (req.user?.role !== 'admin' && req.user?.role !== 'advogado') {
+    return res.status(403).json({ error: 'Canal de suporte restrito a administradores e advogados do escritório' });
+  }
+
   try {
     if (req.method === 'GET') {
       const { data: msgs, error } = await supabaseAdmin
         .from('mensagens_admin')
-        .select('id, remetente, assunto, mensagem, lida, criado_em')
+        .select('id, remetente, assunto, mensagem, lida, criado_em, sender_user_id, sender_name, sender_email')
         .eq('escritorio_id', officeId)
         .order('criado_em', { ascending: true });
       if (error) throw error;
@@ -64,9 +69,12 @@ async function handler(req, res) {
           assunto,
           mensagem,
           lida: false,
+          sender_user_id: userId || null,
+          sender_name: req.user?.name || null,
+          sender_email: req.user?.email || null,
           criado_em: new Date().toISOString()
         })
-        .select('id, remetente, assunto, mensagem, lida, criado_em')
+        .select('id, remetente, assunto, mensagem, lida, criado_em, sender_name, sender_email')
         .single();
 
       if (error) throw error;

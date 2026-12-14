@@ -389,6 +389,30 @@ export default function AdminMasterPanel() {
     }
   };
 
+  // Aba Mensagens agrupada por escritório: 1 linha por escritório, ordenada
+  // pela última mensagem, com contagem de não lidas (remetente='escritorio').
+  const messageThreads = (() => {
+    const map = new Map();
+    (mensagens || []).forEach((m) => {
+      const key = m.escritorio_id || 'sem-escritorio';
+      const cur = map.get(key) || {
+        escritorio_id: m.escritorio_id,
+        escritorio_nome: m.escritorio_nome || 'Escritório',
+        last: null,
+        unread: 0
+      };
+      if (m.remetente === 'escritorio' && !m.lida) cur.unread += 1;
+      if (!cur.last || new Date(m.criado_em) > new Date(cur.last.criado_em)) cur.last = m;
+      map.set(key, cur);
+    });
+    return [...map.values()].sort(
+      (a, b) => new Date(b.last?.criado_em || 0) - new Date(a.last?.criado_em || 0)
+    );
+  })();
+  const unreadMsgTotal = (mensagens || []).filter(
+    (m) => m.remetente === 'escritorio' && !m.lida
+  ).length;
+
   // Handlers Modelos
   const handleSaveModelo = async (e) => {
     e.preventDefault();
@@ -497,7 +521,7 @@ export default function AdminMasterPanel() {
     <div className="nc-internal min-h-screen bg-[#0b0f17] text-white flex flex-col font-sans" data-testid="admin-master-panel">
       {/* Header Fiel ao Legado */}
       <header className="bg-gray-900/90 backdrop-blur border-b border-gray-800 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img src="/JusJNC_White.png" alt="JusJNC" className="h-8 w-auto object-contain" />
             <span className="text-sm font-bold text-red-500 tracking-wide">Painel Admin</span>
@@ -530,7 +554,7 @@ export default function AdminMasterPanel() {
       </header>
 
       {/* Navegação por Pílulas (Pills) Fiel às Telas do Legado */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 w-full">
+      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 pt-6 w-full">
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
           {TABS.map((t) => (
             <button
@@ -544,12 +568,20 @@ export default function AdminMasterPanel() {
               data-testid={`admin-tab-${t.key}`}
             >
               {t.label}
+              {t.key === 'mensagens' && unreadMsgTotal > 0 && (
+                <span
+                  className="ml-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black align-middle"
+                  data-testid="admin-mensagens-unread-badge"
+                >
+                  {unreadMsgTotal}
+                </span>
+              )}
             </button>
           ))}
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+      <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 flex-1 w-full space-y-6">
         {actionMsg && (
           <div className={`p-4 rounded-xl text-sm border flex items-center justify-between ${
             actionMsg.type === 'error'
@@ -1004,7 +1036,7 @@ export default function AdminMasterPanel() {
             </div>
           ) : (
             /* TABELA GERAL DE ESCRITÓRIOS */
-            <div className="bg-gray-800/40 border border-gray-700/60 rounded-2xl overflow-hidden shadow-xl max-w-7xl w-full">
+            <div className="bg-gray-800/40 border border-gray-700/60 rounded-2xl overflow-hidden shadow-xl w-full">
               <div className="p-6 border-b border-gray-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-bold text-white">Gestão de Escritórios</h2>
@@ -1372,45 +1404,59 @@ export default function AdminMasterPanel() {
                 <thead className="bg-gray-900/60 text-gray-400 uppercase text-[11px] font-semibold tracking-wider">
                   <tr>
                     <th className="px-6 py-3.5">Escritório</th>
-                    <th className="px-6 py-3.5">Assunto</th>
-                    <th className="px-6 py-3.5">Mensagem</th>
+                    <th className="px-6 py-3.5">Último remetente</th>
+                    <th className="px-6 py-3.5">Assunto / Prévia</th>
                     <th className="px-6 py-3.5">Data</th>
-                    <th className="px-6 py-3.5">Origem</th>
                     <th className="px-6 py-3.5">Status</th>
-                    <th className="px-6 py-3.5">Ações</th>
+                    <th className="px-6 py-3.5 text-right">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-700/50">
-                  {mensagens.map((m) => (
-                    <tr key={m.id} className="hover:bg-gray-800/30 transition cursor-pointer" onClick={() => openMessageThread(m)}>
-                      <td className="px-6 py-4 font-semibold text-white whitespace-nowrap">{m.escritorio_nome}</td>
-                      <td className="px-6 py-4 text-red-300 font-medium whitespace-nowrap">{m.assunto || '-'}</td>
-                      <td className="px-6 py-4 text-gray-300 max-w-md truncate">{m.mensagem}</td>
-                      <td className="px-6 py-4 text-gray-400 whitespace-nowrap">{formatarData(m.criado_em)}</td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${m.remetente === 'escritorio' ? 'bg-red-500/10 text-red-300 border-red-500/30' : 'bg-neutral-800 text-neutral-300 border-neutral-600'}`}>
-                          {m.remetente === 'escritorio' ? 'Escritório' : 'Admin Master'}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${m.lida ? 'bg-neutral-800 text-neutral-300 border-neutral-700' : 'bg-red-500/10 text-red-300 border-red-500/30'}`}>
-                          {m.lida ? 'Lida' : 'Não lida'}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); openMessageThread(m); }}
-                          className="px-2.5 py-1 rounded-md bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 text-[11px] font-semibold transition"
-                        >
-                          Abrir / Responder
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {mensagens.length === 0 && (
+                  {messageThreads.map((t) => {
+                    const last = t.last || {};
+                    const lastFromOffice = last.remetente === 'escritorio';
+                    const senderLabel = lastFromOffice
+                      ? (last.sender_name || t.escritorio_nome || 'Escritório')
+                      : (last.sender_name ? `Admin Master — ${last.sender_name}` : 'Admin Master');
+                    return (
+                      <tr
+                        key={t.escritorio_id || t.escritorio_nome}
+                        className="hover:bg-gray-800/30 transition cursor-pointer"
+                        onClick={() => openMessageThread(last)}
+                        data-testid="msg-thread-row"
+                      >
+                        <td className="px-6 py-4 font-semibold text-white whitespace-nowrap">{t.escritorio_nome}</td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <p className="text-gray-200 font-medium">{senderLabel}</p>
+                          {lastFromOffice && last.sender_email && (
+                            <p className="text-[10px] text-gray-500">{last.sender_email}</p>
+                          )}
+                        </td>
+                        <td className="px-6 py-4 max-w-md">
+                          {last.assunto && <p className="text-red-300 font-medium truncate">{last.assunto}</p>}
+                          <p className="text-gray-400 truncate">{last.mensagem}</p>
+                        </td>
+                        <td className="px-6 py-4 text-gray-400 whitespace-nowrap">{formatarData(last.criado_em)}</td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${t.unread > 0 ? 'bg-red-500/10 text-red-300 border-red-500/30' : 'bg-neutral-800 text-neutral-300 border-neutral-700'}`}>
+                            {t.unread > 0 ? `${t.unread} não lida${t.unread > 1 ? 's' : ''}` : 'Lida'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right">
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); openMessageThread(last); }}
+                            className="px-2.5 py-1 rounded-md bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 text-[11px] font-semibold transition"
+                          >
+                            Abrir / Responder
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {messageThreads.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="text-center py-8 text-gray-500">Nenhuma mensagem registrada.</td>
+                      <td colSpan={6} className="text-center py-8 text-gray-500">Nenhuma mensagem registrada.</td>
                     </tr>
                   )}
                 </tbody>
@@ -2475,10 +2521,13 @@ export default function AdminMasterPanel() {
                           ? 'bg-gray-800/80 border-gray-700 text-gray-200'
                           : 'bg-red-500/10 border-red-500/30 text-gray-100'
                       }`}>
-                        <div className="flex items-center gap-2 mb-1">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <span className={`text-[10px] font-bold uppercase tracking-wide ${fromOffice ? 'text-gray-400' : 'text-red-300'}`}>
-                            {fromOffice ? (x.escritorio_nome || 'Escritório') : 'Admin Master'}
+                            {fromOffice ? (x.sender_name || x.escritorio_nome || 'Escritório') : (x.sender_name ? `Admin Master — ${x.sender_name}` : 'Admin Master')}
                           </span>
+                          {fromOffice && x.sender_email && (
+                            <span className="text-[10px] text-gray-500">{x.sender_email}</span>
+                          )}
                           <span className="text-[10px] text-gray-500">{formatarData(x.criado_em)}</span>
                         </div>
                         {x.assunto && <p className="font-semibold text-[11px] mb-1 text-gray-300">{x.assunto}</p>}

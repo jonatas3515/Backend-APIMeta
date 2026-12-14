@@ -46,6 +46,9 @@ function makeRequest({ method = 'POST', body = {}, user }) {
 
 const basicUser = {
   id: 'user-1',
+  name: 'Dr. Beta',
+  email: 'beta@escritorio.test',
+  role: 'advogado',
   office_id: 'office-basic',
   office: { id: 'office-basic', name: 'Escritório Beta', plan: 'basico', status: 'active' }
 };
@@ -93,20 +96,62 @@ describe('POST /api/office/feedback', () => {
     }
   });
 
+  it('grava identidade do remetente a partir da sessão', async () => {
+    const insert = mockSupabase();
+    const { req, res } = makeRequest({
+      body: {
+        tipo: 'sugestao',
+        mensagem: 'Sugestão válida para o canal de suporte',
+        sender_name: 'Spoof Name',
+        sender_email: 'spoof@evil.test'
+      },
+      user: basicUser
+    });
+
+    await feedbackHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(201);
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({
+      sender_user_id: 'user-1',
+      sender_name: 'Dr. Beta',
+      sender_email: 'beta@escritorio.test'
+    }));
+  });
+
+  it('bloqueia estagiário (403) — canal restrito a admin e advogado', async () => {
+    mockSupabase();
+    const estagiario = { ...basicUser, id: 'user-est', role: 'estagiario' };
+
+    const post = makeRequest({
+      body: { tipo: 'sugestao', mensagem: 'Mensagem válida para teste' },
+      user: estagiario
+    });
+    await feedbackHandler(post.req, post.res);
+    expect(post.res._getStatusCode()).toBe(403);
+
+    const get = makeRequest({ method: 'GET', user: estagiario });
+    await feedbackHandler(get.req, get.res);
+    expect(get.res._getStatusCode()).toBe(200);
+    expect(JSON.parse(get.res._getData()).eligible).toBe(false);
+  });
+
   it('bloqueia matriz, master e planos diferentes do Básico', async () => {
     const blockedUsers = [
       {
         id: 'user-2',
+        role: 'admin',
         office_id: '00000000-0000-0000-0000-000000000001',
         office: { id: '00000000-0000-0000-0000-000000000001', name: 'Neves & Costa Advogados', plan: 'basico' }
       },
       {
         id: 'user-3',
+        role: 'advogado',
         office_id: 'office-pro',
         office: { id: 'office-pro', name: 'Escritório Pro', plan: 'profissional' }
       },
       {
         id: 'user-4',
+        role: 'admin',
         is_master: true,
         office_id: 'office-master',
         office: { id: 'office-master', name: 'Escritório Master', plan: 'basico' }
