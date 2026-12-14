@@ -4,7 +4,8 @@ import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { buildSuccumbencyFeeManagement, serializeAwardedValueIntoNotes, parseCaseFee, mergeFeeManagementConfig, calculateFeeAmount, serializeFeeIntoNotes } from '../lib/caseFeeHelper';
 import { resolveDecisionDeadline } from '../lib/decisionDeadline';
-import { shouldPreselectSuggestedTask } from '../lib/decisionTaskPolicy';
+import { formatDateOnlyBR } from '../lib/dateOnly';
+import { shouldPreselectSuggestedTask, shouldSuggestClearDeadline, canOfferClearDeadline } from '../lib/decisionTaskPolicy';
 import { useAuth } from '../lib/useAuth';
 import { canAccessFeature, isTrialActive, calculateTrialDaysRemaining } from '../lib/plans';
 import { TrialBanner } from './FeatureGate';
@@ -64,6 +65,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
   const [editedTasks, setEditedTasks] = useState({});
   const [applyPhase, setApplyPhase] = useState(true);
   const [applyDeadline, setApplyDeadline] = useState(true);
+  const [clearPreviousDeadline, setClearPreviousDeadline] = useState(false);
   const [applyFees, setApplyFees] = useState(false);
   const [applyCourtDetails, setApplyCourtDetails] = useState(true);
 
@@ -290,10 +292,19 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         if (effectiveCase) {
           setTargetCase(effectiveCase);
           setIsNewCase(false);
+          // Pré-marca a limpeza do prazo anterior SOMENTE quando o histórico
+          // prova ausência de prazo ativo (guard determinístico) ou quando o
+          // prazo anterior já venceu e a única movimentação nova era da parte
+          // contrária — sempre editável pelo advogado antes de aplicar.
+          setClearPreviousDeadline(shouldSuggestClearDeadline({
+            deadlineDate: effectiveCase?.deadline_date || null,
+            prazo: ana?.prazo
+          }));
         } else {
           // Processo NÃO encontrado -> Configura modo de NOVO CASO
           setTargetCase(null);
           setIsNewCase(true);
+          setClearPreviousDeadline(false);
           const dp = ana.dados_processo || {};
           const suggestedTitle = dp.titulo_sugerido || (dp.cliente_provavel ? `Cumprimento de Sentença — ${dp.cliente_provavel}` : (dp.autor ? `${dp.autor} v. ${dp.reu || 'Réu'}` : 'Novo Processo Judicial'));
           setNewCaseData({
@@ -778,6 +789,12 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           if (deadlineDate) {
             updates.deadline_date = deadlineDate;
           }
+        }
+        // Limpeza explícita do prazo anterior (confirmação humana no modal):
+        // só quando não há novo prazo resolvido — nunca apaga silenciosamente.
+        if (clearPreviousDeadline && !deadlineDate && targetCase?.deadline_date) {
+          updates.deadline_date = null;
+          updates.deadline_type = null;
         }
 
         // Atualiza campo Notas com resumo sucinto da análise do ato judicial
@@ -1907,6 +1924,19 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                       )}
                     </span>
                   </label>
+                  {targetCase?.id && canOfferClearDeadline({ deadlineDate: targetCase?.deadline_date, prazo: analysis.prazo }) && (
+                    <label className="flex items-center gap-2 cursor-pointer sm:col-span-2 bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/30">
+                      <input
+                        type="checkbox"
+                        checked={clearPreviousDeadline}
+                        onChange={(e) => setClearPreviousDeadline(e.target.checked)}
+                        className="rounded text-indigo-600"
+                      />
+                      <span>
+                        Limpar prazo anterior do caso (<strong className="text-white">{formatDateOnlyBR(targetCase.deadline_date)}{targetCase.deadline_type ? ` — ${targetCase.deadline_type}` : ''}</strong>) — movimentação atual sem prazo ativo
+                      </span>
+                    </label>
+                  )}
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" checked={applyFees} onChange={(e) => setApplyFees(e.target.checked)} className="rounded text-indigo-600" />
                     <span>Gravar Sucumbência / Condenação</span>

@@ -8,18 +8,16 @@ import { stripFeeFromNotes } from '../lib/caseFeeHelper';
 import { apiJson } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
 import { formatClientSalutation } from '../lib/genderFromName';
+import { formatDateOnlyBR, daysUntilDateOnly } from '../lib/dateOnly';
 
 function formatDate(value) {
   if (!value) return '-';
-  return new Date(value).toLocaleDateString('pt-BR');
+  return formatDateOnlyBR(value);
 }
 
 function daysUntilDeadline(date) {
   if (!date) return null;
-  const today = new Date();
-  const deadline = new Date(date);
-  const diff = Math.ceil((deadline - today) / (1000 * 60 * 60 * 24));
-  return diff;
+  return daysUntilDateOnly(date);
 }
 
 const cleanPhone = (p) => String(p || '').replace(/\D/g, '');

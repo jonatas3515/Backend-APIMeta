@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import NavIcon from './NavIcons';
 import { supabase } from '../lib/supabaseClient';
 import { apiJson } from '../lib/apiClient';
+import { formatDateOnlyBR, daysUntilDateOnly } from '../lib/dateOnly';
 import DocumentChecklist from './DocumentChecklist';
 import FeeSimulator from './FeeSimulator';
 
@@ -144,15 +145,12 @@ export default function CaseSidebar({ conversationId, userRole }) {
 
   const formatDate = (date) => {
     if (!date) return '-';
-    return new Date(date).toLocaleDateString('pt-BR');
+    return formatDateOnlyBR(date);
   };
 
   const daysUntilDeadline = (date) => {
     if (!date) return null;
-    const today = new Date();
-    const deadline = new Date(date);
-    const diff = Math.ceil((deadline - today) / (1000 * 60 * 60 * 24));
-    return diff;
+    return daysUntilDateOnly(date);
   };
 
   return (
