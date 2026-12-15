@@ -937,6 +937,32 @@ export default async function handler(req, res) {
 
       // Boleto / Neves Costa já processado acima com prioridade sobre intake.
 
+      // ================= ANTI-RAJADA DE IMAGENS =================
+      // O cliente costuma enviar vários prints em poucos segundos (ex.: prints
+      // de uma conversa com a cobradora). TODAS as imagens já foram persistidas
+      // acima (o advogado vê todas no painel do Chat); mas só a primeira da
+      // rajada recebe resposta — as seguintes dentro de ~20s, sem pergunta nova
+      // na legenda, são salvas silenciosamente para não repetir respostas.
+      const IMAGE_BURST_WINDOW_MS = 20 * 1000;
+      const imageHasQuestionCaption = messageType === 'image' && !!textBody &&
+        (/\?/.test(textBody) || /^(quem|qual|quais|como|quando|onde|quanto|por\s*que|porque|o\s*que|oq|cad[eê]|e\s+a[íi]|e\s+isso|pode|consegue|voc[eê]s?|olha|veja)\b/i.test(textBody.trim()));
+      if (messageType === 'image' && !imageHasQuestionCaption) {
+        const nowMs = Date.now();
+        const msgs = activeMessages || [];
+        for (let i = msgs.length - 1; i >= 0; i--) {
+          const m = msgs[i];
+          if (!m || m.sender_type !== 'ai') continue;
+          const repliedAt = new Date(m.created_at).getTime();
+          if (!Number.isFinite(repliedAt) || (nowMs - repliedAt) >= IMAGE_BURST_WINDOW_MS) break;
+          const prev = msgs[i - 1];
+          if (prev && prev.sender_type === 'client' && prev.content_type === 'image') {
+            log('image_burst_reply_suppressed', { replyAgeMs: Math.max(0, nowMs - repliedAt) });
+            return res.status(200).json({ success: true, image_burst_suppressed: true });
+          }
+          break;
+        }
+      }
+
       // Resposta da IA para mídia
       let promptForAI = aiPromptText;
       let isMediaAudio = messageType === 'audio' || messageType === 'video';
@@ -950,13 +976,22 @@ export default async function handler(req, res) {
         if (messageType === 'image' && !visionMedia) {
           // Sem mídia processada: o fallback é determinístico, sem pedir para "contar por texto"
           promptForAI = 'Não foi possível processar a imagem recebida.';
+        } else if (messageType === 'image' && visionMedia) {
+          // Imagem legível (foto/print): o Gemini vê o conteúdo real e decide
+          // pelo contexto — prova de cliente buscando defesa contra terceiros
+          // NÃO é confusão de identidade e jamais gera rejeição.
+          const imgCaption = textBody ? ` Legenda do cliente: "${textBody}".` : '';
+          const imageDefenseRule = assistantProfile.legacyMatrix
+            ? ' Se a imagem for print, documento ou conversa de cobrança, juros, contrato, consórcio ou busca e apreensão de TERCEIROS (banco, financeira, empresa de cobrança como Paschoalotto) enviada para o escritório analisar ou como prova do problema que o cliente quer resolver conosco: trate como CLIENTE REAL buscando defesa jurídica. Confirme o recebimento e resuma em uma ou duas frases o essencial (ex.: cobrança da empresa X, aviso de busca e apreensão), perguntando só o que faltar (ex.: contrato ou número do processo/mandado). NUNCA diga "não temos relação com a empresa", "não intermediamos acordos de terceiros" nem mande "tratar diretamente com a cobradora" nesse cenário. Só use o aviso de falta de vínculo quando a cobrança/boleto for atribuída a "Neves Costa" (sem "&") como se fosse do nosso escritório.'
+            : ' Se a imagem for print, documento ou conversa de cobrança, juros, contrato ou consórcio de terceiros enviada para análise jurídica ou como prova: trate como cliente real buscando ajuda — confirme o recebimento, resuma o essencial e pergunte só o que faltar, sem mandar o cliente "tratar diretamente com a empresa". Só esclareça ausência de vínculo quando a cobrança for atribuída a este escritório.';
+          promptForAI = `O cliente enviou uma imagem (foto, print ou documento).${imgCaption} Analise o conteúdo visual real e responda em uma ou duas frases o que ela mostra, sem inventar dados.${imageDefenseRule}`;
         } else if (messageType === 'document' && visionMedia) {
           // Documento legível (PDF/imagem): o Gemini lê o conteúdo real.
           const docName = documentFilename ? ` chamado "${documentFilename}"` : '';
           const docCaption = documentCaption ? ` Legenda do cliente: "${documentCaption}".` : '';
           const thirdPartyDocumentRule = assistantProfile.legacyMatrix
-            ? ' Se o documento indicar outra empresa (por exemplo, "Neves Costa" sem "&"), esclareça com naturalidade que não temos relação com ela.'
-            : ' Se o documento indicar terceiros, descreva apenas o conteúdo lido e não afirme vínculo sem evidência.';
+            ? ' Se o documento for cobrança, contrato ou print de TERCEIROS (banco, financeira, consórcio, empresa de cobrança) enviado para o escritório analisar ou defender o cliente: trate como CLIENTE REAL buscando defesa — confirme o recebimento, resuma o essencial e pergunte só o que faltar (contrato, número do processo/mandado); NUNCA diga "não temos relação com a empresa" nem mande "tratar diretamente com eles" nesse cenário. Só esclareça que não temos relação com a empresa "Neves Costa" (sem "&") quando o documento ATRIBUIR a cobrança/boleto a esse nome como se fosse do nosso escritório.'
+            : ' Se o documento indicar terceiros, descreva apenas o conteúdo lido e não afirme vínculo sem evidência; se o cliente o enviou para análise jurídica, trate como cliente real buscando ajuda, sem mandar "tratar diretamente com a empresa". Só esclareça ausência de vínculo quando a cobrança for atribuída a este escritório.';
           promptForAI = `O cliente enviou um documento${docName}.${docCaption} Analise o conteúdo do documento anexado e responda em uma ou duas frases o que ele é e quem aparece como emissor, beneficiário ou responsável, sem inventar dados.${thirdPartyDocumentRule}`;
         } else if (isMediaAudio) {
           // Se for áudio/vídeo, tenta transcrever de forma assíncrona (sem bloquear resposta)

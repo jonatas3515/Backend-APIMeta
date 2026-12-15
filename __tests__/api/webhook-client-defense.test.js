@@ -1,0 +1,435 @@
+/**
+ * Regressão: cliente real buscando defesa (Paschoalotto/Consórcio Honda) vs
+ * confusão de identidade "Neves Costa" (sem &), e anti-rajada de imagens.
+ * Cobre o incidente real: 6 prints em 13s rejeitados 6x pelo assistente.
+ * Não envia mensagens reais, não usa PII, não acessa Supabase real.
+ */
+
+process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://synthetic.supabase.co';
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'your_supabase_service_role_key';
+process.env.WEBHOOK_VERIFY_TOKEN = 'your_verify_token';
+process.env.WHATSAPP_TOKEN = 'your_whatsapp_token';
+process.env.WHATSAPP_PHONE_NUMBER_ID = 'MOCK-PHONE-ID-FOR-TESTING';
+process.env.GOOGLE_AI_API_KEY = 'your_google_ai_api_key';
+process.env.NEVES_COSTA_IMAGE_URL = 'https://example.com/Aviso.jpg';
+
+global.__testMessages = [];
+global.__testConversation = null;
+global.__testUpdates = [];
+
+// jsdom não expõe AbortSignal.timeout (usado por lib/whatsapp.js no envio de mídia).
+if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout !== 'function') {
+  AbortSignal.timeout = (ms) => new AbortController().signal;
+}
+
+const CONVERSATION_ID = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+
+jest.mock('@supabase/supabase-js', () => ({
+  createClient: jest.fn(() => {
+    const SYNTHETIC_CONVERSATION = {
+      id: CONVERSATION_ID,
+      client_phone: '5573999998888',
+      client_phone_normalized: '7399998888',
+      client_name: 'Cliente',
+      status: null,
+      mode: null,
+      archived: false,
+      intake_data: {}
+    };
+    const SYNTHETIC_MESSAGE = { id: 1 };
+
+    const context = {
+      table: null,
+      operation: null,
+      writeOperation: null,
+      resultType: 'array',
+      gte: null,
+      eqFilters: []
+    };
+
+    const storageMock = {
+      from: jest.fn(() => ({
+        upload: jest.fn().mockResolvedValue({ data: { path: 'chat-files/test.jpg' }, error: null }),
+        getPublicUrl: jest.fn().mockReturnValue({ data: { publicUrl: 'https://example.com/chat-files/test.jpg' } })
+      }))
+    };
+
+    function resolveData() {
+      if (context.table === 'conversations' && context.resultType === 'object') {
+        return { ...SYNTHETIC_CONVERSATION, ...(global.__testConversation || {}) };
+      }
+      if (context.table === 'conversations' && context.resultType === 'array') return [];
+      if (context.table === 'conversations' && context.operation === 'insert') return SYNTHETIC_CONVERSATION;
+      if (context.table === 'messages' && context.resultType === 'object') return SYNTHETIC_MESSAGE;
+      if (context.table === 'messages' && context.resultType === 'array') {
+        let messages = global.__testMessages || [];
+        if (context.eqFilters.length > 0) {
+          messages = messages.filter(m => context.eqFilters.every(({ field, value }) => m[field] === value));
+        }
+        if (context.gte) {
+          const threshold = new Date(context.gte).getTime();
+          messages = messages.filter(m => new Date(m.created_at).getTime() >= threshold);
+        }
+        return messages;
+      }
+      if (context.table === 'messages' && context.operation === 'insert') return SYNTHETIC_MESSAGE;
+      return null;
+    }
+
+    const proxyTarget = { storage: storageMock };
+
+    const chain = new Proxy(proxyTarget, {
+      get(target, prop) {
+        if (prop === 'storage') return target.storage;
+        if (prop === 'then') {
+          return (onFulfilled) => {
+            const shouldFail = global.__testUpdateShouldFail && context.writeOperation === 'update' && context.table === 'conversations';
+            const error = shouldFail ? { message: 'forced update error' } : null;
+            return onFulfilled({ data: error ? null : resolveData(), error });
+          };
+        }
+        return (...args) => {
+          if (prop === 'from') {
+            context.table = args[0];
+            context.operation = null;
+            context.writeOperation = null;
+            context.resultType = 'array';
+            context.gte = null;
+            context.eqFilters = [];
+          }
+          if (['select', 'insert', 'update', 'delete'].includes(prop)) {
+            context.operation = prop;
+            if (prop !== 'select') {
+              context.writeOperation = prop;
+            }
+            if (prop === 'update' && context.table === 'conversations') {
+              global.__testUpdates.push(args[0]);
+            }
+          }
+          if (prop === 'single') context.resultType = 'object';
+          if (prop === 'limit') context.resultType = 'array';
+          if (prop === 'gte') context.gte = args[1];
+          if (prop === 'eq') context.eqFilters.push({ field: args[0], value: args[1] });
+          return chain;
+        };
+      }
+    });
+
+    return chain;
+  })
+}));
+
+jest.mock('../../lib/knowledge-embeddings', () => ({
+  semanticSearch: jest.fn(async () => ({
+    chunks: []
+  }))
+}));
+
+const { createMocks } = require('node-mocks-http');
+const webhookHandler = require('../../pages/api/webhook').default;
+const { SYSTEM_PROMPT } = require('../../lib/systemPrompt.js');
+const {
+  buildProfileFromSettings,
+  buildLegacyAiPrimaryFullPrompt,
+  renderGenericAiDirectives,
+  renderGenericSystemPrompt
+} = require('../../lib/assistantProfiles.js');
+
+function buildTextPayload(text) {
+  return {
+    object: 'whatsapp_business_account',
+    entry: [{
+      id: 'entry-defense',
+      changes: [{
+        value: {
+          messaging_product: 'whatsapp',
+          metadata: { display_phone_number: '5511999999999', phone_number_id: 'MOCK-PHONE-ID-FOR-TESTING' },
+          contacts: [{ profile: { name: 'Cliente' } }],
+          messages: [{
+            from: '5573999998888',
+            id: `msg-${Math.random().toString(36).slice(2, 10)}`,
+            timestamp: '1234567890',
+            type: 'text',
+            text: { body: text }
+          }]
+        },
+        field: 'messages'
+      }]
+    }]
+  };
+}
+
+function buildImagePayload(caption = '') {
+  const image = { id: 'MEDIA-ID-IMAGE-001' };
+  if (caption) image.caption = caption;
+  return {
+    object: 'whatsapp_business_account',
+    entry: [{
+      id: 'entry-defense-img',
+      changes: [{
+        value: {
+          messaging_product: 'whatsapp',
+          metadata: { display_phone_number: '5511999999999', phone_number_id: 'MOCK-PHONE-ID-FOR-TESTING' },
+          contacts: [{ profile: { name: 'Cliente' } }],
+          messages: [{
+            from: '5573999998888',
+            id: `msg-${Math.random().toString(36).slice(2, 10)}`,
+            timestamp: '1234567890',
+            type: 'image',
+            image
+          }]
+        },
+        field: 'messages'
+      }]
+    }]
+  };
+}
+
+function seedMessage(senderType, contentType, text, ageMs) {
+  return {
+    conversation_id: CONVERSATION_ID,
+    sender_type: senderType,
+    content_type: contentType,
+    text,
+    created_at: new Date(Date.now() - ageMs).toISOString()
+  };
+}
+
+function setupFetchSpy() {
+  return jest.spyOn(global, 'fetch').mockImplementation((url) => {
+    const u = String(url);
+    const baseResponse = (extra) => Promise.resolve({ text: async () => 'error', ...extra });
+    if (u.includes('graph.facebook.com') && u.includes('MEDIA-ID')) {
+      return baseResponse({
+        ok: true,
+        json: async () => ({ url: 'https://example.com/media-content.jpg', mime_type: 'image/jpeg' })
+      });
+    }
+    if (u === 'https://example.com/media-content.jpg') {
+      return baseResponse({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+    }
+    if (u.includes('/media')) {
+      return baseResponse({ ok: true, json: async () => ({ id: 'media-synthetic-001' }) });
+    }
+    if (u.includes('generativelanguage.googleapis.com')) {
+      return baseResponse({
+        ok: true,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: 'Recebi os prints da cobrança da Paschoalotto sobre o Consórcio Honda. Você tem o contrato ou o número do processo para nossos advogados avaliarem?' }] } }]
+        })
+      });
+    }
+    return baseResponse({
+      ok: true,
+      json: async () => ({ messages: [{ id: 'wa-defense-001' }] }),
+      arrayBuffer: async () => new ArrayBuffer(8)
+    });
+  });
+}
+
+const geminiCalls = (spy) => spy.mock.calls.filter(([u]) => String(u).includes('generativelanguage.googleapis.com'));
+const whatsappCalls = (spy) => spy.mock.calls.filter(([u]) => String(u).includes('/messages'));
+const responseData = (res) => typeof res._getData() === 'string' ? JSON.parse(res._getData()) : res._getData();
+
+describe('Cliente real buscando defesa vs confusão de identidade', () => {
+  let fetchSpy;
+
+  beforeEach(() => {
+    global.__testMessages = [];
+    global.__testConversation = { client_name: 'Cliente', intake_data: {} };
+    global.__testUpdates = [];
+    global.__testUpdateShouldFail = false;
+    fetchSpy = setupFetchSpy();
+  });
+
+  afterEach(() => fetchSpy.mockRestore());
+
+  test('relato Paschoalotto/Consórcio Honda por texto NÃO entra no fluxo de identidade nem envia Aviso.jpg', async () => {
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: buildTextPayload('Vim por indicação da Joana. Preciso de ajuda com juros abusivos e cobrança de honorários do consórcio Honda, a Paschoalotto está ameaçando busca e apreensão do veículo')
+    });
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const data = responseData(res);
+    expect(data.neves_costa).not.toBe(true);
+    expect(data.special).not.toBe(true);
+
+    const bodies = whatsappCalls(fetchSpy).map(([, init]) => JSON.parse(init.body));
+    // Nenhuma imagem institucional (Aviso.jpg) foi enviada
+    expect(bodies.find(b => b.type === 'image')).toBeUndefined();
+    // Nenhuma resposta rejeita o cliente ou o manda negociar com a cobradora
+    const joined = bodies.map(b => b.text?.body || '').join(' ');
+    expect(joined).not.toMatch(/não intermediamos acordos de terceiros/i);
+    expect(joined).not.toMatch(/negocie diretamente|trate diretamente com eles/i);
+    expect(joined).not.toMatch(/não temos relação/i);
+  });
+
+  test('diretrizes da matriz e SYSTEM_PROMPT instruem acolher cliente real buscando defesa', () => {
+    expect(SYSTEM_PROMPT).toContain('DISTINÇÃO OBRIGATÓRIA');
+    expect(SYSTEM_PROMPT).toContain('CLIENTE REAL querendo contratar o escritório');
+    expect(SYSTEM_PROMPT).toContain('Paschoalotto');
+    const full = buildLegacyAiPrimaryFullPrompt({ prompt: 'teste', firstTurn: false, greeting: '' });
+    expect(full).toContain('DISTINÇÃO OBRIGATÓRIA');
+    expect(full).toContain('CLIENTE REAL buscando contratação');
+  });
+
+  test('print da Paschoalotto enviado após o assistente pedir documento vai ao Gemini com regra de defesa', async () => {
+    // Histórico: cliente relatou o caso e o assistente pediu o documento
+    global.__testMessages = [
+      seedMessage('client', 'text', 'Vim por indicação da Joana, estou com problema no consórcio Honda', 40000),
+      seedMessage('ai', 'text', 'Você pode nos enviar aqui a foto ou o PDF do documento de cobrança ou do contrato para que nossos advogados avaliem o caso?', 30000)
+    ];
+
+    const { req, res } = createMocks({ method: 'POST', body: buildImagePayload() });
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const calls = geminiCalls(fetchSpy);
+    expect(calls.length).toBeGreaterThan(0);
+    const body = JSON.parse(calls[0][1].body);
+    const promptText = (body.contents?.[0]?.parts || []).map(p => p.text || '').join(' ');
+    // O prompt orienta a tratar como cliente real buscando defesa, nunca rejeitar
+    expect(promptText).toContain('CLIENTE REAL buscando defesa');
+    expect(promptText).toMatch(/NUNCA diga "não temos relação com a empresa"/);
+    // Resposta enviada ao cliente (não foi suprimida: resposta anterior foi a texto)
+    const bodies = whatsappCalls(fetchSpy).map(([, init]) => JSON.parse(init.body));
+    const last = bodies.filter(b => b.type === 'text').pop();
+    expect(last.text.body).toMatch(/Paschoalotto|Consórcio/i);
+  });
+
+  test('confusão real "boleto no nome de vocês" continua disparando aviso institucional (0 regressão)', async () => {
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: buildTextPayload('Recebi um boleto no nome de vocês, é de vocês?')
+    });
+    await webhookHandler(req, res);
+
+    const data = responseData(res);
+    expect(data).toMatchObject({ success: true, neves_costa: true });
+
+    const bodies = whatsappCalls(fetchSpy).map(([, init]) => JSON.parse(init.body));
+    // Imagem institucional enviada (Aviso.jpg flow usa type: 'image' via media id)
+    expect(bodies.find(b => b.type === 'image')).toBeTruthy();
+    const lastText = bodies.filter(b => b.type === 'text').pop();
+    expect(lastText.text.body).toMatch(/não emitimos boletos|não possu[ií]mos cnpj|não fazemos cobranças/i);
+  });
+});
+
+describe('Anti-rajada de imagens (6 prints em 13s)', () => {
+  let fetchSpy;
+
+  beforeEach(() => {
+    global.__testMessages = [];
+    global.__testConversation = { client_name: 'Cliente', intake_data: {} };
+    global.__testUpdates = [];
+    global.__testUpdateShouldFail = false;
+    fetchSpy = setupFetchSpy();
+  });
+
+  afterEach(() => fetchSpy.mockRestore());
+
+  test('2ª imagem em <20s após resposta a imagem é persistida mas NÃO dispara nova resposta', async () => {
+    global.__testMessages = [
+      seedMessage('client', 'image', '', 10000),
+      seedMessage('ai', 'text', 'Recebi o print da cobrança da Paschoalotto sobre o Consórcio Honda.', 8000)
+    ];
+
+    const { req, res } = createMocks({ method: 'POST', body: buildImagePayload() });
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(responseData(res)).toMatchObject({ success: true, image_burst_suppressed: true });
+
+    // Não chamou Gemini nem enviou resposta no WhatsApp
+    expect(geminiCalls(fetchSpy).length).toBe(0);
+    expect(whatsappCalls(fetchSpy).length).toBe(0);
+
+    // Mas a mídia foi baixada da Meta e persistida (storage upload chamado)
+    const metaMediaCalls = fetchSpy.mock.calls.filter(([u]) => String(u).includes('graph.facebook.com') && String(u).includes('MEDIA-ID'));
+    expect(metaMediaCalls.length).toBeGreaterThan(0);
+  });
+
+  test('3ª imagem da rajada também é suprimida enquanto dentro da janela', async () => {
+    global.__testMessages = [
+      seedMessage('client', 'image', '', 12000),
+      seedMessage('ai', 'text', 'Recebi o print da cobrança.', 11000),
+      seedMessage('client', 'image', '', 3000)
+    ];
+
+    const { req, res } = createMocks({ method: 'POST', body: buildImagePayload() });
+    await webhookHandler(req, res);
+
+    expect(responseData(res)).toMatchObject({ image_burst_suppressed: true });
+    expect(geminiCalls(fetchSpy).length).toBe(0);
+    expect(whatsappCalls(fetchSpy).length).toBe(0);
+  });
+
+  test('imagem após >20s volta a responder normalmente', async () => {
+    global.__testMessages = [
+      seedMessage('client', 'image', '', 35000),
+      seedMessage('ai', 'text', 'Recebi o print da cobrança.', 33000)
+    ];
+
+    const { req, res } = createMocks({ method: 'POST', body: buildImagePayload() });
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(responseData(res).image_burst_suppressed).not.toBe(true);
+    expect(geminiCalls(fetchSpy).length).toBeGreaterThan(0);
+    expect(whatsappCalls(fetchSpy).length).toBeGreaterThan(0);
+  });
+
+  test('imagem dentro da janela responde quando a última resposta do bot foi a TEXTO', async () => {
+    global.__testMessages = [
+      seedMessage('client', 'text', 'Vim por indicação da Joana', 15000),
+      seedMessage('ai', 'text', 'Seja bem-vindo! Me conte o que aconteceu.', 12000)
+    ];
+
+    const { req, res } = createMocks({ method: 'POST', body: buildImagePayload() });
+    await webhookHandler(req, res);
+
+    expect(responseData(res).image_burst_suppressed).not.toBe(true);
+    expect(geminiCalls(fetchSpy).length).toBeGreaterThan(0);
+  });
+
+  test('imagem com legenda de pergunta dentro da janela responde normalmente', async () => {
+    global.__testMessages = [
+      seedMessage('client', 'image', '', 10000),
+      seedMessage('ai', 'text', 'Recebi o print da cobrança.', 8000)
+    ];
+
+    const { req, res } = createMocks({ method: 'POST', body: buildImagePayload('o que significa essa ameaça?') });
+    await webhookHandler(req, res);
+
+    expect(responseData(res).image_burst_suppressed).not.toBe(true);
+    expect(geminiCalls(fetchSpy).length).toBeGreaterThan(0);
+  });
+});
+
+describe('Isolamento generic_v1 — regra de defesa sem identidade da matriz', () => {
+  const genericProfile = buildProfileFromSettings({
+    office_id: '11111111-1111-4111-8111-111111111111',
+    profile_key: 'generic_v1',
+    assistant_name: 'Marina',
+    office_display_name: 'Silva & Prado Advocacia',
+    city: 'Porto Seguro',
+    state: 'BA',
+    service_area: 'Direito Civil',
+    website_url: 'https://silvaprado.example.com',
+    identity_notice_enabled: false,
+    feature_identity_notice: false
+  });
+
+  test('diretivas genéricas instruem acolher cliente real sem citar Neves & Costa', () => {
+    const directives = renderGenericAiDirectives(genericProfile, 'REGRA');
+    expect(directives).toContain('CLIENTE BUSCANDO DEFESA');
+    expect(directives).toContain('cliente real buscando ajuda');
+    expect(directives).not.toMatch(/Neves|Jhon|Aviso\.jpg|Itamaraju/i);
+
+    const sys = renderGenericSystemPrompt(genericProfile);
+    expect(sys).toContain('cobrança, juros, contrato, consórcio ou ameaça de terceiros');
+    expect(sys).not.toMatch(/Neves|Jhon|Aviso\.jpg|Itamaraju/i);
+  });
+});
