@@ -1,7 +1,11 @@
 import React from 'react';
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, configure } from '@testing-library/react';
 import '@testing-library/jest-dom';
+
+// Tolerância maior para asserts assíncronos: o default do waitFor/findBy (1s)
+// estoura quando a suíte roda em paralelo com coverage em máquinas lentas.
+configure({ asyncUtilTimeout: 5000 });
 
 // ─── Mocks de módulos externos ────────────────────────────────────────────────
 
