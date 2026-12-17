@@ -212,10 +212,11 @@ function setupFetchSpy() {
       return baseResponse({ ok: true, json: async () => ({ id: 'media-synthetic-001' }) });
     }
     if (u.includes('generativelanguage.googleapis.com')) {
+      const replyText = global.__geminiReply || 'Recebi os prints da cobrança da Paschoalotto sobre o Consórcio Honda. Você tem o contrato ou o número do processo para nossos advogados avaliarem?';
       return baseResponse({
         ok: true,
         json: async () => ({
-          candidates: [{ content: { parts: [{ text: 'Recebi os prints da cobrança da Paschoalotto sobre o Consórcio Honda. Você tem o contrato ou o número do processo para nossos advogados avaliarem?' }] } }]
+          candidates: [{ content: { parts: [{ text: replyText }] } }]
         })
       });
     }
@@ -239,6 +240,7 @@ describe('Cliente real buscando defesa vs confusão de identidade', () => {
     global.__testConversation = { client_name: 'Cliente', intake_data: {} };
     global.__testUpdates = [];
     global.__testUpdateShouldFail = false;
+    global.__geminiReply = null;
     fetchSpy = setupFetchSpy();
   });
 
@@ -325,6 +327,7 @@ describe('Anti-rajada de imagens (6 prints em 13s)', () => {
     global.__testConversation = { client_name: 'Cliente', intake_data: {} };
     global.__testUpdates = [];
     global.__testUpdateShouldFail = false;
+    global.__geminiReply = null;
     fetchSpy = setupFetchSpy();
   });
 
@@ -431,5 +434,109 @@ describe('Isolamento generic_v1 — regra de defesa sem identidade da matriz', (
     const sys = renderGenericSystemPrompt(genericProfile);
     expect(sys).toContain('cobrança, juros, contrato, consórcio ou ameaça de terceiros');
     expect(sys).not.toMatch(/Neves|Jhon|Aviso\.jpg|Itamaraju/i);
+  });
+});
+
+describe('Desculpas curtas e deduplicação de boas-vindas', () => {
+  let fetchSpy;
+
+  beforeEach(() => {
+    global.__testMessages = [];
+    global.__testConversation = { client_name: 'Cliente', intake_data: {} };
+    global.__testUpdates = [];
+    global.__testUpdateShouldFail = false;
+    global.__geminiReply = null;
+    fetchSpy = setupFetchSpy();
+  });
+
+  afterEach(() => fetchSpy.mockRestore());
+
+  test('"Desculpa" recebe resposta breve determinística sem reabrir "em que posso ajudar"', async () => {
+    // Mesma conversa do incidente: esclarecimento de identidade já foi dado
+    global.__testMessages = [
+      seedMessage('client', 'text', 'A sim entendi', 120000),
+      seedMessage('ai', 'text', 'Que bom que ficou claro! Se precisar de ajuda para avaliar alguma proposta de acordo, basta enviar aqui.', 110000)
+    ];
+
+    const { req, res } = createMocks({ method: 'POST', body: buildTextPayload('Desculpa') });
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(responseData(res)).toMatchObject({ success: true, thanks: true });
+
+    // Não chamou Gemini — resposta determinística
+    expect(geminiCalls(fetchSpy).length).toBe(0);
+
+    const bodies = whatsappCalls(fetchSpy).map(([, init]) => JSON.parse(init.body));
+    const last = bodies.filter(b => b.type === 'text').pop();
+    expect(last.text.body).toMatch(/imagina|sem problemas|não se preocupe|disposição|chamar/i);
+    expect(last.text.body).not.toMatch(/como posso ajudar|em que posso ajudar|como podemos ajudar/i);
+  });
+
+  test('"foi mal" também recebe resposta curta sem reabrir atendimento', async () => {
+    const { req, res } = createMocks({ method: 'POST', body: buildTextPayload('foi mal') });
+    await webhookHandler(req, res);
+
+    expect(responseData(res)).toMatchObject({ success: true, thanks: true });
+    expect(geminiCalls(fetchSpy).length).toBe(0);
+    const last = whatsappCalls(fetchSpy).map(([, init]) => JSON.parse(init.body)).filter(b => b.type === 'text').pop();
+    expect(last.text.body).not.toMatch(/como posso ajudar|em que posso ajudar/i);
+  });
+
+  test('detectApology reconhece desculpas e ignora texto sem desculpa', () => {
+    const { detectApology, getApologyReply } = require('../../lib/bot-responses.js');
+    expect(detectApology('Desculpa')).toBe(true);
+    expect(detectApology('foi mal')).toBe(true);
+    expect(detectApology('perdão pela demora')).toBe(true);
+    expect(detectApology('meu caso é urgente')).toBe(false);
+    expect(getApologyReply()).toMatch(/sem problemas|disposição|conte conosco/i);
+  });
+
+  test('primeira mensagem com aviso LGPD NÃO duplica "Seja bem-vindo" quando a IA repete a saudação', async () => {
+    // Reproduz o bug real: Gemini respondeu "Olá! Seja bem-vindo à Neves & Costa
+    // Advocacia..." e o aviso LGPD também já tinha "Seja bem-vindo(a) à...".
+    global.__geminiReply = 'Olá! Seja bem-vindo à Neves & Costa Advocacia e Consultoria. \n\nComo podemos ajudar você hoje?';
+
+    const { req, res } = createMocks({ method: 'POST', body: buildTextPayload('Oi') });
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const bodies = whatsappCalls(fetchSpy).map(([, init]) => JSON.parse(init.body));
+    const last = bodies.filter(b => b.type === 'text').pop();
+    const welcomeCount = (last.text.body.match(/seja\s+bem[-\s]?vindo/gi) || []).length;
+    expect(welcomeCount).toBe(1);
+    expect(last.text.body).toContain('politica-de-privacidade');
+    expect(last.text.body).toContain('Como podemos ajudar você hoje?');
+  });
+
+  test('dedup remove apresentação "Meu nome é Jhon" repetida no primeiro contato', async () => {
+    global.__geminiReply = 'Olá! Meu nome é Jhon, assistente virtual do escritório. Como posso ajudar?';
+
+    const { req, res } = createMocks({ method: 'POST', body: buildTextPayload('Olá') });
+    await webhookHandler(req, res);
+
+    const bodies = whatsappCalls(fetchSpy).map(([, init]) => JSON.parse(init.body));
+    const last = bodies.filter(b => b.type === 'text').pop();
+    const introCount = (last.text.body.match(/meu nome é/gi) || []).length;
+    expect(introCount).toBe(1);
+    expect(last.text.body).toContain('Como posso ajudar?');
+  });
+
+  test('SYSTEM_PROMPT proíbe repetir saudação/apresentação e trata desculpas curtas', () => {
+    expect(SYSTEM_PROMPT).toContain('NUNCA REPITA');
+    expect(SYSTEM_PROMPT).toMatch(/NUNCA escreva "Seja bem-vindo"/);
+    expect(SYSTEM_PROMPT).toContain('Meu nome é Jhon');
+    expect(SYSTEM_PROMPT).toMatch(/desculpar.*frase curta e calorosa/s);
+  });
+
+  test('generic_v1 também instrui anti-duplicação sem citar a matriz', () => {
+    const sys = renderGenericSystemPrompt(buildProfileFromSettings({
+      office_id: '11111111-1111-4111-8111-111111111111',
+      profile_key: 'generic_v1',
+      assistant_name: 'Marina',
+      office_display_name: 'Silva & Prado Advocacia'
+    }));
+    expect(sys).toMatch(/Não repita a saudação de boas-vindas/);
+    expect(sys).not.toMatch(/Neves|Jhon|Itamaraju/i);
   });
 });

@@ -11,7 +11,7 @@ import { withConversationQueue } from '../../lib/conversationQueue';
 import { buildMessageMeta, parseMessageMeta, isInboundProcessed, markInboundProcessed, sortMessagesBySequence } from '../../lib/messageMeta';
 import { uploadMediaToWhatsApp, sendWhatsAppMediaMessage } from '../../lib/whatsapp.js';
 import { evaluateFunnelAutomation, registerFunnelEvent } from '../../lib/funnel-whatsapp.js';
-import { detectThanks, getThanksReply, correctCommonMistakes } from '../../lib/bot-responses.js';
+import { detectThanks, getThanksReply, detectApology, getApologyReply, correctCommonMistakes } from '../../lib/bot-responses.js';
 import { semanticSearch } from '../../lib/knowledge-embeddings.js';
 import { detectNeedsHuman, notifyAdminHandoff, EXPRESS_HUMAN_KEYWORDS } from '../../lib/needsHuman.js';
 import { getDefaultOfficeId } from '../../lib/officeContext.js';
@@ -786,6 +786,11 @@ export default async function handler(req, res) {
       // mensagens curtas: agradecimento embutido em texto maior vai ao Gemini.
       const isThanksOnly = messageType === 'text' && !hasActiveOtherAreaFlow &&
         !identityTriggered && textBody.trim().length <= 30 && detectThanks(textBody);
+      // Desculpas curtas ("desculpa", "foi mal"): mesma resposta breve e
+      // calorosa dos agradecimentos — nunca reabre o atendimento com
+      // "em que posso ajudar?".
+      const isApologyOnly = messageType === 'text' && !hasActiveOtherAreaFlow &&
+        !identityTriggered && !isThanksOnly && textBody.trim().length <= 30 && detectApology(textBody);
       log('boleto_identity_state', { identityTriggered: !!identityTriggered, isThanks: !!isThanksOnly, currentArea: conversation.legal_area || 'none', skippedForActiveFlow: hasActiveOtherAreaFlow });
       if (identityTriggered) {
         log('boleto_handler_selected', { text: textBody.slice(0, 50) });
@@ -897,15 +902,15 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, special: true });
       }
 
-      // Agradecimento sem reincidência de identidade: resposta calorosa curta.
-      if (isThanksOnly && conversation) {
-        const thanksReply = getThanksReply();
+      // Agradecimento/desculpa sem reincidência de identidade: resposta calorosa curta.
+      if ((isThanksOnly || isApologyOnly) && conversation) {
+        const thanksReply = isApologyOnly ? getApologyReply() : getThanksReply();
         const savedThanks = await saveMessage(conversation.id, thanksReply, 'ai', 'text', '', '', outMeta());
         const thanksWaId = await sendWhatsAppMessage(from, thanksReply);
         if (savedThanks && thanksWaId) {
           await supabase.from('messages').update({ wa_message_id: thanksWaId, status: 'sent' }).eq('id', savedThanks.id);
         }
-        log('response_sent', { handler: 'thanks', replyLength: thanksReply.length });
+        log('response_sent', { handler: isApologyOnly ? 'apology' : 'thanks', replyLength: thanksReply.length });
         __stageMs.boleto_ms = Date.now() - __tBoleto;
         logPipelineTiming('thanks');
         return res.status(200).json({ success: true, thanks: true });
@@ -1084,7 +1089,8 @@ export default async function handler(req, res) {
           }
         }
       } else if (conversation && !lgpdAlreadySent && !consentDeclined && !String(aiReply || '').includes('politica-de-privacidade')) {
-        aiReply = `${assistantProfile.lgpdNoticeText}\n\n${aiReply}`;
+        const dedupedReply = stripWelcomeFromReply(aiReply, assistantProfile) || 'Como posso ajudar você hoje?';
+        aiReply = `${assistantProfile.lgpdNoticeText}\n\n${dedupedReply}`;
         const lgpdIntakeData = { ...(conversation.intake_data || {}), consent_request_sent_at: new Date().toISOString() };
         const { error: lgpdError } = await supabase
           .from('conversations')
@@ -2090,6 +2096,27 @@ function questionFingerprint(text) {
     .trim();
   if (!n) return null;
   return crypto.createHash('sha256').update(n).digest('hex').slice(0, 16);
+}
+
+// O aviso de boas-vindas/LGPD já é enviado pelo código na primeira interação.
+// Se a resposta da IA começar repetindo a saudação institucional ("Olá! Seja
+// bem-vindo à X Advocacia...") ou a apresentação do assistente ("Meu nome é
+// Jhon..."), remove a duplicação antes de anexar o aviso — o cliente não deve
+// receber o mesmo acolhimento duas vezes na mesma mensagem.
+function stripWelcomeFromReply(reply, assistantProfile) {
+  let out = String(reply || '').trim();
+  if (!out) return out;
+  const leadingWelcome = /^(?:(?:ol[áa]|oi|opa|e\s+a[íi]|bom\s+dia|boa\s+tarde|boa\s+noite)[^.\n!?]{0,60}[.!?]?\s*)?(?:seja\s+)?bem[-\s]?vindo[as]?(?:\s*\(a\))?[^.!?\n]{0,140}[.!?]?\s*/i;
+  out = out.replace(leadingWelcome, '').trim();
+  // Segunda sentença também pode repetir boas-vindas isolada.
+  out = out.replace(/^(?:seja\s+)?bem[-\s]?vindo[as]?(?:\s*\(a\))?[^.!?\n]{0,140}[.!?]?\s*/i, '').trim();
+  // Apresentação do assistente já presente no aviso LGPD.
+  const assistantName = (assistantProfile?.assistantName || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const introRe = assistantName
+    ? new RegExp(`^(?:(?:ol[áa]|oi)[!.\\n]?\\s*)?meu\\s+nome\\s+[ée]\\s+${assistantName}[^.!?\\n]{0,120}[.!?]?\\s*`, 'i')
+    : /^(?:(?:ol[áa]|oi)[!.\n]?\s*)?meu\s+nome\s+[ée]\s+[^.!?\n]{1,120}[.!?]?\s*/i;
+  out = out.replace(introRe, '').trim();
+  return out;
 }
 
 function buildUserPrompt({ currentText, conversationHistory, knowledgeBlock, facts, lastQuestion, systemVerificationBlock, clientMemoryText = '' }) {
