@@ -1,6 +1,12 @@
 // Setup global mocks and test environment
 require('@testing-library/jest-dom');
 
+// Tolerância maior para asserts assíncronos: o default do waitFor/findBy (1s)
+// estoura quando a suíte roda em paralelo com coverage em máquinas lentas.
+try {
+  require('@testing-library/react').configure({ asyncUtilTimeout: 5000 });
+} catch (_) {}
+
 // Mock environment variables
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'http://localhost:54321';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'MOCK-SERVICE-KEY-FOR-TESTING';
