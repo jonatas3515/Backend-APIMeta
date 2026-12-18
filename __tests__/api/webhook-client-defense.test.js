@@ -540,3 +540,45 @@ describe('Desculpas curtas e deduplicação de boas-vindas', () => {
     expect(sys).not.toMatch(/Neves|Jhon|Itamaraju/i);
   });
 });
+
+describe('Áreas de atuação e formatação compacta', () => {
+  test('SYSTEM_PROMPT proíbe recusar área e orienta resposta simples com especialidades + parceiros', () => {
+    // Incidente real: cliente perguntou a área de atuação e o assistente
+    // respondeu que o escritório "não pode atuar/cobrar" fora das áreas.
+    expect(SYSTEM_PROMPT).toContain('ÁREAS DE ATUAÇÃO');
+    expect(SYSTEM_PROMPT).toMatch(/não atuamos.*não podemos atuar|NUNCA diga "não atuamos"/i);
+    expect(SYSTEM_PROMPT).toContain('mais variadas áreas do Direito');
+    expect(SYSTEM_PROMPT).toContain('escritórios parceiros');
+    // Especialidades declaradas
+    expect(SYSTEM_PROMPT).toMatch(/cível, consumidor, trabalhista e previdenciário/);
+    // Sem afirmar especialistas em tudo
+    expect(SYSTEM_PROMPT).toMatch(/NUNCA afirme que temos especialistas em todas as áreas/);
+  });
+
+  test('generic_v1 instrui nunca recusar área sem citar especialidades da matriz', () => {
+    const profile = buildProfileFromSettings({
+      office_id: '11111111-1111-4111-8111-111111111111',
+      profile_key: 'generic_v1',
+      assistant_name: 'Marina',
+      office_display_name: 'Silva & Prado Advocacia',
+      service_area: 'Direito Civil'
+    });
+    const sys = renderGenericSystemPrompt(profile);
+    const dir = renderGenericAiDirectives(profile, 'REGRA');
+    for (const text of [sys, dir]) {
+      expect(text).toMatch(/não atua|não pode atuar/i);
+      expect(text).toMatch(/mais variadas áreas do Direito/i);
+      expect(text).not.toMatch(/Neves|Jhon|Itamaraju|previdenciário|consumidor/i);
+    }
+    // Com service_area configurada, apresenta como especialidade
+    expect(sys).toContain('Direito Civil');
+  });
+
+  test('saudação seguida de pergunta NÃO deve ser fragmentada em parágrafos', () => {
+    // Incidente real: "Bom dia!\n\nComo posso ajudar você hoje?" — a regra de
+    // arejamento foi aplicada até em mensagens de duas frases curtas.
+    expect(SYSTEM_PROMPT).toMatch(/Bom dia! Como posso ajudar você hoje\?/);
+    expect(SYSTEM_PROMPT).toMatch(/NÃO fragmente mensagens curtas/i);
+    expect(SYSTEM_PROMPT).toMatch(/mesma linha/i);
+  });
+});
