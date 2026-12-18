@@ -224,7 +224,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
               <div className="flex justify-between items-start gap-2">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 mb-0.5">
-                    <p className={`text-sm font-medium truncate ${
+                    <p className={`text-sm truncate ${
                       selectedConversation?.id === conv.id
                         ? 'text-white font-bold'
                         : conv.unread
