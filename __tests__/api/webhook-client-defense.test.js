@@ -581,4 +581,22 @@ describe('Áreas de atuação e formatação compacta', () => {
     expect(SYSTEM_PROMPT).toMatch(/NÃO fragmente mensagens curtas/i);
     expect(SYSTEM_PROMPT).toMatch(/mesma linha/i);
   });
+
+  test('SYSTEM_PROMPT proíbe insistir/justificar saudação quando cliente aponta erro de horário', () => {
+    // Incidente real: cliente estranhou "Boa noite" às 16:47 e o bot insistiu
+    // "pelo horário aqui já anoiteceu" duas vezes, repetindo "Como posso ajudar".
+    expect(SYSTEM_PROMPT).toMatch(/SAUDAÇÃO POR PERÍODO DO DIA/);
+    expect(SYSTEM_PROMPT).toMatch(/NÃO insista.*NÃO justifique/s);
+    expect(SYSTEM_PROMPT).toMatch(/pelo horário aqui/);
+
+    const sys = renderGenericSystemPrompt(buildProfileFromSettings({
+      office_id: '11111111-1111-4111-8111-111111111111',
+      profile_key: 'generic_v1',
+      assistant_name: 'Marina',
+      office_display_name: 'Silva & Prado Advocacia'
+    }));
+    expect(sys).toMatch(/estranhar a saudação/i);
+    expect(sys).toMatch(/não insista nem justifique/i);
+    expect(sys).not.toMatch(/Neves|Jhon|Itamaraju/i);
+  });
 });

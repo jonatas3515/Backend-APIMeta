@@ -20,9 +20,28 @@ describe('bot-responses', () => {
   });
 
   test('getGreeting retorna cumprimento conforme hora', () => {
-    const hour = new Date().getHours();
     const greeting = getGreeting();
     expect(['Bom dia', 'Boa tarde', 'Boa noite']).toContain(greeting);
+  });
+
+  test('getGreeting usa o fuso America/Sao_Paulo, não o fuso do servidor', () => {
+    jest.useFakeTimers();
+    try {
+      // Incidente real: 19:47 UTC = 16:47 em Itamaraju/BA — saudava "Boa noite"
+      jest.setSystemTime(new Date('2026-12-18T19:47:00.000Z'));
+      expect(getGreeting()).toBe('Boa tarde');
+      // 20:35 UTC = 17:35 em SP — ainda tarde
+      jest.setSystemTime(new Date('2026-12-18T20:35:00.000Z'));
+      expect(getGreeting()).toBe('Boa tarde');
+      // 14:00 UTC = 11:00 em SP
+      jest.setSystemTime(new Date('2026-12-18T14:00:00.000Z'));
+      expect(getGreeting()).toBe('Bom dia');
+      // 22:00 UTC = 19:00 em SP
+      jest.setSystemTime(new Date('2026-12-18T22:00:00.000Z'));
+      expect(getGreeting()).toBe('Boa noite');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   test('getThanksReply retorna resposta de agradecimento', () => {

@@ -66,9 +66,9 @@ describe('perfis de assistente — golden byte-for-byte da matriz', () => {
     await askGemini('Pergunta fixa de teste', '[10:00] Cliente: histórico fixo', { intake_data: {} });
     const body = JSON.parse(global.fetch.mock.calls[0][1].body);
 
-    expect(sha256(SYSTEM_PROMPT)).toBe('d9c1af3aa2f49eb8f65a8b38e66042189a4e29149d820aa2dba344ca79b0b3e4');
-    expect(SYSTEM_PROMPT.length).toBe(17076);
-    expect(sha256(body.system_instruction.parts[0].text)).toBe('d9c1af3aa2f49eb8f65a8b38e66042189a4e29149d820aa2dba344ca79b0b3e4');
+    expect(sha256(SYSTEM_PROMPT)).toBe('06de69c2b26fe95768c0fe005f696b0da40539965b663abba921dd942dda2fd8');
+    expect(SYSTEM_PROMPT.length).toBe(17566);
+    expect(sha256(body.system_instruction.parts[0].text)).toBe('06de69c2b26fe95768c0fe005f696b0da40539965b663abba921dd942dda2fd8');
     expect(sha256(body.contents[0].parts[0].text)).toBe('46cfffed1a8817de4a6b3423f5775c1d5efd108fa80c2b3b5e731649def22508');
     expect(body.contents[0].parts[0].text.length).toBe(4060);
   });
