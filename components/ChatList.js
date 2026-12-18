@@ -218,14 +218,18 @@ export default function ChatList({ conversations, selectedConversation, onSelect
               className={`px-3 py-2.5 border-b border-white/[0.04] cursor-pointer transition relative ${
                 selectedConversation?.id === conv.id
                   ? 'bg-[#1E2022] before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-[var(--office-accent)] shadow-sm'
-                  : `hover:bg-[#1E2022]/60 ${conv.client_status === 'spam' ? 'bg-red-950/20' : ''}`
+                  : `${conv.unread ? 'bg-[var(--office-btn-soft-bg)]' : ''} hover:bg-[#1E2022]/60 ${conv.client_status === 'spam' ? 'bg-red-950/20' : ''}`
               }`}
             >
               <div className="flex justify-between items-start gap-2">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 mb-0.5">
                     <p className={`text-sm font-medium truncate ${
-                      selectedConversation?.id === conv.id ? 'text-white font-bold' : 'text-gray-100 font-semibold'
+                      selectedConversation?.id === conv.id
+                        ? 'text-white font-bold'
+                        : conv.unread
+                          ? 'text-[var(--office-accent-fg)] font-bold'
+                          : 'text-gray-100 font-semibold'
                     }`}>
                       {conv.client_name ? getFirstName(conv.client_name) : formatPhone(conv.client_phone)}
                     </p>
@@ -266,7 +270,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-gray-400 truncate mt-0.5">
+                  <p className={`text-xs truncate mt-0.5 ${conv.unread ? 'text-gray-300 font-semibold' : 'text-gray-400'}`}>
                     {conv.messages?.[conv.messages?.length - 1]?.text || 'Sem mensagens'}
                   </p>
                 </div>
@@ -276,7 +280,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
                     className={`inline-flex items-center ${conv.unread ? 'text-[var(--office-accent-fg)]' : 'text-gray-500'}`}
                     title={conv.unread ? 'Não lido' : 'Lido'}
                   >
-                    <NavIcon name="check-double" size={12} />
+                    <NavIcon name="check-double" size={15} strokeWidth={conv.unread ? 2.6 : 1.75} />
                   </span>
                   <button
                     onClick={(e) => {

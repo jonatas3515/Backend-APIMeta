@@ -62,3 +62,31 @@ describe('ChatList - contadores por filtro', () => {
     });
   });
 });
+
+describe('ChatList - destaque de não lidas (tema claro e escuro)', () => {
+  test('conversa não lida tem fundo em tom do tema, nome em destaque e tick grosso', () => {
+    renderChatList();
+    const unreadTick = screen.getByTitle('Não lido');
+    const readTick = screen.getAllByTitle('Lido')[0];
+
+    // Tick maior e mais grosso para não lida; cor do tema do escritório
+    const unreadSvg = unreadTick.querySelector('svg');
+    const readSvg = readTick.querySelector('svg');
+    expect(unreadSvg).toHaveAttribute('stroke-width', '2.6');
+    expect(unreadSvg).toHaveAttribute('width', '15');
+    expect(unreadTick.className).toContain('var(--office-accent-fg)');
+    expect(readSvg).toHaveAttribute('stroke-width', '1.75');
+    expect(readTick.className).toContain('text-gray-500');
+
+    // Linha da conversa não lida recebe o fundo suave do tema (bg var) e nome em negrito/acento
+    const unreadRow = unreadTick.closest('div[class*="cursor-pointer"]');
+    expect(unreadRow.className).toContain('bg-[var(--office-btn-soft-bg)]');
+    const readRow = readTick.closest('div[class*="cursor-pointer"]');
+    expect(readRow.className).not.toContain('bg-[var(--office-btn-soft-bg)]');
+
+    // Nome da conversa não lida em negrito com a cor de destaque do escritório
+    const nameEl = screen.getByText('Ana');
+    expect(nameEl.className).toContain('font-bold');
+    expect(nameEl.className).toContain('var(--office-accent-fg)');
+  });
+});

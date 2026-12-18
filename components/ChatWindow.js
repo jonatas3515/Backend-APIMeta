@@ -1621,8 +1621,8 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                     >
                       {msg.status === 'failed' && <span className="inline-flex items-center gap-1"><NavIcon name="x" size={11} /> Não entregue</span>}
                       {msg.status === 'not_sent' && <span className="inline-flex items-center gap-1"><NavIcon name="ban" size={11} /> Não enviado — revisão necessária</span>}
-                      {msg.status === 'read' && <span className="inline-flex items-center gap-1"><NavIcon name="check-double" size={12} /> Lida</span>}
-                      {msg.status === 'delivered' && <span className="inline-flex items-center gap-1"><NavIcon name="check-double" size={12} /> Entregue</span>}
+                      {msg.status === 'read' && <span className="inline-flex items-center gap-1"><NavIcon name="check-double" size={13} strokeWidth={2.4} /> Lida</span>}
+                      {msg.status === 'delivered' && <span className="inline-flex items-center gap-1"><NavIcon name="check-double" size={13} /> Entregue</span>}
                       {msg.status === 'sent' && <span className="inline-flex items-center gap-1"><NavIcon name="check" size={11} /> Enviado</span>}
                       {msg.status === 'pending' && <span className="inline-flex items-center gap-1"><NavIcon name="hourglass" size={11} /> Enviando...</span>}
                       {msg.status === 'unconfirmed' && <span className="inline-flex items-center gap-1"><NavIcon name="warning" size={11} /> Confirmação pendente</span>}

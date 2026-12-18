@@ -520,10 +520,10 @@ const paths = {
   )
 };
 
-export function NavIcon({ name, size = 16, className = '' }) {
+export function NavIcon({ name, size = 16, className = '', strokeWidth }) {
   const content = paths[name] || paths.dashboard;
   return (
-    <svg {...base} width={size} height={size} className={className}>
+    <svg {...base} width={size} height={size} className={className} strokeWidth={strokeWidth ?? base.strokeWidth}>
       {content}
     </svg>
   );
