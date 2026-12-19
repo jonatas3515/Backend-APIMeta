@@ -321,6 +321,18 @@ html[data-theme="light"] .nc-internal .text-red-300 { color: #991B1B; }
 html[data-theme="light"] .nc-internal .text-red-400 { color: #B91C1C; }
 html[data-theme="light"] .nc-internal .text-red-500 { color: #DC2626; }
 
+/* Âmbar: texto claro pensado p/ fundo escuro não pode ficar ilegível no claro */
+html[data-theme="light"] .nc-internal .text-amber-300,
+html[data-theme="light"] .nc-internal .text-amber-400 { color: #92400E; }
+html[data-theme="light"] .nc-internal .bg-amber-950\/20 { background-color: #FFFBEB; }
+html[data-theme="light"] .nc-internal .bg-amber-950\/40 { background-color: #FEF3C7; }
+html[data-theme="light"] .nc-internal .bg-amber-900\/40 { background-color: #FEF3C7; }
+html[data-theme="light"] .nc-internal .border-amber-800\/50,
+html[data-theme="light"] .nc-internal .border-amber-900\/40 { border-color: #FDE68A; }
+html[data-theme="light"] .nc-internal .border-amber-700\/50,
+html[data-theme="light"] .nc-internal .border-amber-700\/60 { border-color: #FDE68A; }
+html[data-theme="light"] .nc-internal .border-amber-300 { border-color: #F59E0B; }
+
 /* ---- Bordas --------------------------------------------------------------- */
 html[data-theme="light"] .nc-internal .border-white\/\[0\.04\] { border-color: rgba(15, 23, 42, 0.05); }
 html[data-theme="light"] .nc-internal .border-white\/\[0\.06\] { border-color: rgba(15, 23, 42, 0.08); }
