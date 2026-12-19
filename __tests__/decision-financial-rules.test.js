@@ -1,5 +1,6 @@
 import {
   applyFinancialRules,
+  isExtinctionWithoutMerit,
   isJecFirstDegree,
   isSuccumbencySuspendedByJG,
   sanitizeDecisionExtraction
@@ -181,5 +182,82 @@ describe('Integração em sanitizeDecisionExtraction', () => {
     const out = sanitizeDecisionExtraction(p, { caseContext: '', openTasks: [] });
     expect(out.valores.honorarios_percentual).toBeNull();
     expect(out.valores.sucumbencia_bloqueada_jec).toBe(true);
+  });
+});
+
+describe('JEC via caseContext (vara do caso cadastrado)', () => {
+  test('IA sem vara na decisão + caso é Juizado -> sucumbência bloqueada', () => {
+    const p = baseParsed({
+      dados_processo: { vara: null, orgao_julgador: null, classe: 'Cumprimento de Sentença' }
+    });
+    const ctx = 'PROCESSO JÁ CADASTRADO NO SISTEMA DO ESCRITÓRIO:\n- Vara/Órgão Julgador: Vara do Sistema dos Juizados - ITAMARAJU\n- Fase Atual: execucao';
+    const out = applyFinancialRules(p, ctx);
+    expect(out.valores.sucumbencia_bloqueada_jec).toBe(true);
+    expect(out.valores.honorarios_percentual).toBeNull();
+  });
+
+  test('caso de Turma Recursal no contexto -> 2º grau, sucumbência mantida', () => {
+    const p = baseParsed({
+      dados_processo: { vara: null, orgao_julgador: null, classe: 'Recurso Inominado' }
+    });
+    const ctx = '- Vara/Órgão Julgador: Sexta Turma Recursal do Sistema dos Juizados Especiais';
+    const out = applyFinancialRules(p, ctx);
+    expect(out.valores.sucumbencia_bloqueada_jec).toBeUndefined();
+    expect(out.valores.honorarios_percentual).toBe(20);
+  });
+
+  test('contexto sem linha de vara não dispara falso positivo', () => {
+    const p = baseParsed({ dados_processo: { vara: '1ª Vara Cível' } });
+    const out = applyFinancialRules(p, '- Título do Caso: Execução — Fulano\n- Fase Atual: execucao');
+    expect(out.valores.honorarios_percentual).toBe(20);
+  });
+});
+
+describe('Extinção sem resolução do mérito', () => {
+  test('detecta por resumo/tipo (inadequação da via / art. 485 / sem mérito)', () => {
+    const casos = [
+      baseParsed({ resumo: 'Extinto o processo, sem resolução do mérito, por inadequação da via processual eleita.' }),
+      baseParsed({ resumo: 'Julgo extinto o processo com fundamento no art. 485, IV, do CPC.' }),
+      baseParsed({ resultado: 'improcedencia', resumo: 'Arquivado sem julgamento de mérito.' }),
+      baseParsed({ extincao_sem_merito: true })
+    ];
+    for (const p of casos) expect(isExtinctionWithoutMerit(p)).toBe(true);
+    // sentença de mérito normal NÃO é extinção
+    expect(isExtinctionWithoutMerit(baseParsed({ resumo: 'Julgo procedente o pedido.' }))).toBe(false);
+    expect(isExtinctionWithoutMerit(baseParsed({ resumo: 'Julgo improcedente o pedido com resolução de mérito.' }))).toBe(false);
+  });
+
+  test('extinção sem mérito em JEC: sucumbência bloqueada + flag + tarefa de origem', () => {
+    const p = baseParsed({
+      dados_processo: { vara: 'Vara do Sistema dos Juizados', classe: 'Cumprimento de Sentença' },
+      resumo: 'Extinto o cumprimento de sentença, sem resolução do mérito, por inadequação da via — execução deve ser promovida nos autos originários.'
+    });
+    const out = sanitizeDecisionExtraction(p, { caseContext: '', openTasks: [] });
+    expect(out.extincao_sem_merito).toBe(true);
+    expect(out.valores.sucumbencia_bloqueada_jec).toBe(true);
+    expect(out.valores.extincao_sem_merito_observacao).toMatch(/processo de origem/i);
+    expect(out.tarefas_sugeridas.some((t) => /honor[áa]rios contratuais.*processo de origem/i.test(t))).toBe(true);
+  });
+
+  test('extinção sem mérito fora do JEC: flag + tarefa, sem inventar sucumbência', () => {
+    const p = baseParsed({
+      dados_processo: { vara: '1ª Vara Cível' },
+      resumo: 'Extinto o processo, sem resolução do mérito (art. 485, CPC).',
+      valores: { honorarios_percentual: null, honorarios_valor_estimado: null, honorarios_base: null }
+    });
+    const out = sanitizeDecisionExtraction(p, { caseContext: '', openTasks: [] });
+    expect(out.extincao_sem_merito).toBe(true);
+    expect(out.valores.honorarios_percentual).toBeNull();
+    expect(out.tarefas_sugeridas.some((t) => /processo de origem/i.test(t))).toBe(true);
+  });
+
+  test('não duplica tarefa se já existe aberta ou já sugerida', () => {
+    const existente = 'Avaliar o requerimento dos honorários contratuais nos autos do processo de origem (extinção sem resolução do mérito).';
+    const p = baseParsed({
+      dados_processo: { vara: '1ª Vara Cível' },
+      resumo: 'Extinto sem resolução do mérito.'
+    });
+    const out = sanitizeDecisionExtraction(p, { caseContext: '', openTasks: [{ id: 't1', title: existente }] });
+    expect(out.tarefas_sugeridas.filter((t) => /processo de origem/i.test(t)).length).toBe(0);
   });
 });

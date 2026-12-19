@@ -230,6 +230,7 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           `- Título do Caso: ${effectiveCase.title || ''}`,
           `- Número do Processo (CNJ): ${effectiveCase.process_number || ''}`,
           `- Tribunal: ${effectiveCase.court || ''}`,
+          `- Vara/Órgão Julgador: ${(effectiveCase.court_division || effectiveCase.agency || '').trim()}`,
           `- Fase Atual: ${effectiveCase.procedural_step || effectiveCase.status || ''}`,
           `- Polo Representado pelo Escritório: ${representedLabel} ('${roleCode}')`,
           clientName ? `- Nome do Cliente do Escritório: ${clientName}` : '',
@@ -677,8 +678,11 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
           const atoLabel = analysis.tipo_ato || 'Movimentação';
           let newNotes = analysis.resumo ? `[${eventDate} - ${atoLabel}]: ${analysis.resumo.trim()}` : '';
 
+          // Guard determinístico: JEC 1º grau nunca grava sucumbência, mesmo que o
+          // operador digite um percentual manualmente no modal (Art. 55, Lei 9.099/95).
+          const jecBlocked = !!analysis.valores?.sucumbencia_bloqueada_jec;
           const valCond = applyFees && editableCondenacao ? Number(editableCondenacao) : null;
-          const pct = applyFees && editableHonorariosPercentual ? Number(editableHonorariosPercentual) : null;
+          const pct = applyFees && !jecBlocked && editableHonorariosPercentual ? Number(editableHonorariosPercentual) : null;
           const succumbencyValue = valCond && pct ? Number(((valCond * pct) / 100).toFixed(2)) : null;
           let feeManagement = applyFees && (valCond || pct)
             ? buildSuccumbencyFeeManagement(null, {
@@ -828,8 +832,9 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
         }
 
         if (applyFees && (editableCondenacao || editableHonorariosPercentual)) {
+          const jecBlocked = !!analysis.valores?.sucumbencia_bloqueada_jec;
           const valCond = editableCondenacao ? Number(editableCondenacao) : null;
-          const pct = editableHonorariosPercentual ? Number(editableHonorariosPercentual) : null;
+          const pct = !jecBlocked && editableHonorariosPercentual ? Number(editableHonorariosPercentual) : null;
           const finalEst = valCond && pct ? Number(((valCond * pct) / 100).toFixed(2)) : null;
           const hasLegacyFeeTag = typeof targetCase?.notes === 'string' && targetCase.notes.includes('[HONORARIOS:');
           updates.fee_management = buildSuccumbencyFeeManagement(targetCase?.fee_management, {
@@ -1636,9 +1641,11 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                         <input
                           type="number"
                           step="1"
-                          value={editableHonorariosPercentual}
+                          value={analysis?.valores?.sucumbencia_bloqueada_jec ? '' : editableHonorariosPercentual}
                           onChange={(e) => setEditableHonorariosPercentual(e.target.value)}
-                          className="w-full p-1.5 border border-[#2A2D2F] rounded text-xs font-semibold bg-[#181A1B] text-white font-mono"
+                          disabled={!!analysis?.valores?.sucumbencia_bloqueada_jec}
+                          title={analysis?.valores?.sucumbencia_bloqueada_jec ? 'Sem sucumbência em 1º grau de Juizado Especial (Art. 55, Lei 9.099/95)' : undefined}
+                          className="w-full p-1.5 border border-[#2A2D2F] rounded text-xs font-semibold bg-[#181A1B] text-white font-mono disabled:opacity-40 disabled:cursor-not-allowed"
                           placeholder="Ex: 20"
                         />
                         <span className="text-[10px] text-gray-500 mt-0.5 block">
@@ -1758,6 +1765,14 @@ export default function CaseDecisionExtractorModal({ caseItem, allCases = [], on
                         })()}
                       </p>
                     </div>
+
+                    {analysis.extincao_sem_merito === true && (
+                      <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-300" data-testid="extincao-sem-merito-notice">
+                        <p className="text-[11px] text-amber-900 flex items-center gap-1.5">
+                          <NavIcon name="warning" size={12} /> {analysis.valores?.extincao_sem_merito_observacao || 'Processo extinto sem resolução do mérito — honorários contratuais não se presumem devidos neste processo (avaliar requerimento nos autos do processo de origem).'}
+                        </p>
+                      </div>
+                    )}
 
                     {(analysis.valores?.exigibilidade_suspensa_jg || analysis.valores?.sucumbencia_bloqueada_jec || analysis.valores?.justica_gratuita === true) && (
                       <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-300 space-y-1" data-testid="valores-jg-notice">
