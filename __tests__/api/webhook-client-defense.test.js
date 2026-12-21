@@ -212,6 +212,9 @@ function setupFetchSpy() {
       return baseResponse({ ok: true, json: async () => ({ id: 'media-synthetic-001' }) });
     }
     if (u.includes('generativelanguage.googleapis.com')) {
+      if (global.__geminiStatus) {
+        return baseResponse({ ok: false, status: global.__geminiStatus, statusText: 'Forbidden' });
+      }
       const replyText = global.__geminiReply || 'Recebi os prints da cobrança da Paschoalotto sobre o Consórcio Honda. Você tem o contrato ou o número do processo para nossos advogados avaliarem?';
       return baseResponse({
         ok: true,
@@ -598,5 +601,84 @@ describe('Áreas de atuação e formatação compacta', () => {
     expect(sys).toMatch(/estranhar a saudação/i);
     expect(sys).toMatch(/não insista nem justifique/i);
     expect(sys).not.toMatch(/Neves|Jhon|Itamaraju/i);
+  });
+});
+
+describe('Despedidas repetidas e falha de visão', () => {
+  let fetchSpy;
+
+  beforeEach(() => {
+    global.__testMessages = [];
+    global.__testConversation = { client_name: 'Cliente', intake_data: {} };
+    global.__testUpdates = [];
+    global.__testUpdateShouldFail = false;
+    global.__geminiReply = null;
+    global.__geminiStatus = null;
+    fetchSpy = setupFetchSpy();
+  });
+
+  afterEach(() => { fetchSpy.mockRestore(); global.__geminiStatus = null; });
+
+  test('"Obrigado" após despedida com oferta NÃO repete "estamos por aqui/à disposição"', async () => {
+    // Incidente real: "Ok" recebeu "...estou à disposição" e o "Obrigado" seguinte
+    // respondeu "...estamos por aqui" — a MESMA ideia de fechamento duas vezes.
+    global.__testMessages = [
+      seedMessage('client', 'text', 'Ok', 120000),
+      seedMessage('ai', 'text', 'Que ótimo que ficou claro! Se surgir qualquer questão jurídica, estou à disposição.', 110000)
+    ];
+
+    const { req, res } = createMocks({ method: 'POST', body: buildTextPayload('Obrigado') });
+    await webhookHandler(req, res);
+
+    expect(responseData(res)).toMatchObject({ success: true, thanks: true });
+    expect(geminiCalls(fetchSpy).length).toBe(0);
+    const last = whatsappCalls(fetchSpy).map(([, init]) => JSON.parse(init.body)).filter(b => b.type === 'text').pop();
+    expect(last.text.body).toMatch(/nada|imagina|ajudar|prazer/i);
+    // Sem oferta de ajuda repetida: a mensagem anterior já fechou assim
+    expect(last.text.body).not.toMatch(/estamos por aqui|à disposição|é só chamar|conte conosco|se surgir/i);
+  });
+
+  test('"Desculpa" após despedida com oferta também evita repetir o fechamento', async () => {
+    global.__testMessages = [
+      seedMessage('ai', 'text', 'Sem problemas! Qualquer coisa, é só chamar.', 90000)
+    ];
+    const { req, res } = createMocks({ method: 'POST', body: buildTextPayload('desculpa') });
+    await webhookHandler(req, res);
+    const last = whatsappCalls(fetchSpy).map(([, init]) => JSON.parse(init.body)).filter(b => b.type === 'text').pop();
+    expect(last.text.body).not.toMatch(/é só chamar|qualquer coisa|à disposição|conosco/i);
+  });
+
+  test('resposta do Gemini com despedida igual à anterior tem o fechamento removido', async () => {
+    global.__testMessages = [
+      seedMessage('client', 'text', 'Ok', 120000),
+      seedMessage('ai', 'text', 'Perfeito! Se surgir qualquer questão jurídica, estamos por aqui.', 110000)
+    ];
+    // Consentimento já ativo: sem prepend LGPD, o texto medido é a resposta pura.
+    global.__testConversation = { client_name: 'Cliente', intake_data: { consent_request_sent_at: '2026-12-20T00:00:00Z', consent_request_status: 'granted' } };
+    global.__geminiReply = 'Combinado! Se surgir qualquer questão jurídica, estamos por aqui.';
+
+    const { req, res } = createMocks({ method: 'POST', body: buildTextPayload('Então combinado, muito obrigado pela atenção viu') });
+    await webhookHandler(req, res);
+
+    const last = whatsappCalls(fetchSpy).map(([, init]) => JSON.parse(init.body)).filter(b => b.type === 'text').pop();
+    expect(last.text.body).toContain('Combinado!');
+    expect(last.text.body).not.toMatch(/estamos por aqui|se surgir/i);
+  });
+
+  test('falha da API Gemini na imagem responde acolhendo + pedindo descrição (sem "não consegui analisar")', async () => {
+    global.__testMessages = [
+      seedMessage('client', 'text', 'Estou enviando o boleto', 120000)
+    ];
+    global.__testConversation = { client_name: 'Cliente', intake_data: { consent_request_sent_at: '2026-12-20T00:00:00Z', consent_request_status: 'granted' } };
+    global.__geminiStatus = 403; // suspenção de billing/cota do projeto
+
+    const { req, res } = createMocks({ method: 'POST', body: buildImagePayload() });
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const last = whatsappCalls(fetchSpy).map(([, init]) => JSON.parse(init.body)).filter(b => b.type === 'text').pop();
+    expect(last.text.body).toMatch(/Recebi a sua imagem/i);
+    expect(last.text.body).toMatch(/descrever|o que aparece/i);
+    expect(last.text.body).not.toMatch(/Não consegui analisar/i);
   });
 });

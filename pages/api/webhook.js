@@ -11,7 +11,7 @@ import { withConversationQueue } from '../../lib/conversationQueue';
 import { buildMessageMeta, parseMessageMeta, isInboundProcessed, markInboundProcessed, sortMessagesBySequence } from '../../lib/messageMeta';
 import { uploadMediaToWhatsApp, sendWhatsAppMediaMessage } from '../../lib/whatsapp.js';
 import { evaluateFunnelAutomation, registerFunnelEvent } from '../../lib/funnel-whatsapp.js';
-import { detectThanks, getThanksReply, detectApology, getApologyReply, correctCommonMistakes } from '../../lib/bot-responses.js';
+import { detectThanks, getThanksReply, detectApology, getApologyReply, correctCommonMistakes, stripRepeatedClosing } from '../../lib/bot-responses.js';
 import { semanticSearch } from '../../lib/knowledge-embeddings.js';
 import { detectNeedsHuman, notifyAdminHandoff, EXPRESS_HUMAN_KEYWORDS } from '../../lib/needsHuman.js';
 import { getDefaultOfficeId } from '../../lib/officeContext.js';
@@ -902,9 +902,14 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, special: true });
       }
 
+      // Última resposta do assistente: usada para não repetir a mesma
+      // despedida/oferta de ajuda em mensagens consecutivas.
+      const lastAiText = (activeMessages || []).slice().reverse()
+        .find(m => m.sender_type === 'ai' && typeof m.text === 'string' && m.text.trim())?.text || '';
+
       // Agradecimento/desculpa sem reincidência de identidade: resposta calorosa curta.
       if ((isThanksOnly || isApologyOnly) && conversation) {
-        const thanksReply = isApologyOnly ? getApologyReply() : getThanksReply();
+        const thanksReply = isApologyOnly ? getApologyReply(lastAiText) : getThanksReply(lastAiText);
         const savedThanks = await saveMessage(conversation.id, thanksReply, 'ai', 'text', '', '', outMeta());
         const thanksWaId = await sendWhatsAppMessage(from, thanksReply);
         if (savedThanks && thanksWaId) {
@@ -1036,11 +1041,21 @@ export default async function handler(req, res) {
           if (visionMedia) {
             log('vision_response_generated', { responseLength: aiReply?.length || 0 });
           }
-          aiReply = correctCommonMistakes(promptForAI, aiReply, assistantProfile);
+          aiReply = correctCommonMistakes(promptForAI, aiReply, assistantProfile, lastAiText);
+          aiReply = stripRepeatedClosing(aiReply, lastAiText);
         } catch (visionError) {
           if (messageType === 'image') {
-            log('vision_failure_reason', { reason: 'gemini_api_error' });
-            aiReply = 'Não consegui analisar a imagem. Consegue descrever rapidamente o que aparece nela?';
+            const statusMatch = /Gemini:?\s*(\d{3})/.exec(visionError?.message || '');
+            const geminiStatus = statusMatch ? Number(statusMatch[1]) : null;
+            const reason = geminiStatus === 429
+              ? 'gemini_quota_or_rate_limit'
+              : (geminiStatus >= 400 && geminiStatus < 500)
+                ? 'gemini_request_rejected'
+                : geminiStatus
+                  ? 'gemini_server_error'
+                  : 'gemini_api_error';
+            log('vision_failure_reason', { reason, geminiStatus, detail: sanitizeError(visionError) });
+            aiReply = 'Recebi a sua imagem! No momento não consegui ler o conteúdo — consegue descrever em poucas palavras o que aparece nela?';
           } else {
             throw visionError;
           }
