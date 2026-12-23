@@ -6,6 +6,7 @@ import { incrementMetric } from '@/lib/metrics';
 import { getCache, setCache, clearCacheByPrefix } from '@/lib/cache';
 import { applyCaseVisibilityScope, getCaseVisibilityScope, isCaseVisibleToUser } from '@/lib/caseVisibility';
 import { getCaseFeeFinancials, mergeFeeManagementConfig, parseCaseFee, preserveCaseFeeReceiptMetadata } from '@/lib/caseFeeHelper';
+import { autoResyncSyncedEvents } from '@/lib/calendarSyncCore';
 
 const ACTIVE_CLIENT_STATUSES = [
   'ativo',
@@ -680,7 +681,14 @@ async function handlePatch(req, res) {
     }
 
     const reminderSync = await syncCaseFeeReminder(data, req.user);
-    return res.status(200).json(reminderSync.warning ? { ...data, warning: reminderSync.warning } : data);
+
+    const CALENDAR_EVENT_FIELDS = ['title', 'deadline_date', 'case_type', 'legal_area', 'municipality', 'priority'];
+    const calendarWarnings = CALENDAR_EVENT_FIELDS.some((f) => Object.prototype.hasOwnProperty.call(sanitizedUpdates, f))
+      ? (await autoResyncSyncedEvents({ supabaseAdmin: supabase, eventId: id, internalTable: 'cases', internalEvent: data })).warnings
+      : [];
+
+    const warnings = [...(reminderSync.warning ? [reminderSync.warning] : []), ...calendarWarnings];
+    return res.status(200).json(warnings.length ? { ...data, warning: warnings.join(' ') } : data);
   } catch (error) {
     logger('error', 'CASE_UPDATE_ERROR', { userId, caseId: id, httpStatus: 500, durationMs: Date.now() - start });
     return res.status(500).json({ error: 'Erro ao atualizar caso' });

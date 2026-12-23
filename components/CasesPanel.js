@@ -16,6 +16,7 @@ import ExportButtons from './ExportButtons';
 import NavIcon from './NavIcons';
 import { exportCasesExcel } from '../lib/export';
 import CaseCalendarSync from './CaseCalendarSync';
+import CalendarConnectionNotice from './CalendarConnectionNotice';
 import FeeSimulator from './FeeSimulator';
 import CaseProcessMonitoring from './CaseProcessMonitoring';
 import DocumentChecklist from './DocumentChecklist';
@@ -1610,6 +1611,8 @@ export default function CasesPanel({ notice }) {
           <p className="text-sm text-gray-500 mt-1">Crie um novo caso ou ajuste os filtros para começar.</p>
         </div>
       ) : (
+        <>
+        <CalendarConnectionNotice />
         <div className="overflow-x-auto -mx-2 px-2 rounded-xl border border-white/[0.06] bg-[#1B1D1E] shadow-lg">
           <table className="w-full border-collapse">
             <thead>
@@ -1755,6 +1758,7 @@ export default function CasesPanel({ notice }) {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {feeCase && (

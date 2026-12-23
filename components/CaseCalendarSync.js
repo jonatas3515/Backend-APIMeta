@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
+import { getGoogleCalendarIntegration, invalidateCalendarIntegrationCache } from '../lib/calendarIntegrationStatus';
 import { safeError } from '../lib/safeLogger';
 
 export default function CaseCalendarSync({
@@ -27,19 +28,15 @@ export default function CaseCalendarSync({
 
     const load = async () => {
       try {
-        const [integrationData, statusData] = await Promise.all([
-          apiJson('/api/calendar-integrations', { method: 'GET' }),
+        const [integrationStatus, statusData] = await Promise.all([
+          getGoogleCalendarIntegration(),
           apiJson(`/api/calendar-integrations/sync-status?event_id=${eventId}&internal_table=${table}`, { method: 'GET' })
         ]);
 
         if (!mounted) return;
 
-        const googleAny = ((integrationData && integrationData.integrations) || []).find(
-          (i) => i.provider === 'google'
-        );
-        const google = googleAny && googleAny.is_active ? googleAny : null;
-        setConnected(!!google);
-        setDisconnectReason(googleAny && !googleAny.is_active ? (googleAny.last_sync_error || 'Conexão encerrada') : null);
+        setConnected(!!integrationStatus.google);
+        setDisconnectReason(integrationStatus.disconnectReason);
         setStatus(statusData || null);
       } catch (err) {
         safeError('calendar_sync_load_error', err, { component: 'CaseCalendarSync' });
@@ -100,6 +97,7 @@ export default function CaseCalendarSync({
       const serverMessage = payload?.error;
 
       if (statusCode === 401 || payload?.reconnect) {
+        invalidateCalendarIntegrationCache();
         setConnected(false);
         setStatus(null);
         setMessage({ type: 'error', text: serverMessage || 'Conexão com o Google Calendar expirou. Conecte novamente.' });
@@ -136,6 +134,7 @@ export default function CaseCalendarSync({
       const serverMessage = payload?.error;
 
       if (statusCode === 401 || payload?.reconnect) {
+        invalidateCalendarIntegrationCache();
         setConnected(false);
         setStatus(null);
         setMessage({ type: 'error', text: serverMessage || 'Conexão com o Google Calendar expirou. Conecte novamente.' });
@@ -187,7 +186,7 @@ export default function CaseCalendarSync({
           Última sincronização com o Google Calendar: {formatSyncDate(status.synced_at)}
         </div>
         <div className="text-gray-500 mt-0.5 break-words">
-          Alterações feitas no sistema não são enviadas automaticamente ao Google Calendar.
+          Alterações no sistema são enviadas automaticamente ao Google Calendar.
         </div>
       </div>
     );
@@ -198,23 +197,16 @@ export default function CaseCalendarSync({
       {renderStatus()}
 
       {!connected ? (
-        <>
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); handleConnect(e); }}
-            disabled={loading}
-            className="text-left md:text-right text-xs text-blue-500 hover:text-blue-400 font-medium disabled:opacity-50 break-words"
-            title="Conectar Google Calendar para sincronizar"
-            data-testid="connect-button"
-          >
-            Conectar Google Calendar
-          </button>
-          {disconnectReason && (
-            <div className="text-[11px] text-amber-400 break-words" data-testid="disconnect-reason" title={disconnectReason}>
-              Conexão anterior encerrada ({disconnectReason}). Reconecte para voltar a sincronizar.
-            </div>
-          )}
-        </>
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); handleConnect(e); }}
+          disabled={loading}
+          className="text-left md:text-right text-xs text-blue-500 hover:text-blue-400 font-medium disabled:opacity-50 break-words"
+          title={disconnectReason ? `Conexão anterior encerrada (${disconnectReason}). Clique para reconectar.` : 'Conectar Google Calendar para sincronizar'}
+          data-testid="connect-button"
+        >
+          Conectar Google Calendar
+        </button>
       ) : status?.synced ? (
         <div className="flex flex-wrap items-center justify-start md:justify-end gap-2 text-xs" onClick={(e) => e.stopPropagation()}>
           <button

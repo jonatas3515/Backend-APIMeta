@@ -1,6 +1,13 @@
 import { withAuth } from '@/lib/auth';
 import { createClient } from '@supabase/supabase-js';
-import { createGoogleEvent, updateGoogleEvent, deleteGoogleEvent } from '@/lib/googleCalendar';
+import {
+  buildEventTitle,
+  buildEventDescription,
+  syncInternalEventToGoogle,
+  deleteSyncedGoogleEvent
+} from '@/lib/calendarSyncCore';
+
+export { buildEventTitle, buildEventDescription };
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -57,173 +64,39 @@ async function handler(req, res) {
 
   const userId = req.user.id;
 
-  let event = null;
-
   try {
     if (action === 'delete') {
-      // Busca external_id já sincronizado
-      const { data: syncRecord } = await supabaseAdmin
-        .from('calendar_synced_events')
-        .select('external_event_id')
-        .eq('internal_event_id', event_id)
-        .eq('internal_table', internal_table)
-        .eq('provider', provider)
-        .eq('user_id', userId)
-        .single();
-
-      if (syncRecord?.external_event_id) {
-        await deleteGoogleEvent({ supabaseAdmin, userId, eventId: syncRecord.external_event_id });
-        await supabaseAdmin
-          .from('calendar_synced_events')
-          .delete()
-          .eq('internal_event_id', event_id)
-          .eq('internal_table', internal_table)
-          .eq('provider', provider)
-          .eq('user_id', userId);
-      }
-
+      await deleteSyncedGoogleEvent({ supabaseAdmin, userId, eventId: event_id, internalTable: internal_table, provider });
       return res.status(200).json({ success: true, action: 'delete' });
     }
 
-    // Busca evento interno
-    const { data: internalEvent, error: findError } = await supabaseAdmin
-      .from(internal_table)
-      .select('*')
-      .eq('id', event_id)
-      .single();
-
-    if (findError || !internalEvent) {
-      return res.status(404).json({ error: 'Evento interno não encontrado' });
-    }
-
-    // Formata dados do evento para Google
-    event = {
-      title: buildEventTitle(internalEvent, internal_table),
-      description: buildEventDescription(internalEvent, internal_table),
-      event_date: internalEvent.event_date || internalEvent.deadline_date || internalEvent.scheduled_for,
-      event_time: internalEvent.event_time
-    };
-
-    // Verifica se já existe external_id
-    const { data: existingSync } = await supabaseAdmin
-      .from('calendar_synced_events')
-      .select('external_event_id')
-      .eq('internal_event_id', event_id)
-      .eq('internal_table', internal_table)
-      .eq('provider', provider)
-      .eq('user_id', userId)
-      .single();
-
-    let result;
-
-    if (existingSync?.external_event_id) {
-      result = await updateGoogleEvent({
+    try {
+      const result = await syncInternalEventToGoogle({
         supabaseAdmin,
         userId,
-        eventId: existingSync.external_event_id,
-        event
+        eventId: event_id,
+        internalTable: internal_table,
+        provider
       });
-    } else {
-      result = await createGoogleEvent({ supabaseAdmin, userId, event });
+      return res.status(200).json({ success: true, ...result });
+    } catch (error) {
+      if (error.code === 'INTERNAL_EVENT_NOT_FOUND') {
+        return res.status(404).json({ error: 'Evento interno não encontrado' });
+      }
+      if (error.message === 'Erro ao salvar vinculação do evento') {
+        console.error('[CALENDAR-SYNC] Erro ao salvar vinculação:', error.cause || error);
+        return res.status(500).json({ error: 'Erro ao salvar vinculação do evento' });
+      }
+      throw error;
     }
-
-    // Salva/Atualiza vinculação
-    const { error: upsertError } = await supabaseAdmin
-      .from('calendar_synced_events')
-      .upsert({
-        internal_event_id: event_id,
-        internal_table,
-        provider,
-        user_id: userId,
-        external_event_id: result.id,
-        external_calendar_id: 'primary',
-        synced_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        last_sync_status: 'success'
-      }, { onConflict: 'internal_event_id,internal_table,provider' });
-
-    if (upsertError) {
-      console.error('[CALENDAR-SYNC] Erro ao salvar vinculação:', upsertError);
-      return res.status(500).json({ error: 'Erro ao salvar vinculação do evento' });
-    }
-
-    return res.status(200).json({
-      success: true,
-      action: existingSync ? 'update' : 'create',
-      external_event_id: result.id,
-      html_link: result.htmlLink
-    });
-
   } catch (error) {
     if (isGoogleAuthError(error)) {
       return res.status(401).json({ error: GOOGLE_AUTH_MESSAGE, reconnect: true });
     }
 
-    if (error.code === 'GOOGLE_EVENT_NOT_FOUND' && event) {
-      // Evento foi removido do Google: apaga vinculação local e recria
-      await supabaseAdmin
-        .from('calendar_synced_events')
-        .delete()
-        .eq('internal_event_id', event_id)
-        .eq('internal_table', internal_table)
-        .eq('provider', provider)
-        .eq('user_id', userId);
-
-      const result = await createGoogleEvent({ supabaseAdmin, userId, event });
-
-      const { error: upsertError } = await supabaseAdmin
-        .from('calendar_synced_events')
-        .upsert({
-          internal_event_id: event_id,
-          internal_table,
-          provider,
-          user_id: userId,
-          external_event_id: result.id,
-          external_calendar_id: 'primary',
-          synced_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          last_sync_status: 'success'
-        }, { onConflict: 'internal_event_id,internal_table,provider' });
-
-      if (upsertError) {
-        console.error('[CALENDAR-SYNC-EVENT] Erro ao salvar vinculação após recriação:', upsertError);
-        return res.status(500).json({ error: 'Erro ao salvar vinculação do evento' });
-      }
-
-      return res.status(200).json({
-        success: true,
-        action: 'recreate',
-        external_event_id: result.id,
-        html_link: result.htmlLink
-      });
-    }
-
     console.error('[CALENDAR-SYNC-EVENT] Erro:', error.message);
     return res.status(500).json({ error: error.message });
   }
-}
-
-export function buildEventTitle(internalEvent, table) {
-  if (table === 'cases') return `Prazo: ${internalEvent.title || 'Caso #' + internalEvent.id}`;
-  if (table === 'chat_reminders') {
-    const label = internalEvent.title || internalEvent.message || internalEvent.description || 'Lembrete #' + internalEvent.id;
-    return `Lembrete: ${label}`;
-  }
-  if (table === 'case_events') return `${internalEvent.event_type || 'Evento'}: ${internalEvent.description || 'Evento #' + internalEvent.id}`;
-  return 'Evento N&C';
-}
-
-export function buildEventDescription(internalEvent, table) {
-  if (table === 'cases') {
-    return `Caso #${internalEvent.id} - ${internalEvent.case_type || ''}\nÁrea: ${internalEvent.legal_area || ''}\nMunicípio: ${internalEvent.municipality || ''}\nPrioridade: ${internalEvent.priority || ''}`;
-  }
-  if (table === 'chat_reminders') {
-    return internalEvent.message || internalEvent.description || '';
-  }
-  if (table === 'case_events') {
-    return internalEvent.description || '';
-  }
-  return '';
 }
 
 export default withAuth(handler, { minRole: 'estagiario' });

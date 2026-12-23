@@ -7,6 +7,8 @@ import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import CaseCalendarSync from '../components/CaseCalendarSync';
+import CalendarConnectionNotice from '../components/CalendarConnectionNotice';
+import { invalidateCalendarIntegrationCache } from '../lib/calendarIntegrationStatus';
 
 jest.mock('next/router', () => ({
   useRouter: jest.fn()
@@ -38,6 +40,9 @@ const mockGetData = (data) => mockGet.mockResolvedValueOnce(data);
 describe('CaseCalendarSync - estados de sincronização', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGet.mockReset();
+    mockPost.mockReset();
+    invalidateCalendarIntegrationCache();
     mockGet.mockResolvedValue({
       integrations: [
         { provider: 'google', is_active: true }
@@ -88,7 +93,7 @@ describe('CaseCalendarSync - estados de sincronização', () => {
 
     expect(screen.queryByTestId('outdated-warning')).not.toBeInTheDocument();
     expect(screen.getByTestId('sync-status')).toHaveTextContent(
-      'Alterações feitas no sistema não são enviadas automaticamente ao Google Calendar.'
+      'Alterações no sistema são enviadas automaticamente ao Google Calendar.'
     );
   });
 
@@ -184,7 +189,7 @@ describe('CaseCalendarSync - estados de sincronização', () => {
     expect(screen.getByTestId('outdated-warning')).toBeInTheDocument();
   });
 
-  test('integração inativa com erro mostra motivo sob o botão Conectar', async () => {
+  test('integração inativa mostra só o botão Conectar e o aviso único exibe o motivo', async () => {
     mockGetData({
       integrations: [{
         provider: 'google',
@@ -194,25 +199,52 @@ describe('CaseCalendarSync - estados de sincronização', () => {
     });
     mockGetData({ synced: false, provider: null, synced_at: null, last_sync_status: null });
 
-    renderComponent();
+    render(
+      <>
+        <CalendarConnectionNotice />
+        <CaseCalendarSync eventId="case-001" table="cases" deadlineDate="2026-09-15" title="Prazo de recurso" />
+      </>
+    );
 
     await waitFor(() => {
-      const reason = screen.getByTestId('disconnect-reason');
-      expect(reason).toHaveTextContent('Conexão anterior encerrada');
-      expect(reason).toHaveTextContent('invalid_grant');
-      expect(reason).toHaveTextContent('Reconecte para voltar a sincronizar');
+      const notice = screen.getByTestId('calendar-connection-notice');
+      expect(notice).toHaveTextContent('Google Calendar desconectado');
+      expect(notice).toHaveTextContent('invalid_grant');
     });
+
+    const connectButton = screen.getByTestId('connect-button');
+    expect(connectButton).toBeInTheDocument();
+    expect(connectButton.title).toContain('invalid_grant');
+    expect(screen.queryByTestId('disconnect-reason')).not.toBeInTheDocument();
   });
 
-  test('integração inativa sem erro não exibe bloco de motivo', async () => {
+  test('integração inativa sem erro usa motivo genérico no aviso único', async () => {
     mockGetData({ integrations: [{ provider: 'google', is_active: false }] });
     mockGetData({ synced: false, provider: null, synced_at: null, last_sync_status: null });
 
-    renderComponent();
+    render(
+      <>
+        <CalendarConnectionNotice />
+        <CaseCalendarSync eventId="case-001" table="cases" deadlineDate="2026-09-15" title="Prazo de recurso" />
+      </>
+    );
 
     await waitFor(() => {
-      expect(screen.getByTestId('disconnect-reason')).toHaveTextContent('Conexão encerrada');
+      expect(screen.getByTestId('calendar-connection-notice')).toHaveTextContent('Conexão encerrada');
     });
+    expect(screen.getByTestId('connect-button')).toBeInTheDocument();
+  });
+
+  test('integração ativa não exibe aviso de desconexão', async () => {
+    mockGetData({ integrations: [{ provider: 'google', is_active: true }] });
+    mockGetData({ synced: false, provider: null, synced_at: null, last_sync_status: null });
+
+    render(<CalendarConnectionNotice />);
+
+    await waitFor(() => {
+      expect(mockGet).toHaveBeenCalled();
+    });
+    expect(screen.queryByTestId('calendar-connection-notice')).not.toBeInTheDocument();
   });
 
   test('sem integração alguma exibe só o botão Conectar', async () => {
@@ -225,6 +257,28 @@ describe('CaseCalendarSync - estados de sincronização', () => {
       expect(screen.getByTestId('connect-button')).toBeInTheDocument();
     });
     expect(screen.queryByTestId('disconnect-reason')).not.toBeInTheDocument();
+  });
+
+  test('várias linhas compartilham uma única consulta de integração', async () => {
+    mockGetData({ integrations: [{ provider: 'google', is_active: true }] });
+    mockGetData({ synced: false, provider: null, synced_at: null, last_sync_status: null });
+    mockGetData({ synced: false, provider: null, synced_at: null, last_sync_status: null });
+    mockGetData({ synced: false, provider: null, synced_at: null, last_sync_status: null });
+
+    render(
+      <>
+        <CaseCalendarSync eventId="c1" table="cases" deadlineDate="2026-09-15" title="A" />
+        <CaseCalendarSync eventId="c2" table="cases" deadlineDate="2026-09-16" title="B" />
+        <CaseCalendarSync eventId="c3" table="cases" deadlineDate="2026-09-17" title="C" />
+      </>
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId('sync-button')).toHaveLength(3);
+    });
+
+    const integrationCalls = mockGet.mock.calls.filter(([url]) => url === '/api/calendar-integrations');
+    expect(integrationCalls).toHaveLength(1);
   });
 
   test('DOM não contém IDs ou URLs sensíveis do calendário', async () => {

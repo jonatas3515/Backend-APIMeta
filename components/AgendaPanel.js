@@ -12,6 +12,7 @@ import ExportButtons from './ExportButtons';
 import { useAuth } from '../lib/useAuth';
 import { exportAgendaPdf, exportAgendaExcel } from '../lib/export';
 import CaseCalendarSync from './CaseCalendarSync';
+import CalendarConnectionNotice from './CalendarConnectionNotice';
 import NavIcon from './NavIcons';
 
 export default function AgendaPanel() {
@@ -506,6 +507,7 @@ export default function AgendaPanel() {
           <p className="text-center text-gray-500">Nenhum prazo ou lembrete para este período</p>
         ) : (
           <div className="space-y-6">
+            <CalendarConnectionNotice />
             {Object.entries(agenda.by_day || {})
               .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
               .map(([date, items]) => (
