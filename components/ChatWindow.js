@@ -19,6 +19,7 @@ import { navigateToCase, buildInternalUrl } from '../lib/router';
 import { FUNNEL_STAGES, normalizeFunnelStage } from '../lib/funnelStages';
 import { sortMessagesBySequence } from '../lib/messageMeta';
 import { resolveMediaKind, getFileExtension, normalizeWhatsAppMime, MEDIA_MAX_BYTES } from '../lib/mediaKind';
+import LinkifiedText, { collectUrlsFromMessages } from './LinkifiedText';
 
 function hashId(value) {
   let h = 0xdeadbeef;
@@ -973,6 +974,35 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
     });
   }, [visibleMessages.length, conversation.id]);
 
+  // Checagem de segurança dos links visíveis (Google Safe Browsing).
+  // O endpoint responde configured=false quando não há chave — nesse caso
+  // o badge heurístico por domínio já é suficiente.
+  const [linkCheckResults, setLinkCheckResults] = useState({});
+  const checkedUrlsRef = useRef(new Set());
+  useEffect(() => {
+    const urls = collectUrlsFromMessages(visibleMessages)
+      .filter(u => !checkedUrlsRef.current.has(u));
+    if (urls.length === 0) return;
+    urls.forEach(u => checkedUrlsRef.current.add(u));
+    let cancelled = false;
+    apiCall('/api/link-check', {
+      method: 'POST',
+      body: JSON.stringify({ urls }),
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (cancelled || !data?.results) return;
+        const flagged = Object.fromEntries(
+          Object.entries(data.results).filter(([, v]) => v && v.safe === false)
+        );
+        if (Object.keys(flagged).length > 0) {
+          setLinkCheckResults(prev => ({ ...prev, ...flagged }));
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [visibleMessages]);
+
   if (loading) {
     return (
       <div className="flex-1 flex items-center justify-center bg-[#181A1B] text-gray-400">
@@ -1546,7 +1576,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
               )}
               
               {msg.text && msg.content_type !== 'document' && !(msg.content_type === 'image' && (msg.text.startsWith('[') || msg.text === 'Imagem enviada')) && !(msg.content_type === 'audio' && msg.media_url && (msg.text === '[Áudio enviado]' || msg.text?.startsWith('[Áudio/vídeo enviado'))) && (
-                <p className="text-sm text-gray-100 leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                <LinkifiedText text={msg.text} checkResults={linkCheckResults} className="text-sm text-gray-100 leading-relaxed whitespace-pre-wrap" />
               )}
 
               {/* Status e resumo de mídia (apenas para mídias recebidas) */}

@@ -66,11 +66,11 @@ describe('perfis de assistente — golden byte-for-byte da matriz', () => {
     await askGemini('Pergunta fixa de teste', '[10:00] Cliente: histórico fixo', { intake_data: {} });
     const body = JSON.parse(global.fetch.mock.calls[0][1].body);
 
-    expect(sha256(SYSTEM_PROMPT)).toBe('40ab0610bc3d5b4a2f57167483a7ee6a10c0f10a1337449a574291eb3bfb4237');
-    expect(SYSTEM_PROMPT.length).toBe(17830);
-    expect(sha256(body.system_instruction.parts[0].text)).toBe('40ab0610bc3d5b4a2f57167483a7ee6a10c0f10a1337449a574291eb3bfb4237');
-    expect(sha256(body.contents[0].parts[0].text)).toBe('bcc0137dd64b306125131e4d17b0105834d29b19051b0b32fb98761954d4e23f');
-    expect(body.contents[0].parts[0].text.length).toBe(4205);
+    expect(sha256(SYSTEM_PROMPT)).toBe('8022f107e43a783bc873e157ce023ca615d172025be000b0f3552fbb60438055');
+    expect(SYSTEM_PROMPT.length).toBe(18637);
+    expect(sha256(body.system_instruction.parts[0].text)).toBe('8022f107e43a783bc873e157ce023ca615d172025be000b0f3552fbb60438055');
+    expect(sha256(body.contents[0].parts[0].text)).toBe('91693170f625d14f841cc2451d2bb8e2000beb10eab7360cce033040cf09b869');
+    expect(body.contents[0].parts[0].text.length).toBe(4698);
   });
 
   test('fullPrompt de fallback da matriz preserva hash capturado antes da refatoração', async () => {

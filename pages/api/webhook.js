@@ -12,6 +12,7 @@ import { buildMessageMeta, parseMessageMeta, isInboundProcessed, markInboundProc
 import { uploadMediaToWhatsApp, sendWhatsAppMediaMessage } from '../../lib/whatsapp.js';
 import { evaluateFunnelAutomation, registerFunnelEvent } from '../../lib/funnel-whatsapp.js';
 import { detectThanks, getThanksReply, detectApology, getApologyReply, correctCommonMistakes, stripRepeatedClosing } from '../../lib/bot-responses.js';
+import { buildLinkContextBlock } from '../../lib/link-utils.js';
 import { semanticSearch } from '../../lib/knowledge-embeddings.js';
 import { detectNeedsHuman, notifyAdminHandoff, EXPRESS_HUMAN_KEYWORDS } from '../../lib/needsHuman.js';
 import { getDefaultOfficeId } from '../../lib/officeContext.js';
@@ -975,6 +976,19 @@ export default async function handler(req, res) {
 
       // Resposta da IA para mídia
       let promptForAI = aiPromptText;
+
+      // Links enviados como texto: enriquece o contexto da IA. Para provedores
+      // de vídeo conhecidos (allowlist) busca título/canal via oEmbed; para os
+      // demais informa o domínio classificado — sem fetch de URL arbitrária.
+      if (messageType === 'text') {
+        try {
+          const linkBlock = await buildLinkContextBlock(textBody);
+          if (linkBlock) promptForAI = `${promptForAI}\n\n${linkBlock}`;
+        } catch (linkErr) {
+          log('link_context_error', { error: linkErr?.message });
+        }
+      }
+
       let isMediaAudio = messageType === 'audio' || messageType === 'video';
       const isPlaceholderCaption = !textBody ||
         textBody === '[Áudio enviado]' ||

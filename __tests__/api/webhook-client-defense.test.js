@@ -211,6 +211,13 @@ function setupFetchSpy() {
     if (u.includes('/media')) {
       return baseResponse({ ok: true, json: async () => ({ id: 'media-synthetic-001' }) });
     }
+    if (u.includes('/oembed')) {
+      const oembedData = global.__oembedResponse || { title: 'Golpe do boleto falso explicado', author_name: 'Canal Exemplo' };
+      if (global.__oembedStatus) {
+        return baseResponse({ ok: false, status: global.__oembedStatus, statusText: 'Not Found' });
+      }
+      return baseResponse({ ok: true, json: async () => oembedData });
+    }
     if (u.includes('generativelanguage.googleapis.com')) {
       if (global.__geminiStatus) {
         return baseResponse({ ok: false, status: global.__geminiStatus, statusText: 'Forbidden' });
@@ -680,5 +687,86 @@ describe('Despedidas repetidas e falha de visão', () => {
     expect(last.text.body).toMatch(/Recebi a sua imagem/i);
     expect(last.text.body).toMatch(/descrever|o que aparece/i);
     expect(last.text.body).not.toMatch(/Não consegui analisar/i);
+  });
+});
+
+describe('Links enviados pelo cliente', () => {
+  let fetchSpy;
+
+  beforeEach(() => {
+    global.__testMessages = [];
+    global.__testConversation = { client_name: 'Cliente', intake_data: {} };
+    global.__testUpdates = [];
+    global.__testUpdateShouldFail = false;
+    global.__geminiReply = null;
+    global.__geminiStatus = null;
+    global.__oembedResponse = null;
+    global.__oembedStatus = null;
+    fetchSpy = setupFetchSpy();
+  });
+
+  afterEach(() => fetchSpy.mockRestore());
+
+  test('link do YouTube enriquece o prompt com título/canal via oEmbed', async () => {
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: buildTextPayload('Olha esse vídeo https://youtu.be/cN1pRFVcY88?si=ZL2ZrY6rPFCqiXdw que achei')
+    });
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const calls = geminiCalls(fetchSpy);
+    expect(calls.length).toBeGreaterThan(0);
+    const body = JSON.parse(calls[0][1].body);
+    const promptText = (body.contents?.[0]?.parts || []).map(p => p.text || '').join(' ');
+    expect(promptText).toContain('[CONTEXTO DE LINK RECEBIDO]');
+    expect(promptText).toContain('YouTube');
+    expect(promptText).toContain('Golpe do boleto falso explicado');
+    expect(promptText).toContain('Canal Exemplo');
+    // A resposta da IA foi enviada normalmente
+    expect(whatsappCalls(fetchSpy).length).toBeGreaterThan(0);
+  });
+
+  test('link de domínio desconhecido informa a classificação sem fetch externo', async () => {
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: buildTextPayload('veja isso https://site-estranho-exemplo.xyz/pagina por favor')
+    });
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const calls = geminiCalls(fetchSpy);
+    expect(calls.length).toBeGreaterThan(0);
+    const body = JSON.parse(calls[0][1].body);
+    const promptText = (body.contents?.[0]?.parts || []).map(p => p.text || '').join(' ');
+    expect(promptText).toContain('[CONTEXTO DE LINK RECEBIDO]');
+    expect(promptText).toContain('site-estranho-exemplo.xyz');
+    // Sem chamada oEmbed para domínios fora da allowlist (sem SSRF)
+    const oembedCalls = fetchSpy.mock.calls.filter(([u]) => String(u).includes('/oembed'));
+    expect(oembedCalls.length).toBe(0);
+  });
+
+  test('texto sem link não gera bloco de contexto', async () => {
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: buildTextPayload('Vim por indicação da Joana. Preciso de ajuda com juros abusivos e parcelas do consórcio Honda')
+    });
+    await webhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const calls = geminiCalls(fetchSpy);
+    expect(calls.length).toBeGreaterThan(0);
+    const body = JSON.parse(calls[0][1].body);
+    const promptText = (body.contents?.[0]?.parts || []).map(p => p.text || '').join(' ');
+    expect(promptText).not.toContain('[CONTEXTO DE LINK RECEBIDO]');
+  });
+
+  test('regras de prompt instruem anti-loop e uso do contexto de link', () => {
+    expect(SYSTEM_PROMPT).toContain('CONTEXTO JÁ FORNECIDO');
+    expect(SYSTEM_PROMPT).toContain('NÃO RE-PERGUNTE');
+    expect(SYSTEM_PROMPT).toContain('[CONTEXTO DE LINK RECEBIDO]');
+    const full = buildLegacyAiPrimaryFullPrompt({ prompt: 'teste', firstTurn: false, greeting: '' });
+    expect(full).toContain('CONTEXTO JÁ FORNECIDO');
+    expect(full).toContain('LINKS RECEBIDOS');
   });
 });
