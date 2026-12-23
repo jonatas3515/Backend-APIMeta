@@ -13,6 +13,7 @@ export default function CaseCalendarSync({
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState(null);
   const [message, setMessage] = useState(null);
+  const [disconnectReason, setDisconnectReason] = useState(null);
 
   const provider = 'google';
 
@@ -33,10 +34,12 @@ export default function CaseCalendarSync({
 
         if (!mounted) return;
 
-        const google = ((integrationData && integrationData.integrations) || []).find(
-          (i) => i.provider === 'google' && i.is_active
+        const googleAny = ((integrationData && integrationData.integrations) || []).find(
+          (i) => i.provider === 'google'
         );
+        const google = googleAny && googleAny.is_active ? googleAny : null;
         setConnected(!!google);
+        setDisconnectReason(googleAny && !googleAny.is_active ? (googleAny.last_sync_error || 'Conexão encerrada') : null);
         setStatus(statusData || null);
       } catch (err) {
         safeError('calendar_sync_load_error', err, { component: 'CaseCalendarSync' });
@@ -195,16 +198,23 @@ export default function CaseCalendarSync({
       {renderStatus()}
 
       {!connected ? (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); handleConnect(e); }}
-          disabled={loading}
-          className="text-left md:text-right text-xs text-blue-500 hover:text-blue-400 font-medium disabled:opacity-50 break-words"
-          title="Conectar Google Calendar para sincronizar"
-          data-testid="connect-button"
-        >
-          Conectar Google Calendar
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); handleConnect(e); }}
+            disabled={loading}
+            className="text-left md:text-right text-xs text-blue-500 hover:text-blue-400 font-medium disabled:opacity-50 break-words"
+            title="Conectar Google Calendar para sincronizar"
+            data-testid="connect-button"
+          >
+            Conectar Google Calendar
+          </button>
+          {disconnectReason && (
+            <div className="text-[11px] text-amber-400 break-words" data-testid="disconnect-reason" title={disconnectReason}>
+              Conexão anterior encerrada ({disconnectReason}). Reconecte para voltar a sincronizar.
+            </div>
+          )}
+        </>
       ) : status?.synced ? (
         <div className="flex flex-wrap items-center justify-start md:justify-end gap-2 text-xs" onClick={(e) => e.stopPropagation()}>
           <button

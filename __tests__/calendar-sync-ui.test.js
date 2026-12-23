@@ -184,6 +184,49 @@ describe('CaseCalendarSync - estados de sincronização', () => {
     expect(screen.getByTestId('outdated-warning')).toBeInTheDocument();
   });
 
+  test('integração inativa com erro mostra motivo sob o botão Conectar', async () => {
+    mockGetData({
+      integrations: [{
+        provider: 'google',
+        is_active: false,
+        last_sync_error: 'invalid_grant: Token has been expired or revoked.'
+      }]
+    });
+    mockGetData({ synced: false, provider: null, synced_at: null, last_sync_status: null });
+
+    renderComponent();
+
+    await waitFor(() => {
+      const reason = screen.getByTestId('disconnect-reason');
+      expect(reason).toHaveTextContent('Conexão anterior encerrada');
+      expect(reason).toHaveTextContent('invalid_grant');
+      expect(reason).toHaveTextContent('Reconecte para voltar a sincronizar');
+    });
+  });
+
+  test('integração inativa sem erro não exibe bloco de motivo', async () => {
+    mockGetData({ integrations: [{ provider: 'google', is_active: false }] });
+    mockGetData({ synced: false, provider: null, synced_at: null, last_sync_status: null });
+
+    renderComponent();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('disconnect-reason')).toHaveTextContent('Conexão encerrada');
+    });
+  });
+
+  test('sem integração alguma exibe só o botão Conectar', async () => {
+    mockGetData({ integrations: [] });
+    mockGetData({ synced: false, provider: null, synced_at: null, last_sync_status: null });
+
+    renderComponent();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('connect-button')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('disconnect-reason')).not.toBeInTheDocument();
+  });
+
   test('DOM não contém IDs ou URLs sensíveis do calendário', async () => {
     mockGetData({ integrations: [{ provider: 'google', is_active: true }] });
     mockGetData({

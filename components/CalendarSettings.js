@@ -153,7 +153,21 @@ export default function CalendarSettings() {
     }
   };
 
-  const isConnected = (provider) => integrations.find((i) => i.provider === provider);
+  const integrationFor = (provider) => integrations.find((i) => i.provider === provider);
+  const isConnected = (provider) => !!integrationFor(provider)?.is_active;
+  const disconnectedWithError = (provider) => {
+    const i = integrationFor(provider);
+    return i && !i.is_active && i.last_sync_error ? i : null;
+  };
+
+  const formatDateTime = (value) => {
+    try {
+      const d = new Date(value);
+      return isNaN(d.getTime()) ? value : d.toLocaleString('pt-BR');
+    } catch {
+      return value;
+    }
+  };
 
   if (loading) {
     return <p className="text-sm text-gray-500">Carregando configurações...</p>;
@@ -172,13 +186,13 @@ export default function CalendarSettings() {
             <div>
               <h4 className="font-medium text-white">Google Calendar</h4>
               <p className="text-xs text-gray-500">
-                {isConnected('google') ? `Conectado - ${isConnected('google').email}` : 'Configuração pendente'}
+                {isConnected('google') ? `Conectado - ${integrationFor('google').email}` : 'Configuração pendente'}
               </p>
             </div>
             {isConnected('google') ? (
               <div className="flex flex-col sm:flex-row gap-2">
                 <span className="text-sm nc-badge nc-badge-emerald px-2 py-1 rounded inline-flex items-center gap-1.5">
-                  <NavIcon name="check" size={12} /> Conectado{isConnected('google').email ? ` - ${isConnected('google').email}` : ''}
+                  <NavIcon name="check" size={12} /> Conectado{integrationFor('google').email ? ` - ${integrationFor('google').email}` : ''}
                 </span>
                 <button
                   onClick={() => handleDisconnect('google')}
@@ -197,6 +211,26 @@ export default function CalendarSettings() {
               </button>
             )}
           </div>
+
+          {disconnectedWithError('google') && (
+            <div className="mx-4 -mt-1 mb-4 p-3 rounded-lg bg-amber-950/20 border border-amber-800/50 text-xs space-y-1.5">
+              <p className="font-medium text-amber-300 flex items-center gap-1.5">
+                <NavIcon name="warning" size={13} /> A conexão anterior foi encerrada pelo Google
+              </p>
+              <p className="text-gray-300">Motivo registrado: {disconnectedWithError('google').last_sync_error}</p>
+              {/invalid_grant|expired|revoked/i.test(disconnectedWithError('google').last_sync_error || '') && (
+                <p className="text-gray-400">
+                  Dica: quando o app OAuth do Google está em modo "Testing" (Teste), os tokens expiram em 7 dias.
+                  Se o app já foi publicado em "Produção" no Google Cloud Console, basta clicar em Conectar uma vez —
+                  o novo token não expira. Se já está em produção e o problema voltar, verifique se o acesso não foi
+                  revogado em myaccount.google.com/permissions.
+                </p>
+              )}
+              {disconnectedWithError('google').connected_at && (
+                <p className="text-gray-500">Última conexão: {formatDateTime(disconnectedWithError('google').connected_at)}</p>
+              )}
+            </div>
+          )}
 
           <div className="p-4 border border-gray-800 rounded-xl bg-[#1B1D1E] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
