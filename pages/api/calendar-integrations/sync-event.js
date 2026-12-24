@@ -48,7 +48,7 @@ async function handler(req, res) {
     });
   }
 
-  const { event_id, internal_table, action = 'sync', provider } = req.body || {};
+  const { event_id, internal_table, action = 'sync', provider, meet } = req.body || {};
 
   if (!event_id || !internal_table) {
     return res.status(400).json({ error: 'event_id e internal_table são obrigatórios' });
@@ -76,7 +76,8 @@ async function handler(req, res) {
         userId,
         eventId: event_id,
         internalTable: internal_table,
-        provider
+        provider,
+        meet: meet === undefined ? undefined : !!meet
       });
       return res.status(200).json({ success: true, ...result });
     } catch (error) {

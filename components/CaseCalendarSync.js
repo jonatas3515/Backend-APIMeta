@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { getGoogleCalendarIntegration, invalidateCalendarIntegrationCache } from '../lib/calendarIntegrationStatus';
 import { safeError } from '../lib/safeLogger';
+import NavIcon from './NavIcons';
 
 export default function CaseCalendarSync({
   eventId,
@@ -16,6 +17,7 @@ export default function CaseCalendarSync({
   const [status, setStatus] = useState(null);
   const [message, setMessage] = useState(null);
   const [disconnectReason, setDisconnectReason] = useState(null);
+  const [meetOptIn, setMeetOptIn] = useState(false);
 
   const provider = 'google';
 
@@ -72,25 +74,30 @@ export default function CaseCalendarSync({
     }
   };
 
-  const handleSync = async () => {
+  const handleSync = async (withMeet) => {
     if (!eventId || loading) return;
     setLoading(true);
     setMessage(null);
     try {
-      await apiJson('/api/calendar-integrations/sync-event', {
+      const payload = {
+        event_id: eventId,
+        internal_table: table,
+        provider,
+        action: 'sync'
+      };
+      const meetRequested = withMeet === true || (withMeet === undefined && !status?.synced && meetOptIn);
+      if (withMeet !== undefined || meetRequested) payload.meet = withMeet === undefined ? meetOptIn : !!withMeet;
+
+      const data = await apiJson('/api/calendar-integrations/sync-event', {
         method: 'POST',
-        body: JSON.stringify({
-          event_id: eventId,
-          internal_table: table,
-          provider,
-          action: 'sync'
-        })
+        body: JSON.stringify(payload)
       });
 
       setStatus({
         synced: true,
         synced_at: new Date().toISOString(),
-        last_sync_status: 'success'
+        last_sync_status: 'success',
+        meet_link: data?.meet_link || status?.meet_link || null
       });
       setMessage({ type: 'success', text: 'Sincronizado com o Google Calendar' });
     } catch (err) {
@@ -129,6 +136,7 @@ export default function CaseCalendarSync({
       });
 
       setStatus(null);
+      setMeetOptIn(false);
       setMessage({ type: 'success', text: 'Removido do Google Calendar' });
     } catch (err) {
       safeError('calendar_delete_event_error', err, { component: 'CaseCalendarSync' });
@@ -225,7 +233,7 @@ export default function CaseCalendarSync({
         <div className="flex flex-wrap items-center justify-start md:justify-end gap-2 text-xs" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
-            onClick={(e) => { e.stopPropagation(); handleSync(e); }}
+            onClick={(e) => { e.stopPropagation(); handleSync(); }}
             disabled={loading}
             className="text-blue-500 hover:text-blue-400 font-medium disabled:opacity-50"
             title="Atualizar no Google Calendar"
@@ -233,6 +241,31 @@ export default function CaseCalendarSync({
           >
             {loading ? 'Sincronizando...' : isOutdated ? 'Atualizar no Google Calendar' : 'Atualizar'}
           </button>
+          <span className="text-gray-600">|</span>
+          {status?.meet_link ? (
+            <a
+              href={status.meet_link}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-1 text-emerald-500 hover:text-emerald-400 font-medium"
+              title={`Abrir sala do Google Meet: ${status.meet_link}`}
+              data-testid="meet-link"
+            >
+              <NavIcon name="link" size={11} /> Meet
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); handleSync(true); }}
+              disabled={loading}
+              className="text-emerald-500 hover:text-emerald-400 font-medium disabled:opacity-50"
+              title="Gerar sala do Google Meet neste evento"
+              data-testid="meet-button"
+            >
+              + Meet
+            </button>
+          )}
           <span className="text-gray-600">|</span>
           <button
             type="button"
@@ -245,16 +278,30 @@ export default function CaseCalendarSync({
           </button>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); handleSync(e); }}
-          disabled={loading || !deadlineDate}
-          className="text-left md:text-right text-xs text-blue-500 hover:text-blue-400 font-medium disabled:opacity-50 break-words"
-          title={!deadlineDate ? 'Prazo sem data definida' : 'Sincronizar prazo com Google Calendar'}
-          data-testid="sync-button"
-        >
-          {loading ? 'Sincronizando...' : 'Sincronizar com Google Calendar'}
-        </button>
+        <div className="flex flex-col gap-1 text-left md:text-right">
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); handleSync(); }}
+            disabled={loading || !deadlineDate}
+            className="text-left md:text-right text-xs text-blue-500 hover:text-blue-400 font-medium disabled:opacity-50 break-words"
+            title={!deadlineDate ? 'Prazo sem data definida' : 'Sincronizar prazo com Google Calendar'}
+            data-testid="sync-button"
+          >
+            {loading ? 'Sincronizando...' : 'Sincronizar com Google Calendar'}
+          </button>
+          {connected && deadlineDate && (
+            <label className="flex items-center md:justify-end gap-1.5 text-xs text-gray-400 hover:text-gray-300 cursor-pointer" data-testid="meet-optin">
+              <input
+                type="checkbox"
+                checked={meetOptIn}
+                onChange={(e) => setMeetOptIn(e.target.checked)}
+                onClick={(e) => e.stopPropagation()}
+                className="rounded border-[#2A2D2F]"
+              />
+              Incluir link do Google Meet
+            </label>
+          )}
+        </div>
       )}
 
       {message && (

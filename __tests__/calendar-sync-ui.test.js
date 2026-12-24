@@ -334,3 +334,104 @@ describe('CaseCalendarSync - falha de carregamento', () => {
     await waitFor(() => expect(screen.getByTestId('sync-button')).toBeInTheDocument());
   });
 });
+
+describe('CaseCalendarSync - Google Meet', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGet.mockReset();
+    mockPost.mockReset();
+    invalidateCalendarIntegrationCache();
+    mockGet.mockResolvedValue({
+      integrations: [{ provider: 'google', is_active: true }]
+    });
+  });
+
+  const renderComponent = (props = {}) =>
+    render(
+      <CaseCalendarSync
+        eventId="case-001"
+        table="cases"
+        deadlineDate="2026-09-15"
+        title="Prazo de recurso"
+        {...props}
+      />
+    );
+
+  test('checkbox de Meet aparece antes do primeiro sync e envia meet:true quando marcada', async () => {
+    mockGetData({ integrations: [{ provider: 'google', is_active: true }] });
+    mockGetData({ synced: false, provider: null, synced_at: null, last_sync_status: null });
+    mockPost.mockResolvedValue({ success: true, action: 'create', meet_link: 'https://meet.google.com/abc-defg-hij' });
+
+    renderComponent();
+
+    const optin = await screen.findByTestId('meet-optin');
+    fireEvent.click(optin.querySelector('input'));
+    fireEvent.click(screen.getByTestId('sync-button'));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    const body = JSON.parse(mockPost.mock.calls[0][1]);
+    expect(body.meet).toBe(true);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('meet-link')).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
+    });
+  });
+
+  test('sem marcar a checkbox o corpo não envia meet', async () => {
+    mockGetData({ integrations: [{ provider: 'google', is_active: true }] });
+    mockGetData({ synced: false, provider: null, synced_at: null, last_sync_status: null });
+    mockPost.mockResolvedValue({ success: true, action: 'create' });
+
+    renderComponent();
+
+    await waitFor(() => expect(screen.getByTestId('sync-button')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('sync-button'));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(mockPost.mock.calls[0][1]).meet).toBeUndefined();
+  });
+
+  test('sincronizado com meet_link exibe link do Meet em nova aba', async () => {
+    mockGetData({ integrations: [{ provider: 'google', is_active: true }] });
+    mockGetData({
+      synced: true,
+      provider: 'google',
+      synced_at: '2026-09-10T10:00:00.000Z',
+      last_sync_status: 'success',
+      meet_enabled: true,
+      meet_link: 'https://meet.google.com/abc-defg-hij'
+    });
+
+    renderComponent();
+
+    const link = await screen.findByTestId('meet-link');
+    expect(link).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+  });
+
+  test('sincronizado sem Meet mostra "+ Meet" que ressincroniza com meet:true', async () => {
+    mockGetData({ integrations: [{ provider: 'google', is_active: true }] });
+    mockGetData({
+      synced: true,
+      provider: 'google',
+      synced_at: '2026-09-10T10:00:00.000Z',
+      last_sync_status: 'success',
+      meet_enabled: false,
+      meet_link: null
+    });
+    mockPost.mockResolvedValue({ success: true, action: 'update', meet_link: 'https://meet.google.com/xyz-uvwx-rst' });
+
+    renderComponent();
+
+    const button = await screen.findByTestId('meet-button');
+    fireEvent.click(button);
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(mockPost.mock.calls[0][1]).meet).toBe(true);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('meet-link')).toHaveAttribute('href', 'https://meet.google.com/xyz-uvwx-rst');
+    });
+  });
+});

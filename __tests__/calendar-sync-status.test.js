@@ -63,10 +63,38 @@ describe('Calendar sync-status - contrato', () => {
       synced: true,
       provider: 'google',
       synced_at: '2026-09-10T10:00:00.000Z',
-      last_sync_status: 'success'
+      last_sync_status: 'success',
+      meet_enabled: false,
+      meet_link: null
     });
     expect(body).not.toHaveProperty('external_event_id');
     expect(body).not.toHaveProperty('updated_at');
+  });
+
+  test('retorna meet_link quando a vinculação tem sala Meet', async () => {
+    const handler = getHandler();
+    const { req, res } = createMocks({
+      method: 'GET',
+      query: { event_id: 'case-meet' }
+    });
+
+    supabaseClient.single.mockResolvedValue({
+      data: {
+        provider: 'google',
+        synced_at: '2026-09-10T10:00:00.000Z',
+        last_sync_status: 'success',
+        meet_enabled: true,
+        meet_link: 'https://meet.google.com/abc-defg-hij'
+      },
+      error: null
+    });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const body = res._getJSONData();
+    expect(body.meet_enabled).toBe(true);
+    expect(body.meet_link).toBe('https://meet.google.com/abc-defg-hij');
   });
 
   test('registro ausente retorna synced: false', async () => {
@@ -88,7 +116,9 @@ describe('Calendar sync-status - contrato', () => {
       synced: false,
       provider: null,
       synced_at: null,
-      last_sync_status: null
+      last_sync_status: null,
+      meet_enabled: false,
+      meet_link: null
     });
   });
 

@@ -123,7 +123,7 @@ describe('googleCalendar - resiliência de autenticação e erros transitórios'
 
     const result = await createGoogleEvent({ supabaseAdmin, userId: 'user-1', event: EVENT });
 
-    expect(result).toEqual({ id: 'g-event-1', htmlLink: 'https://calendar.test/e1' });
+    expect(result).toEqual({ id: 'g-event-1', htmlLink: 'https://calendar.test/e1', meetLink: null });
     expect(calendarCalls).toHaveLength(2);
     expect(calendarCalls[0].options.headers.Authorization).toBe('Bearer plain-access');
     expect(calendarCalls[1].options.headers.Authorization).toBe('Bearer new-access');

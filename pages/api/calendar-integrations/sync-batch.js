@@ -46,13 +46,17 @@ async function syncOneItem({ userId, item, table, syncedMap }) {
   }
 
   const key = `${table}:${item.id}`;
-  const existingExternalId = syncedMap.get(key);
+  const existing = syncedMap.get(key);
+  const existingExternalId = existing?.external_event_id;
+  const meetWanted = !!existing?.meet_enabled;
 
+  // No update o PATCH preserva a conferenceData existente; na criação/recriação
+  // a flag meet gera a sala (e renova meet_link quando o Google responde).
   let result;
   try {
     result = existingExternalId
       ? await updateGoogleEvent({ supabaseAdmin, userId, eventId: existingExternalId, event })
-      : await createGoogleEvent({ supabaseAdmin, userId, event });
+      : await createGoogleEvent({ supabaseAdmin, userId, event: { ...event, meet: meetWanted } });
   } catch (error) {
     if (error.code === 'GOOGLE_EVENT_NOT_FOUND') {
       // Evento removido do Google: recria e re-vincula
@@ -63,7 +67,7 @@ async function syncOneItem({ userId, item, table, syncedMap }) {
         .eq('internal_table', table)
         .eq('provider', 'google')
         .eq('user_id', userId);
-      result = await createGoogleEvent({ supabaseAdmin, userId, event });
+      result = await createGoogleEvent({ supabaseAdmin, userId, event: { ...event, meet: meetWanted } });
     } else {
       throw error;
     }
@@ -80,7 +84,9 @@ async function syncOneItem({ userId, item, table, syncedMap }) {
       external_calendar_id: 'primary',
       synced_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-      last_sync_status: 'success'
+      last_sync_status: 'success',
+      meet_enabled: meetWanted,
+      meet_link: result.meetLink || existing?.meet_link || null
     }, { onConflict: 'internal_event_id,internal_table,provider' });
 
   if (upsertError) {
@@ -202,7 +208,7 @@ export async function syncUserCalendarBatch({ userId, daysAhead = 30 } = {}) {
         .limit(BATCH_LIMIT),
       supabaseAdmin
         .from('calendar_synced_events')
-        .select('internal_event_id, internal_table, external_event_id')
+        .select('internal_event_id, internal_table, external_event_id, meet_enabled, meet_link')
         .eq('provider', 'google')
         .eq('user_id', userId)
     ]);
@@ -211,7 +217,7 @@ export async function syncUserCalendarBatch({ userId, daysAhead = 30 } = {}) {
     if (queryError) throw queryError;
 
     const syncedMap = new Map(
-      (synced || []).map(s => [`${s.internal_table}:${s.internal_event_id}`, s.external_event_id])
+      (synced || []).map(s => [`${s.internal_table}:${s.internal_event_id}`, s])
     );
 
     const items = [

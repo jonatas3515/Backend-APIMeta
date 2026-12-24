@@ -28,7 +28,7 @@ async function handler(req, res) {
   try {
     const { data, error } = await supabaseAdmin
       .from('calendar_synced_events')
-      .select('synced_at, last_sync_status, provider')
+      .select('synced_at, last_sync_status, provider, meet_enabled, meet_link')
       .eq('internal_event_id', event_id)
       .eq('internal_table', internal_table)
       .eq('user_id', userId)
@@ -42,7 +42,9 @@ async function handler(req, res) {
       synced: !!data,
       provider: data?.provider || null,
       synced_at: data?.synced_at || null,
-      last_sync_status: data?.last_sync_status || null
+      last_sync_status: data?.last_sync_status || null,
+      meet_enabled: !!data?.meet_enabled,
+      meet_link: data?.meet_link || null
     });
   } catch (error) {
     safeError('calendar_sync_status_error', error, { route: '/api/calendar-integrations/sync-status' });
