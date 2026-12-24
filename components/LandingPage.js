@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { safeError } from '../lib/safeLogger';
 import { DEFAULT_LANDING_CONTENT, RECURSOS_PADRAO, PLANOS_PADRAO } from '../lib/legalContent';
 import { formatFeatureLabel } from '../lib/featureLabels';
@@ -310,7 +311,7 @@ export default function LandingPage({ onOpenLogin }) {
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
             <div className="flex items-center gap-3">
-              <img src="/JusJNC_White.png" alt="Jus JNC" className="h-14 w-auto" />
+              <Image src="/JusJNC_White.png" alt="Jus JNC" width={67} height={56} className="h-14 w-auto" priority />
             </div>
 
             {/* Desktop Menu */}
@@ -627,7 +628,7 @@ export default function LandingPage({ onOpenLogin }) {
                     className="hover:opacity-80 transition-opacity"
                     title="Fast Cash Flow"
                   >
-                    <img src="/FastCashFlow-White.png" alt="Fast Cash Flow" className="h-6 w-auto" />
+                    <Image src="/FastCashFlow-White.png" alt="Fast Cash Flow" width={60} height={24} className="h-6 w-auto" />
                   </a>
 
                   {/* Jus JNC */}
@@ -638,7 +639,7 @@ export default function LandingPage({ onOpenLogin }) {
                     className="hover:opacity-80 transition-opacity"
                     title="Jus JNC - Gerenciador de Escritórios"
                   >
-                    <img src="/JusJNC_White.png" alt="Jus JNC" className="h-8 w-auto" />
+                    <Image src="/JusJNC_White.png" alt="Jus JNC" width={38} height={32} className="h-8 w-auto" />
                   </a>
 
                   {/* Neves & Costa */}
@@ -649,7 +650,7 @@ export default function LandingPage({ onOpenLogin }) {
                     className="hover:opacity-80 transition-opacity"
                     title="Neves & Costa Advocacia"
                   >
-                    <img src="/Logo transparente.png" alt="Neves & Costa" className="h-10 w-auto" />
+                    <Image src="/Logo transparente.png" alt="Neves & Costa" width={40} height={40} className="h-10 w-auto" />
                   </a>
 
                   {/* Animes JNC */}
@@ -660,7 +661,7 @@ export default function LandingPage({ onOpenLogin }) {
                     className="hover:opacity-80 transition-opacity"
                     title="Animes JNC"
                   >
-                    <img src="/AnimesJNC.png" alt="Animes JNC" className="h-8 w-auto" />
+                    <Image src="/AnimesJNC.png" alt="Animes JNC" width={32} height={32} className="h-8 w-auto" />
                   </a>
 
                   {/* Fast Savorys */}
@@ -671,7 +672,7 @@ export default function LandingPage({ onOpenLogin }) {
                     className="hover:opacity-80 transition-opacity"
                     title="Fast Savorys"
                   >
-                    <img src="/FastSavorys.png" alt="Fast Savorys" className="h-8 w-auto" />
+                    <Image src="/FastSavorys.png" alt="Fast Savorys" width={52} height={32} className="h-8 w-auto" />
                   </a>
                 </div>
               </div>
@@ -720,7 +721,7 @@ export default function LandingPage({ onOpenLogin }) {
           <div className="mt-12 pt-8 border-t border-gray-800 text-center text-gray-500">
             <p>&copy; {landingContent.copyright_ano || new Date().getFullYear()} {landingContent.copyright_texto || 'Jus JNC. Todos os direitos reservados.'}</p>
             <p className="mt-2 flex items-center justify-center gap-2">
-              Desenvolvido por <img src="/JNC.png" alt="JNC" className="h-6 w-auto inline" />
+              Desenvolvido por <Image src="/JNC.png" alt="JNC" width={24} height={24} className="h-6 w-auto inline" />
             </p>
           </div>
         </div>

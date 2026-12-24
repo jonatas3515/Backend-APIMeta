@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Head from 'next/head';
+import Image from 'next/image';
 
 export default function ChangePassword() {
   const [username, setUsername] = useState('');
@@ -64,7 +65,7 @@ export default function ChangePassword() {
       <div className="nc-internal min-h-screen flex items-center justify-center bg-[#181A1B] p-4 text-white">
         <div className="bg-[#1B1D1E] rounded-2xl shadow-2xl p-8 w-full max-w-md border border-gray-800">
           <div className="text-center mb-8">
-            <img src="/Logo transparente.png" alt="N&C Logo" className="w-24 h-24 mx-auto mb-4" />
+            <Image src="/Logo transparente.png" alt="N&C Logo" width={96} height={96} className="w-24 h-24 mx-auto mb-4" priority />
             <h1 className="text-2xl font-bold text-white">Alterar Senha</h1>
             <p className="text-gray-400 mt-2 text-sm">JusJNC - Gestão Jurídica</p>
           </div>

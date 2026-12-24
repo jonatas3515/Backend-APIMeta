@@ -1,5 +1,6 @@
 import { DEFAULT_LANDING_CONTENT } from '../lib/legalContent';
 import { useEffect, useState, useMemo } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/router';
 import { apiJson } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
@@ -523,7 +524,7 @@ export default function AdminMasterPanel() {
       <header className="bg-gray-900/90 backdrop-blur border-b border-gray-800 sticky top-0 z-40">
         <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src="/JusJNC_White.png" alt="JusJNC" className="h-8 w-auto object-contain" />
+            <Image src="/JusJNC_White.png" alt="JusJNC" width={38} height={32} className="h-8 w-auto object-contain" />
             <span className="text-sm font-bold text-red-500 tracking-wide">Painel Admin</span>
           </div>
           <div className="flex items-center gap-3">
@@ -698,7 +699,7 @@ export default function AdminMasterPanel() {
                   <div className="flex items-start gap-4">
                     <div className="w-16 h-16 rounded-2xl bg-gray-800 border border-gray-700 flex items-center justify-center text-3xl overflow-hidden flex-shrink-0">
                       {selectedOfficeDetail.logo_url ? (
-                        <img src={selectedOfficeDetail.logo_url} alt="Logo" className="w-full h-full object-contain" />
+                        <Image src={selectedOfficeDetail.logo_url} alt="Logo" width={64} height={64} className="w-full h-full object-contain" />
                       ) : (
                         <NavIcon name="landmark" size={30} className="text-gray-400" />
                       )}

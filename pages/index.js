@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { supabase } from '../lib/supabaseClient';
 import { useRouter } from 'next/router';
 import { apiJson } from '../lib/apiClient';
@@ -598,7 +599,7 @@ export default function Home() {
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#181A1B]">
           <header className="flex items-center px-2 sm:px-3 py-2 bg-[#1B1D1E] border-b-0 z-10 gap-1.5 sm:gap-2 relative overflow-x-auto scrollbar-none text-white">
             {profile?.office?.logo_url ? (
-              <img src={profile.office.logo_url} alt={profile.office.name || 'Logo'} className="md:hidden h-7 w-auto max-w-[100px] object-contain flex-shrink-0 rounded" />
+              <Image src={profile.office.logo_url} alt={profile.office.name || 'Logo'} width={100} height={28} className="md:hidden h-7 w-auto max-w-[100px] object-contain flex-shrink-0 rounded" />
             ) : (
               <h1 className="md:hidden text-base font-bold flex-shrink-0 text-white">{profile?.office?.name?.slice(0, 15) || 'JusJNC'}</h1>
             )}

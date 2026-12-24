@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
@@ -227,9 +228,9 @@ export default function OfficeSettingsPanel() {
           A logo definida aqui aparecerá na barra lateral (menu superior esquerdo), no cabeçalho do Dashboard e nos relatórios/documentos emitidos pelo escritório.
         </p>
         <div className="flex flex-wrap items-start gap-4">
-          <div className="w-64 h-48 border-2 border-dashed border-[#2A2D2F] rounded-xl bg-[#181A1B] flex items-center justify-center overflow-hidden p-2">
+          <div className="w-64 h-48 border-2 border-dashed border-[#2A2D2F] rounded-xl bg-[#181A1B] flex items-center justify-center overflow-hidden p-2 relative">
             {form.logo_url ? (
-              <img src={form.logo_url} alt="Logo do escritório" className="max-w-full max-h-full object-contain rounded" />
+              <Image src={form.logo_url} alt="Logo do escritório" fill sizes="256px" className="max-w-full max-h-full object-contain rounded p-2" />
             ) : (
               <div className="text-center p-4">
                 <span className="block mb-1 text-gray-400"><NavIcon name="building" size={22} /></span>

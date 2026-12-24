@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { useAuth } from '../lib/useAuth';
 import { apiJson } from '../lib/apiClient';
 import { NAV_ITEMS } from '../lib/tabResolver';
@@ -118,13 +119,15 @@ export default function Sidebar({ activeTab, onChangeTab, widthClass = 'w-56' })
       >
         <div className="px-3 flex items-center justify-center gap-2.5" title={officeName}>
           {officeLogo ? (
-            <img
+            <Image
               src={officeLogo}
               alt={officeName}
+              width={48}
+              height={48}
               className="w-12 h-12 object-contain shrink-0"
             />
           ) : (
-            <img src="/JNC.png" alt="JNC Logo" className="w-12 h-12 object-contain shrink-0" />
+            <Image src="/JNC.png" alt="JNC Logo" width={48} height={48} className="w-12 h-12 object-contain shrink-0" />
           )}
           <OfficeBadge layout="header" />
         </div>

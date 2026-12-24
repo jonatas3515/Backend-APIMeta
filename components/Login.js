@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { useAuth } from '../lib/useAuth';
 import NavIcon from './NavIcons';
 
@@ -83,10 +84,13 @@ export default function Login({ onLogin }) {
   if (forgotMode) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-nc-black">
-        <img
+        <Image
           src="/JusJNC_White.png"
           alt="JusJNC"
+          width={134}
+          height={112}
           className="h-28 w-auto mx-auto mb-3 object-contain"
+          priority
         />
         <h1 className="text-center text-white text-xl md:text-2xl font-bold tracking-tight mb-1">Recuperar acesso</h1>
         <p className="text-center text-gray-200 text-sm md:text-base font-medium mb-6">Enviaremos um link de redefinição para o seu e-mail</p>
@@ -155,10 +159,13 @@ export default function Login({ onLogin }) {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-nc-black">
-      <img
+      <Image
         src="/JusJNC_White.png"
         alt="JusJNC"
+        width={134}
+        height={112}
         className="h-28 w-auto mx-auto mb-3 object-contain"
+        priority
       />
       <h1 className="text-center text-white text-xl md:text-2xl font-bold tracking-tight mb-1">JusJNC — Plataforma Jurídica</h1>
       <p className="text-center text-gray-200 text-sm md:text-base font-medium mb-6">Acesse o painel do seu escritório</p>
