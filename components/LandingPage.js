@@ -66,6 +66,39 @@ export default function LandingPage({ onOpenLogin }) {
   const [landingContent, setLandingContent] = useState(DEFAULT_LANDING_CONTENT);
   const [legalModal, setLegalModal] = useState(null);
 
+  const formatCep = (value) => {
+    const clean = String(value || '').replace(/\D/g, '').slice(0, 8);
+    return clean.length > 5 ? `${clean.slice(0, 5)}-${clean.slice(5)}` : clean;
+  };
+
+  const formatCnpj = (value) => {
+    const c = String(value || '').replace(/\D/g, '').slice(0, 14);
+    if (c.length <= 2) return c;
+    if (c.length <= 5) return `${c.slice(0, 2)}.${c.slice(2)}`;
+    if (c.length <= 8) return `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5)}`;
+    if (c.length <= 12) return `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8)}`;
+    return `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}`;
+  };
+
+  const formatPhoneBr = (value) => {
+    const c = String(value || '').replace(/\D/g, '').slice(0, 11);
+    if (c.length <= 2) return c.length ? `(${c}` : c;
+    if (c.length <= 6) return `(${c.slice(0, 2)}) ${c.slice(2)}`;
+    if (c.length <= 10) return `(${c.slice(0, 2)}) ${c.slice(2, 6)}-${c.slice(6)}`;
+    return `(${c.slice(0, 2)}) ${c.slice(2, 7)}-${c.slice(7)}`;
+  };
+
+  const formatCpfCnpj = (value) => {
+    const c = String(value || '').replace(/\D/g, '').slice(0, 14);
+    if (c.length <= 11) {
+      if (c.length <= 3) return c;
+      if (c.length <= 6) return `${c.slice(0, 3)}.${c.slice(3)}`;
+      if (c.length <= 9) return `${c.slice(0, 3)}.${c.slice(3, 6)}.${c.slice(6)}`;
+      return `${c.slice(0, 3)}.${c.slice(3, 6)}.${c.slice(6, 9)}-${c.slice(9)}`;
+    }
+    return formatCnpj(c);
+  };
+
   const handleCepLookup = async (cepValue) => {
     const clean = String(cepValue || '').replace(/\D/g, '');
     if (clean.length === 8) {
@@ -594,7 +627,7 @@ export default function LandingPage({ onOpenLogin }) {
                     className="hover:opacity-80 transition-opacity"
                     title="Fast Cash Flow"
                   >
-                    <img src="https://i.im.ge/2025/11/02/nzgjAc.Logo-White.png" alt="Fast Cash Flow" className="h-6 w-auto" />
+                    <img src="/FastCashFlow-White.png" alt="Fast Cash Flow" className="h-6 w-auto" />
                   </a>
 
                   {/* Jus JNC */}
@@ -605,7 +638,7 @@ export default function LandingPage({ onOpenLogin }) {
                     className="hover:opacity-80 transition-opacity"
                     title="Jus JNC - Gerenciador de Escritórios"
                   >
-                    <img src="https://i.im.ge/2025/12/20/BSw0fS.JusJNC-White.png" alt="Jus JNC" className="h-8 w-auto" />
+                    <img src="/JusJNC_White.png" alt="Jus JNC" className="h-8 w-auto" />
                   </a>
 
                   {/* Neves & Costa */}
@@ -616,7 +649,7 @@ export default function LandingPage({ onOpenLogin }) {
                     className="hover:opacity-80 transition-opacity"
                     title="Neves & Costa Advocacia"
                   >
-                    <img src="https://i.im.ge/2025/10/18/nRo1MP.Logo-transparente.png" alt="Neves & Costa" className="h-10 w-auto" />
+                    <img src="/Logo transparente.png" alt="Neves & Costa" className="h-10 w-auto" />
                   </a>
 
                   {/* Animes JNC */}
@@ -627,7 +660,7 @@ export default function LandingPage({ onOpenLogin }) {
                     className="hover:opacity-80 transition-opacity"
                     title="Animes JNC"
                   >
-                    <img src="https://i.im.ge/2025/12/21/BDiDfm.Animes-JNC.png" alt="Animes JNC" className="h-8 w-auto" />
+                    <img src="/AnimesJNC.png" alt="Animes JNC" className="h-8 w-auto" />
                   </a>
 
                   {/* Fast Savorys */}
@@ -829,7 +862,7 @@ export default function LandingPage({ onOpenLogin }) {
                       type="text"
                       placeholder="00.000.000/0000-00"
                       value={form.cnpj}
-                      onChange={(e) => setForm({ ...form, cnpj: e.target.value })}
+                      onChange={(e) => setForm({ ...form, cnpj: formatCnpj(e.target.value) })}
                       className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
@@ -854,7 +887,7 @@ export default function LandingPage({ onOpenLogin }) {
                       type="tel"
                       placeholder="(00) 00000-0000"
                       value={form.phone}
-                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                      onChange={(e) => setForm({ ...form, phone: formatPhoneBr(e.target.value) })}
                       className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
@@ -904,7 +937,7 @@ export default function LandingPage({ onOpenLogin }) {
                       maxLength={9}
                       value={form.address_zip}
                       onChange={(e) => {
-                        const val = e.target.value;
+                        const val = formatCep(e.target.value);
                         setForm({ ...form, address_zip: val });
                         handleCepLookup(val);
                       }}
@@ -1018,7 +1051,7 @@ export default function LandingPage({ onOpenLogin }) {
                       type="text"
                       placeholder="000.000.000-00 ou 00.000.000/0000-00"
                       value={form.billing_cpf_cnpj}
-                      onChange={(e) => setForm({ ...form, billing_cpf_cnpj: e.target.value })}
+                      onChange={(e) => setForm({ ...form, billing_cpf_cnpj: formatCpfCnpj(e.target.value) })}
                       className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
