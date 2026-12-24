@@ -1,12 +1,13 @@
 import { withAuth } from '@/lib/auth';
 
 // Verifica URLs contra o Google Safe Browsing (Lookup API v4).
-// Usa GOOGLE_SAFE_BROWSING_API_KEY, com fallback para GEMINI_API_KEY
-// (a Safe Browsing API precisa estar habilitada no mesmo projeto GCP).
+// Usa GOOGLE_SAFE_BROWSING_API_KEY, com fallback para GOOGLE_AI_API_KEY
+// (a Safe Browsing API precisa estar habilitada no projeto GCP da chave
+// e a chave não pode estar restrita a outras APIs).
 // Se nenhuma chave estiver configurada, responde configured=false e a UI
 // permanece no badge heurístico por domínio.
 
-const SAFE_BROWSING_KEY = process.env.GOOGLE_SAFE_BROWSING_API_KEY || process.env.GEMINI_API_KEY;
+const SAFE_BROWSING_KEY = process.env.GOOGLE_SAFE_BROWSING_API_KEY || process.env.GOOGLE_AI_API_KEY;
 const SB_URL = `https://safebrowsing.googleapis.com/v4/threatMatches:find?key=${SAFE_BROWSING_KEY}`;
 
 const THREAT_LABELS = {
