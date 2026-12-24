@@ -303,3 +303,34 @@ describe('CaseCalendarSync - estados de sincronização', () => {
     expect(container).not.toContain('html_link');
   });
 });
+
+describe('CaseCalendarSync - falha de carregamento', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGet.mockReset();
+    mockPost.mockReset();
+    invalidateCalendarIntegrationCache();
+  });
+
+  test('falha transitória mostra retry em vez de "Conectar"', async () => {
+    mockGet.mockImplementation((url) => {
+      if (url.includes('sync-status')) return Promise.reject(new Error('network'));
+      return Promise.resolve({ integrations: [{ provider: 'google', is_active: true }] });
+    });
+
+    render(
+      <CaseCalendarSync eventId="case-err" table="cases" deadlineDate="2026-09-15" title="x" />
+    );
+
+    await waitFor(() => expect(screen.getByTestId('retry-button')).toBeInTheDocument());
+    expect(screen.queryByTestId('connect-button')).not.toBeInTheDocument();
+
+    // retry com sucesso → volta ao estado conectado
+    mockGet.mockImplementation((url) => {
+      if (url.includes('sync-status')) return Promise.resolve({ synced: false });
+      return Promise.resolve({ integrations: [{ provider: 'google', is_active: true }] });
+    });
+    fireEvent.click(screen.getByTestId('retry-button'));
+    await waitFor(() => expect(screen.getByTestId('sync-button')).toBeInTheDocument());
+  });
+});

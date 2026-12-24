@@ -11,6 +11,7 @@ export default function CaseCalendarSync({
   internalUpdatedAt
 }) {
   const [connected, setConnected] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState(null);
   const [message, setMessage] = useState(null);
@@ -23,28 +24,30 @@ export default function CaseCalendarSync({
     !!status?.synced_at &&
     new Date(internalUpdatedAt) > new Date(status.synced_at);
 
+  const load = async (mounted = () => true) => {
+    try {
+      const [integrationStatus, statusData] = await Promise.all([
+        getGoogleCalendarIntegration(),
+        apiJson(`/api/calendar-integrations/sync-status?event_id=${eventId}&internal_table=${table}`, { method: 'GET' })
+      ]);
+
+      if (!mounted()) return;
+
+      setConnected(!!integrationStatus.google);
+      setDisconnectReason(integrationStatus.disconnectReason);
+      setStatus(statusData || null);
+      setLoadError(false);
+    } catch (err) {
+      safeError('calendar_sync_load_error', err, { component: 'CaseCalendarSync' });
+      if (mounted()) setLoadError(true);
+    }
+  };
+
   useEffect(() => {
     let mounted = true;
-
-    const load = async () => {
-      try {
-        const [integrationStatus, statusData] = await Promise.all([
-          getGoogleCalendarIntegration(),
-          apiJson(`/api/calendar-integrations/sync-status?event_id=${eventId}&internal_table=${table}`, { method: 'GET' })
-        ]);
-
-        if (!mounted) return;
-
-        setConnected(!!integrationStatus.google);
-        setDisconnectReason(integrationStatus.disconnectReason);
-        setStatus(statusData || null);
-      } catch (err) {
-        safeError('calendar_sync_load_error', err, { component: 'CaseCalendarSync' });
-      }
-    };
-
-    load();
+    load(() => mounted);
     return () => { mounted = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId, table]);
 
   const handleConnect = async () => {
@@ -156,6 +159,7 @@ export default function CaseCalendarSync({
   };
 
   const renderStatus = () => {
+    if (loadError) return null;
     if (!status || !status.synced) {
       return (
         <div className="text-xs text-gray-400" data-testid="sync-status">
@@ -196,7 +200,17 @@ export default function CaseCalendarSync({
     <div className="w-full min-w-0 flex flex-col gap-1 text-left md:text-right" onClick={(e) => e.stopPropagation()}>
       {renderStatus()}
 
-      {!connected ? (
+      {loadError ? (
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); setLoadError(false); load(); }}
+          className="text-left md:text-right text-xs text-gray-400 hover:text-gray-300 font-medium break-words"
+          title="Não foi possível verificar a conexão com o Google Calendar. Clique para tentar novamente."
+          data-testid="retry-button"
+        >
+          Não foi possível verificar a conexão — tentar novamente
+        </button>
+      ) : !connected ? (
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); handleConnect(e); }}

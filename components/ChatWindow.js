@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { apiCall } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
 import { formatPhone } from '../lib/formatters';
+import { displayClientName } from '../lib/clientDisplay';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { maybeNotify } from '../lib/notifications';
 import LegalClassification from './LegalClassification';
@@ -1041,7 +1042,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                 </button>
               )}
               <h2 className="text-base md:text-xl font-bold text-white truncate">
-                {conversation.client_name || conversation.client_phone}
+                {displayClientName(conversation, { formatPhone })}
               </h2>
             </div>
             <p className="text-xs md:text-sm text-gray-400 truncate">{formatPhone(conversation.client_phone)}</p>

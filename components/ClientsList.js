@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { formatPhone } from '../lib/formatters';
+import { displayClientName } from '../lib/clientDisplay';
 import { apiJson } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
 import NavIcon from './NavIcons';
@@ -293,7 +294,7 @@ export default function ClientsList({ onSelectClient }) {
                       setExpandedId(expandedId === client.id ? null : client.id);
                     }}
                   >
-                    {client.client_name || 'Sem nome'}
+                    {displayClientName(client, { formatPhone })}
                     <span
                       className={`ml-1.5 text-[10px] px-1 py-0.5 rounded font-medium align-middle ${
                         client.person_type === 'juridica'

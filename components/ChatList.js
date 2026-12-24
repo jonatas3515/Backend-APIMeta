@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { formatPhone, getFirstName } from '../lib/formatters';
+import { displayClientName } from '../lib/clientDisplay';
 import { FUNNEL_STAGES, getFunnelStageShortLabel, getFunnelStageLabel, normalizeFunnelStage } from '../lib/funnelStages';
 import NavIcon from './NavIcons';
 
@@ -231,7 +232,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
                           ? 'text-[var(--office-accent-fg)] font-bold'
                           : 'text-gray-100 font-semibold'
                     }`}>
-                      {conv.client_name ? getFirstName(conv.client_name) : formatPhone(conv.client_phone)}
+                      {displayClientName(conv, { formatPhone, firstName: getFirstName })}
                     </p>
                     <span className="text-xs text-gray-400 whitespace-nowrap">
                       {(() => {
