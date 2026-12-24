@@ -25,7 +25,9 @@ const EMPTY_SETTINGS = {
   feature_labor_calculator: false,
   feature_process_status_inquiry: true,
   feature_document_intake: true,
-  feature_handoff_human: true
+  feature_handoff_human: true,
+  feature_email_deadline_reminder: false,
+  feature_email_doc_signed: false
 };
 
 const EMPTY_CHANNEL = {
@@ -45,7 +47,9 @@ const FLAG_LABELS = {
   feature_labor_calculator: 'Calculadora trabalhista',
   feature_process_status_inquiry: 'Consulta de andamento processual',
   feature_document_intake: 'Recebimento documental',
-  feature_handoff_human: 'Encaminhamento humano'
+  feature_handoff_human: 'Encaminhamento humano',
+  feature_email_deadline_reminder: 'E-mail de lembrete de prazo ao cliente (Gmail)',
+  feature_email_doc_signed: 'E-mail de documento assinado aos signatários (Gmail)'
 };
 
 function SecretState({ label, state }) {

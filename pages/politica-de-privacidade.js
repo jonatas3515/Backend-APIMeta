@@ -92,6 +92,21 @@ export default function PoliticaDePrivacidade() {
           </section>
 
           <section>
+            <h2 className="text-lg font-bold text-gray-900 mb-2">4.1. Integrações com Conta Google (Opcionais)</h2>
+            <p className="mb-2">
+              Quando o usuário do escritório conecta voluntariamente sua conta Google, o JusJNC utiliza os seguintes dados, exclusivamente para as finalidades descritas:
+            </p>
+            <ul className="list-disc pl-5 space-y-1.5">
+              <li><strong>Google Calendar (calendar.events):</strong> leitura, criação e atualização de eventos no calendário do próprio usuário, para sincronizar prazos e compromissos processuais, incluindo a criação de salas do Google Meet quando solicitado.</li>
+              <li><strong>Gmail (gmail.send):</strong> envio de e-mails em nome do usuário conectado — somente mensagens disparadas por ação dele ou por notificações autorizadas do escritório. O JusJNC <strong>não lê, não armazena e não acessa</strong> o conteúdo da caixa de entrada do usuário.</li>
+              <li><strong>Perfil básico (userinfo.email):</strong> identificação da conta conectada.</li>
+            </ul>
+            <p className="mt-2">
+              Os tokens de acesso são armazenados criptografados e podem ser revogados a qualquer momento pelo usuário, tanto na plataforma quanto nas configurações de segurança da conta Google. Dados obtidos das APIs do Google não são compartilhados com terceiros nem utilizados para publicidade.
+            </p>
+          </section>
+
+          <section>
             <h2 className="text-lg font-bold text-gray-900 mb-2">5. Direitos dos Titulares de Dados</h2>
             <p className="mb-2">
               Em conformidade com o Art. 18 da LGPD, você pode exercer os seguintes direitos:

@@ -95,6 +95,39 @@ export default function CaseDetailPanel({
   const [sendingAlert, setSendingAlert] = useState(false);
   const [alertFeedback, setAlertFeedback] = useState(null);
   const [showGenerateDocModal, setShowGenerateDocModal] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
+  const [emailSubject, setEmailSubject] = useState('');
+  const [emailMessage, setEmailMessage] = useState('');
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [emailFeedback, setEmailFeedback] = useState(null);
+
+  const handleSendClientEmail = async () => {
+    if (sendingEmail || !caseItem?.conversation_id) return;
+    setSendingEmail(true);
+    setEmailFeedback(null);
+    try {
+      const res = await apiJson('/api/gmail/send', {
+        method: 'POST',
+        body: JSON.stringify({
+          conversation_id: caseItem.conversation_id,
+          case_id: caseItem.id,
+          subject: emailSubject,
+          message: emailMessage
+        })
+      });
+      setEmailFeedback({ type: 'success', text: `E-mail enviado para ${res?.to || 'cliente'}!` });
+      setTimeout(() => {
+        setShowEmailModal(false);
+        setEmailSubject('');
+        setEmailMessage('');
+        setEmailFeedback(null);
+      }, 1500);
+    } catch (err) {
+      setEmailFeedback({ type: 'error', text: err?.message || 'Erro ao enviar e-mail.' });
+    } finally {
+      setSendingEmail(false);
+    }
+  };
 
   const handleSendAdvogadoAlert = async () => {
     if (sendingAlert || !caseItem?.id) return;
@@ -309,6 +342,18 @@ export default function CaseDetailPanel({
                     </a>
                   );
                 })()}
+
+                {/* Envio de e-mail via Gmail conectado (destinatário = e-mail cadastrado do cliente) */}
+                {linkedConversation?.email && (
+                  <button
+                    type="button"
+                    onClick={() => { setShowEmailModal(true); setEmailFeedback(null); }}
+                    className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                    title={`Enviar e-mail para ${linkedConversation.email} pela sua conta Google conectada`}
+                  >
+                    <NavIcon name="mail" size={13} /> E-mail
+                  </button>
+                )}
 
                 {userCanEdit && caseItem.status !== 'encerrado' && caseItem.status !== 'arquivado' && onFinalizeCase && (
                   <button
@@ -570,6 +615,81 @@ export default function CaseDetailPanel({
                 userRole={userRole}
                 onClose={() => setShowGenerateDocModal(false)}
               />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Enviar E-mail ao Cliente (Gmail conectado) */}
+      {showEmailModal && linkedConversation?.email && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <div className="bg-[#1B1D1E] rounded-xl shadow-2xl max-w-lg w-full flex flex-col overflow-hidden border border-white/[0.08]">
+            <div className="p-4 border-b border-white/[0.06] bg-[#1E2022] flex items-center justify-between">
+              <h3 className="font-bold text-gray-100 text-base flex items-center gap-2">
+                <NavIcon name="mail" size={13} /> Enviar e-mail ao cliente
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowEmailModal(false)}
+                className="text-gray-400 hover:text-gray-300 text-lg font-bold p-1 rounded hover:bg-white/[0.06]"
+              >
+                <NavIcon name="x" size={18} />
+              </button>
+            </div>
+            <div className="p-4 space-y-3">
+              <div>
+                <p className="text-xs font-bold text-gray-400 mb-1">Para</p>
+                <p className="text-sm text-gray-200 bg-[#1E2022] border border-white/[0.08] rounded-lg px-3 py-2">
+                  {linkedConversation.client_name || 'Cliente'} &lt;{linkedConversation.email}&gt;
+                </p>
+                <p className="text-[11px] text-gray-500 mt-1">
+                  O destinatário é o e-mail cadastrado do cliente — enviado pela sua conta Google conectada.
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-bold text-gray-400 mb-1">Assunto</p>
+                <input
+                  type="text"
+                  value={emailSubject}
+                  onChange={(e) => setEmailSubject(e.target.value)}
+                  maxLength={200}
+                  placeholder="Ex.: Atualização do seu processo"
+                  className="w-full text-sm bg-[#1E2022] border border-white/[0.08] rounded-lg px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-hidden focus:border-white/[0.2]"
+                />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-gray-400 mb-1">Mensagem</p>
+                <textarea
+                  value={emailMessage}
+                  onChange={(e) => setEmailMessage(e.target.value)}
+                  maxLength={5000}
+                  rows={7}
+                  placeholder="Escreva a mensagem para o cliente..."
+                  className="w-full text-sm bg-[#1E2022] border border-white/[0.08] rounded-lg px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-hidden focus:border-white/[0.2] resize-y"
+                />
+              </div>
+              {emailFeedback && (
+                <p className={`text-xs ${emailFeedback.type === 'success' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  {emailFeedback.text}
+                </p>
+              )}
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowEmailModal(false)}
+                  className="px-3 py-1.5 text-xs font-semibold text-gray-400 hover:text-gray-200"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSendClientEmail}
+                  disabled={sendingEmail || !emailSubject.trim() || !emailMessage.trim()}
+                  className="px-4 py-1.5 nc-btn-accent rounded text-xs font-semibold hover:brightness-110 disabled:opacity-60"
+                >
+                  {sendingEmail ? 'Enviando...' : 'Enviar e-mail'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

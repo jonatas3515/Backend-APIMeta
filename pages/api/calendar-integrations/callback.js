@@ -155,7 +155,7 @@ export default async function handler(req, res) {
 
   if (provider === 'google') {
     try {
-      const { access_token, refresh_token, expires_in } = await exchangeGoogleCode(code);
+      const { access_token, refresh_token, expires_in, scope: grantedScopes } = await exchangeGoogleCode(code);
 
       if (!refresh_token) {
         return redirectToError(res, 'O Google não forneceu refresh_token. Tente revogar o acesso e conectar novamente.');
@@ -189,6 +189,7 @@ export default async function handler(req, res) {
           refresh_token: null,
           access_token_encrypted: encryptedAccess,
           refresh_token_encrypted: encryptedRefresh,
+          granted_scopes: grantedScopes || null,
           expires_at: expiresAt,
           is_active: true,
           connected_at: new Date().toISOString()

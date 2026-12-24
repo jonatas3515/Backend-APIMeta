@@ -403,6 +403,12 @@ const paths = {
       <path d="M10.3 13.2 20.5 3.5" />
     </>
   ),
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 7.5l9 6.2 9-6.2" />
+    </>
+  ),
   bot: (
     <>
       <rect x="5" y="8" width="14" height="10" rx="3" />

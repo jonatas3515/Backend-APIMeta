@@ -2,6 +2,7 @@ import { supabaseAdmin as supabase } from '../../../lib/auth';
 import crypto from 'crypto';
 import { sanitizeError } from '../../../lib/webhookLog';
 import { getFunnelStageIndex } from '../../../lib/funnelStages';
+import { sendUserGmail, hasGmailScope } from '../../../lib/gmail';
 
 const ZAPSIGN_WEBHOOK_SECRET = process.env.ZAPSIGN_WEBHOOK_SECRET;
 
@@ -228,11 +229,104 @@ async function handleDocumentCompleted(data, res) {
     // Notifica usuário
     await notifySignatureUpdate(signature.case_id, 'completed', signature.signers);
 
+    // E-mail de confirmação aos signatários (opt-in do escritório, best-effort)
+    await sendDocSignedEmails(signature, download_url).catch((e) => {
+      console.error('[SIGNATURE-WEBHOOK] Falha ao enviar e-mails de conclusão:', sanitizeError(e));
+    });
+
     console.log(`[SIGNATURE-WEBHOOK] Documento concluído: ${uuid}`);
     return res.status(200).json({ message: 'Documento concluído com sucesso' });
   } catch (error) {
     console.error('[SIGNATURE-WEBHOOK-COMPLETED] Erro:', sanitizeError(error));
     return res.status(500).json({ error: 'Erro ao processar conclusão' });
+  }
+}
+
+/**
+ * Envia confirmação por e-mail aos signatários quando o documento é concluído.
+ * Opt-in por escritório (feature_email_doc_signed); remetente = usuário que
+ * criou a solicitação de assinatura, com escopo gmail.send concedido.
+ * Falhas são registradas e não propagam — o webhook nunca falha por causa do Gmail.
+ */
+async function sendDocSignedEmails(signature, downloadUrl) {
+  const { data: caseRow } = await supabase
+    .from('cases')
+    .select('id, title, office_id, conversation_id')
+    .eq('id', signature.case_id)
+    .single();
+  if (!caseRow) return;
+
+  const { data: settings } = await supabase
+    .from('office_assistant_settings')
+    .select('feature_email_doc_signed, office_display_name')
+    .eq('office_id', caseRow.office_id)
+    .maybeSingle();
+  if (!settings?.feature_email_doc_signed) return;
+
+  const signerEmails = [...new Set(
+    (Array.isArray(signature.signers) ? signature.signers : [])
+      .map(s => String(s?.email || '').trim().toLowerCase())
+      .filter(e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+  )];
+  if (signerEmails.length === 0) return;
+
+  const { data: integration } = await supabase
+    .from('user_calendar_integrations')
+    .select('granted_scopes, is_active')
+    .eq('user_id', signature.created_by)
+    .eq('provider', 'google')
+    .maybeSingle();
+  if (!integration?.is_active || !hasGmailScope(integration)) return;
+
+  const officeName = settings.office_display_name || 'Escritório';
+  const subject = `Documento assinado: ${signature.document_name}`;
+  const linkLine = downloadUrl || signature.document_url
+    ? `\n\nVocê pode baixar a cópia final em:\n${downloadUrl || signature.document_url}`
+    : '';
+
+  for (const toEmail of signerEmails) {
+    const dedupKey = `doc_signed:${signature.id}:${toEmail}`;
+    const { data: dup } = await supabase
+      .from('office_sent_emails')
+      .select('id')
+      .eq('dedup_key', dedupKey)
+      .limit(1);
+    if (dup && dup.length) continue;
+
+    const text = [
+      'Olá!',
+      '',
+      `O documento "${signature.document_name}" foi assinado por todos os signatários e está concluído.`,
+      `Referência: ${caseRow.title || 'Caso'} — ${officeName}.`,
+      linkLine,
+      '',
+      `${officeName}`
+    ].join('\n');
+
+    const logRow = {
+      office_id: caseRow.office_id,
+      user_id: signature.created_by,
+      conversation_id: caseRow.conversation_id || null,
+      case_id: caseRow.id,
+      to_email: toEmail,
+      subject,
+      trigger_type: 'doc_signed'
+    };
+
+    try {
+      const { messageId } = await sendUserGmail(supabase, signature.created_by, {
+        to: toEmail,
+        subject,
+        text
+      });
+      await supabase.from('office_sent_emails').insert({
+        ...logRow, dedup_key: dedupKey, status: 'sent', gmail_message_id: messageId
+      });
+    } catch (sendError) {
+      await supabase.from('office_sent_emails').insert({
+        ...logRow, dedup_key: null, status: 'failed', error_message: String(sendError.message || 'send_failed').slice(0, 500)
+      });
+    }
   }
 }
 

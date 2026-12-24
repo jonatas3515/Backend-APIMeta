@@ -34,8 +34,8 @@ function getAuthUrl(provider, state) {
   const encodedState = encodeURIComponent(state);
 
   if (provider === 'google') {
-    // Escopo mínimo: eventos do calendário e email do usuário
-    const scope = encodeURIComponent('https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/userinfo.email');
+    // Escopo mínimo: eventos do calendário, email do usuário e envio de e-mails (Gmail)
+    const scope = encodeURIComponent('https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/gmail.send');
     return 'https://accounts.google.com/o/oauth2/v2/auth?' +
       `client_id=${encodeURIComponent(GOOGLE_CLIENT_ID)}` +
       `&redirect_uri=${encodedRedirect}` +

@@ -31,7 +31,9 @@ const BOOLEAN_FIELDS = [
   'feature_labor_calculator',
   'feature_process_status_inquiry',
   'feature_document_intake',
-  'feature_handoff_human'
+  'feature_handoff_human',
+  'feature_email_deadline_reminder',
+  'feature_email_doc_signed'
 ];
 const EDITABLE_FIELDS = new Set([
   ...Object.keys(TEXT_FIELDS),
