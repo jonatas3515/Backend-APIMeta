@@ -106,6 +106,9 @@ body {
   .nc-internal textarea::placeholder {
     color: #737373;
   }
+  .nc-internal select:not([class*="bg-transparent"]) {
+    padding-right: 2rem;
+  }
   .nc-internal select option {
     background-color: #171717;
     color: #f5f5f5;

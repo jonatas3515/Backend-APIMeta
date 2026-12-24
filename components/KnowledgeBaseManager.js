@@ -165,10 +165,8 @@ export default function KnowledgeBaseManager() {
       <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-4 mb-6">
         <div>
           <h2 className="text-2xl font-bold flex items-center gap-2"><NavIcon name="knowledge" size={22} /> Base de Conhecimento (RAG)</h2>
-          <p className="text-sm mt-1 flex items-center gap-1.5">
-            <span className="nc-badge nc-badge-amber px-2 py-0.5 text-xs font-semibold inline-flex items-center gap-1">
-              <NavIcon name="warning" size={11} /> Revise anonimização, artigos e jurisprudência antes de aprovar.
-            </span>
+          <p className="mt-2 rounded-lg border px-3 py-2 text-xs nc-notice-amber inline-flex items-center gap-1.5 break-words">
+            <NavIcon name="warning" size={12} /> Revise anonimização, artigos e jurisprudência antes de aprovar.
           </p>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto">

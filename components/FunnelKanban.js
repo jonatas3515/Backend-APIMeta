@@ -7,6 +7,8 @@ import { LEGAL_AREAS } from '../lib/legalAreas';
 import ExportButtons from './ExportButtons';
 import { useAuth } from '../lib/useAuth';
 import { exportFunnelPdf, exportFunnelExcel } from '../lib/export';
+import { formatPhone } from '../lib/formatters';
+import { displayClientName } from '../lib/clientDisplay';
 import CaseSuggestionBanner from './CaseSuggestionBanner';
 import CaseCreationModal from './CaseCreationModal';
 import CaseLinkModal from './CaseLinkModal';
@@ -308,9 +310,9 @@ export default function FunnelKanban({ conversations = [], onSelectConversation 
                     <div className="flex justify-between items-start mb-2">
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-sm text-white truncate">
-                          {conv.client_name || 'Sem nome'}
+                          {displayClientName({ ...conv, client_phone: '' })}
                         </p>
-                        <p className="text-xs text-gray-400 mt-0.5">{conv.client_phone}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">{formatPhone(conv.client_phone) || 'Sem telefone'}</p>
                       </div>
                       {conv.mode === 'human' && (
                         <span className="text-[10px] nc-badge nc-badge-amber px-2 py-0.5 rounded font-semibold ml-1 inline-flex items-center gap-1"><NavIcon name="user" size={10} /> Humano</span>

@@ -90,6 +90,37 @@ describe('GET /api/cases/metrics', () => {
     expect(body.case_value.average).toBeCloseTo(body.case_value.total / body.case_value.count);
   });
 
+  test('códigos de tribunal específicos caem no bucket correto', async () => {
+    global.__supabaseQueue = [
+      {
+        data: [
+          { court: 'TJBA', procedural_step: 'execucao', case_value: 100, status: 'em_analise' },
+          { court: 'TJSP', procedural_step: 'instrucao', case_value: 100, status: 'em_analise' },
+          { court: 'TRT5', procedural_step: 'instrucao', case_value: 100, status: 'em_analise' },
+          { court: 'TRF4', procedural_step: 'instrucao', case_value: 100, status: 'em_analise' },
+          { court: 'STJ', procedural_step: 'instrucao', case_value: 100, status: 'em_analise' },
+          { court: 'TRE-BA', procedural_step: 'instrucao', case_value: 100, status: 'em_analise' },
+          { court: 'Sem Tribunal', procedural_step: 'instrucao', case_value: 100, status: 'em_analise' }
+        ],
+        error: null
+      }
+    ];
+
+    const { req, res } = createMocks({
+      method: 'GET',
+      __testUser: { role: 'advogado', id: 'user-1' }
+    });
+
+    await metricsHandler(req, res);
+
+    const body = res._getJSONData();
+    expect(body.by_court.TJ).toBe(2);
+    expect(body.by_court.TRT).toBe(1);
+    expect(body.by_court.TRF).toBe(1);
+    expect(body.by_court.STJ).toBe(1);
+    expect(body.by_court.Outro).toBe(2);
+  });
+
   test('retorna zerado quando nao ha casos', async () => {
     global.__supabaseQueue = [{ data: [], error: null }];
 

@@ -1,8 +1,29 @@
 import { withAuth, supabaseAdmin, getTenantOfficeId } from '@/lib/auth';
 import logger from '@/lib/logger';
 import { applyCaseVisibilityScope, getCaseVisibilityScope } from '@/lib/caseVisibility';
+import { getCourtByCode } from '@/lib/datajudCourts';
 
 const COURTS = ['TRT', 'TRF', 'TJ', 'STJ', 'STF', 'Outro'];
+const BRANCH_TO_COURT = {
+  'Justiça Estadual': 'TJ',
+  'Justiça Federal': 'TRF',
+  'Justiça do Trabalho': 'TRT'
+};
+
+// Converte o valor salvo em cases.court (pode ser genérico "TJ" ou
+// específico "TJBA"/"TRT5"/"TRF4") para o bucket do relatório.
+function courtBucket(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  if (COURTS.includes(raw)) return raw;
+  const upper = raw.toUpperCase();
+  if (upper === 'STF') return 'STF';
+  if (upper === 'STJ') return 'STJ';
+  const court = getCourtByCode(upper);
+  if (!court) return 'Outro';
+  if (court.branch === 'Justiça Superior') return court.code === 'STJ' ? 'STJ' : 'Outro';
+  return BRANCH_TO_COURT[court.branch] || 'Outro';
+}
 const STEPS = ['conciliacao', 'instrucao', 'sentenca', 'recurso', 'execucao', 'acordo', 'outro'];
 
 async function handler(req, res) {
@@ -35,7 +56,7 @@ async function handler(req, res) {
     let valueCount = 0;
 
     for (const row of data || []) {
-      const court = COURTS.includes(row.court) ? row.court : (row.court ? 'Outro' : null);
+      const court = courtBucket(row.court);
       if (court) by_court[court] += 1;
 
       const step = STEPS.includes(row.procedural_step) ? row.procedural_step : (row.procedural_step ? 'outro' : null);

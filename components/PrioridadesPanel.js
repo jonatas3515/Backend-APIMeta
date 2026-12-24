@@ -159,7 +159,7 @@ export default function PrioridadesPanel() {
   const renderItem = (i) => (
     <li key={i.id} className="bg-[#1E2022] border border-[#2A2D2F] rounded-lg p-4 hover:border-[var(--office-accent-border)] shadow-sm transition-colors">
       <div className="flex items-start justify-between gap-2 mb-2">
-        <p className="text-sm font-semibold text-white truncate flex-1">{i.titulo}</p>
+        <p className="text-sm font-semibold text-white truncate flex-1" title={i.titulo}>{i.titulo}</p>
         <div className="flex items-center gap-2">
           <span className={`${TIPO_BADGE[i.tipo] || 'nc-badge nc-badge-neutral'} text-[10px] px-2 py-0.5 rounded font-bold`}>
             {i.tipo}

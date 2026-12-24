@@ -680,25 +680,25 @@ export default function ProcessTriagePanel({ movementId, profile }) {
       <div className="bg-[#1B1D1E] border-b border-white/[0.06] p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-3">
           <select value={filters.triage_status} onChange={(e) => handleFilterChange('triage_status', e.target.value)} className="nc-input text-sm" data-testid="filter-status" aria-label="Filtrar por status">
-            <option value="">Todos os status</option>
+            <option value="">Status: todos</option>
             {Object.entries(TRIAGE_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <select value={filters.priority} onChange={(e) => handleFilterChange('priority', e.target.value)} className="nc-input text-sm" data-testid="filter-priority" aria-label="Filtrar por prioridade">
-            <option value="">Todas as prioridades</option>
+            <option value="">Prioridade: todas</option>
             {Object.entries(PRIORITY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <select value={filters.legal_classification} onChange={(e) => handleFilterChange('legal_classification', e.target.value)} className="nc-input text-sm" data-testid="filter-classification" aria-label="Filtrar por classificação">
-            <option value="">Todas as classificações</option>
+            <option value="">Classificação: todas</option>
             {Object.entries(CLASSIFICATION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <select value={filters.assigned_user_id} onChange={(e) => handleFilterChange('assigned_user_id', e.target.value)} className="nc-input text-sm" data-testid="filter-responsible" aria-label="Filtrar por responsável">
-            <option value="">Todos os responsáveis</option>
+            <option value="">Responsável: todos</option>
             <option value="mine">Minhas pendências</option>
             <option value="unassigned">Sem responsável</option>
             {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
           <select value={filters.period} onChange={(e) => handleFilterChange('period', e.target.value)} className="nc-input text-sm" data-testid="filter-period" aria-label="Filtrar por período">
-            <option value="">Todo o período</option>
+            <option value="">Período: todo</option>
             <option value="today">Hoje</option>
             <option value="7">Últimos 7 dias</option>
             <option value="30">Últimos 30 dias</option>
