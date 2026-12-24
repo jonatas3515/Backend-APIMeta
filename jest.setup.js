@@ -17,6 +17,10 @@ process.env.WEBHOOK_VERIFY_TOKEN = 'MOCK-VERIFY-TOKEN-FOR-TESTING';
 process.env.DATAJUD_API_KEY = 'MOCK-DATAJUD-KEY-FOR-TESTING';
 process.env.NODE_ENV = 'test';
 
+// reCAPTCHA desativado por padrão nos testes; suítes específicas redefinem o secret
+delete process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
+delete process.env.RECAPTCHA_SECRET_KEY;
+
 // Suppress console logs during tests (except errors)
 global.console = {
   ...console,

@@ -197,4 +197,87 @@ describe('POST /api/auth/register-office', () => {
     await registerOfficeHandler(req, res);
     expect(res._getStatusCode()).toBe(400);
   });
+
+  describe('reCAPTCHA v3', () => {
+    const SECRET = 'test-secret';
+    const validBody = {
+      office_name: 'Silva Advogados',
+      admin_name: 'Ana Silva',
+      email: 'ana@silva.adv.br',
+      password: 'senhaForte123',
+      recaptcha_token: 'token-ok'
+    };
+
+    beforeEach(() => {
+      process.env.RECAPTCHA_SECRET_KEY = SECRET;
+      delete process.env.RECAPTCHA_MIN_SCORE;
+      global.fetch.mockReset();
+    });
+
+    afterEach(() => {
+      delete process.env.RECAPTCHA_SECRET_KEY;
+      global.fetch.mockReset();
+    });
+
+    function mockSiteverify(payload) {
+      return global.fetch.mockResolvedValue({
+        json: async () => payload
+      });
+    }
+
+    test('token ausente com secret configurado retorna 400', async () => {
+      const { req, res } = createMocks({ method: 'POST', body: { ...validBody, recaptcha_token: undefined } });
+      await registerOfficeHandler(req, res);
+      expect(res._getStatusCode()).toBe(400);
+      expect(global.__supabaseInserts).toHaveLength(0);
+    });
+
+    test('score baixo rejeita com 403', async () => {
+      mockSiteverify({ success: true, action: 'register_office', score: 0.1, hostname: 'app.nevesecosta.com.br' });
+      const { req, res } = createMocks({ method: 'POST', body: validBody });
+      await registerOfficeHandler(req, res);
+      expect(res._getStatusCode()).toBe(403);
+      expect(global.__supabaseInserts).toHaveLength(0);
+    });
+
+    test('action divergente rejeita com 403', async () => {
+      mockSiteverify({ success: true, action: 'login', score: 0.9, hostname: 'app.nevesecosta.com.br' });
+      const { req, res } = createMocks({ method: 'POST', body: validBody });
+      await registerOfficeHandler(req, res);
+      expect(res._getStatusCode()).toBe(403);
+    });
+
+    test('hostname fora do allowlist rejeita com 403', async () => {
+      mockSiteverify({ success: true, action: 'register_office', score: 0.9, hostname: 'evil.com' });
+      const { req, res } = createMocks({ method: 'POST', body: validBody });
+      await registerOfficeHandler(req, res);
+      expect(res._getStatusCode()).toBe(403);
+    });
+
+    test('token valido segue o fluxo e cria escritorio', async () => {
+      mockSiteverify({ success: true, action: 'register_office', score: 0.9, hostname: 'app.nevesecosta.com.br' });
+      global.__supabaseQueue = [
+        { data: { tipo: 'basico', preco_mensal: 0, preco_anual: 0 }, error: null },
+        { data: { id: 'office-new', name: 'Silva Advogados', plan: 'basico', status: 'active', trial_ends_at: null }, error: null },
+        { data: { id: 'sub-1' }, error: null },
+        { data: { id: 'user-1' }, error: null }
+      ];
+      const { req, res } = createMocks({ method: 'POST', body: validBody });
+      await registerOfficeHandler(req, res);
+      expect(res._getStatusCode()).toBe(201);
+    });
+
+    test('falha de rede no siteverify nao bloqueia cadastro', async () => {
+      global.fetch.mockRejectedValue(new Error('network down'));
+      global.__supabaseQueue = [
+        { data: { tipo: 'basico', preco_mensal: 0, preco_anual: 0 }, error: null },
+        { data: { id: 'office-new', name: 'Silva Advogados', plan: 'basico', status: 'active', trial_ends_at: null }, error: null },
+        { data: { id: 'sub-1' }, error: null },
+        { data: { id: 'user-1' }, error: null }
+      ];
+      const { req, res } = createMocks({ method: 'POST', body: validBody });
+      await registerOfficeHandler(req, res);
+      expect(res._getStatusCode()).toBe(201);
+    });
+  });
 });

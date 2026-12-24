@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/auth';
 import logger from '@/lib/logger';
+import { verifyRecaptcha } from '@/lib/recaptcha';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -44,11 +45,17 @@ async function handler(req, res) {
     card_number,
     card_name,
     card_exp,
-    card_cvc
+    card_cvc,
+    recaptcha_token
   } = req.body || {};
 
   if (!office_name || !admin_name || !email || !password) {
     return res.status(400).json({ error: 'office_name, admin_name, email e password são obrigatórios' });
+  }
+
+  const recaptcha = await verifyRecaptcha(recaptcha_token, 'register_office', req);
+  if (!recaptcha.ok) {
+    return res.status(recaptcha.status || 403).json({ error: recaptcha.error });
   }
 
   if (!EMAIL_REGEX.test(String(email).trim())) {

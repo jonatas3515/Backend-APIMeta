@@ -4,6 +4,34 @@ import { safeError } from '../lib/safeLogger';
 import { DEFAULT_LANDING_CONTENT, RECURSOS_PADRAO, PLANOS_PADRAO } from '../lib/legalContent';
 import { formatFeatureLabel } from '../lib/featureLabels';
 
+const RECAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || '';
+let recaptchaLoader = null;
+
+function loadRecaptcha() {
+  if (!RECAPTCHA_SITE_KEY || typeof window === 'undefined') return Promise.resolve(null);
+  if (!recaptchaLoader) {
+    recaptchaLoader = new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = `https://www.google.com/recaptcha/api.js?render=${RECAPTCHA_SITE_KEY}`;
+      script.async = true;
+      script.onload = () => resolve(window.grecaptcha || null);
+      script.onerror = () => resolve(null);
+      document.head.appendChild(script);
+    });
+  }
+  return recaptchaLoader;
+}
+
+async function getRecaptchaToken(action) {
+  try {
+    const grecaptcha = await loadRecaptcha();
+    if (!grecaptcha) return null;
+    return await grecaptcha.execute(RECAPTCHA_SITE_KEY, { action });
+  } catch {
+    return null;
+  }
+}
+
 const CheckIcon = () => (
   <svg className="w-5 h-5 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -146,6 +174,10 @@ export default function LandingPage({ onOpenLogin }) {
       .finally(() => setPlanosLoading(false));
   }, []);
 
+  useEffect(() => {
+    if (signupOpen) loadRecaptcha();
+  }, [signupOpen]);
+
   const onNavigate = (page, planKey = null) => {
     if (page === 'login') {
       if (onOpenLogin) {
@@ -236,10 +268,18 @@ export default function LandingPage({ onOpenLogin }) {
     setSubmitting(true);
     setFeedback(null);
     try {
+      const recaptchaToken = await getRecaptchaToken('register_office');
+      if (RECAPTCHA_SITE_KEY && !recaptchaToken) {
+        setFeedback({
+          type: 'error',
+          text: 'Não foi possível validar a verificação de segurança. Recarregue a página e tente novamente.'
+        });
+        return;
+      }
       const response = await fetch('/api/auth/register-office', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, billing_cycle: modalBillingCycle })
+        body: JSON.stringify({ ...form, billing_cycle: modalBillingCycle, recaptcha_token: recaptchaToken })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Erro ao criar conta');
