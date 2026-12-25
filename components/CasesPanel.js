@@ -322,7 +322,7 @@ export default function CasesPanel({ notice }) {
     try {
       const { data, error } = await supabase
         .from('conversations')
-        .select('id, client_name, client_phone, client_status, legal_area, updated_at')
+        .select('id, client_name, client_phone, client_status, legal_area, email, updated_at')
         .order('updated_at', { ascending: false });
 
       if (error) throw error;
