@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useAuth } from '../lib/useAuth';
+import { getRecaptchaToken, RECAPTCHA_ENABLED } from '../lib/recaptchaClient';
 import NavIcon from './NavIcons';
 
 const REMEMBER_EMAIL_KEY = 'nc_remember_email';
@@ -35,7 +36,13 @@ export default function Login({ onLogin }) {
     setLoading(true);
 
     try {
-      const { success, error: signInError } = await signIn(email, password);
+      const recaptchaToken = await getRecaptchaToken('login');
+      if (RECAPTCHA_ENABLED && !recaptchaToken) {
+        setError('Verificação de segurança indisponível. Recarregue a página e tente novamente.');
+        setLoading(false);
+        return;
+      }
+      const { success, error: signInError } = await signIn(email, password, recaptchaToken);
 
       if (success) {
         if (typeof window !== 'undefined') {

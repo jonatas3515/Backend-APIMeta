@@ -31,7 +31,7 @@ export default function TermosDeUso() {
           </Link>
           <h1 className="text-3xl font-extrabold mt-3 text-gray-900">📄 Termos de Uso e Condições Gerais</h1>
           <p className="text-sm text-gray-500 mt-1">
-            <strong>Última atualização:</strong> 24 de outubro de 2026 | <strong>Versão:</strong> 3.1
+            <strong>Última atualização:</strong> 25 de dezembro de 2026 | <strong>Versão:</strong> 3.2
           </p>
         </div>
 
@@ -50,7 +50,7 @@ export default function TermosDeUso() {
           <section>
             <h2 className="text-lg font-bold text-gray-900 mb-2">2. Descrição dos Serviços e Natureza Jurídica</h2>
             <p className="mb-2">
-              O <strong>JusJNC</strong> é uma plataforma SaaS (Software as a Service) voltada à gestão de escritórios de advocacia, combinando automação de atendimento via WhatsApp (Meta Cloud API), triagem processual, acompanhamento de prazos, cálculos de honorários e inteligência jurídica generativa.
+              O <strong>JusJNC</strong> é uma plataforma SaaS (Software as a Service) voltada à gestão de escritórios de advocacia, combinando automação de atendimento via WhatsApp (Meta Cloud API), triagem processual, acompanhamento de prazos, cálculos de honorários, inteligência jurídica generativa e integrações opcionais com a conta Google do usuário (Google Calendar, Google Meet e Gmail).
             </p>
             <p>
               A atuação jurídica segue rigorosamente o Estatuto da Advocacia e da OAB (Lei nº 8.906/1994), o Código de Ética e Disciplina da OAB e o Provimento nº 205/2021 sobre publicidade e tecnologia jurídica.
@@ -63,7 +63,7 @@ export default function TermosDeUso() {
               A plataforma incorpora modelos avançados de Inteligência Artificial (Google Gemini) para apoiar na triagem de mensagens recebidas, redação preliminar de peças e sugestões contextuais baseadas em conhecimento jurídico (RAG - Retrieval Augmented Generation).
             </p>
             <p>
-              <strong>Atenção:</strong> Todas as decisões jurídicas, protocolos judiciais e orientações finais são revisadas e homologadas por advogados devidamente inscritos na OAB. A IA atua exclusivamente como ferramenta de produtividade e assistência operacional.
+              <strong>Atenção:</strong> A IA atua exclusivamente como ferramenta de produtividade e assistência operacional, gerando minutas, sugestões e análises preliminares de apoio. <strong>Nenhum conteúdo produzido pela IA constitui parecer jurídico, decisão ou protocolo definitivo.</strong> A revisão, a validação e a responsabilidade final por qualquer peça, decisão ou orientação jurídica cabem <strong>exclusivamente ao escritório de advocacia e aos advogados usuários da plataforma</strong>, que utilizam os conteúdos gerados conforme seu próprio critério profissional, nos termos do Estatuto da Advocacia e do Código de Ética da OAB.
             </p>
           </section>
 

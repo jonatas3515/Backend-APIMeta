@@ -8,11 +8,12 @@ export default function TrialExpiredBlocker({ office, profile, onSignOut }) {
 
   if (office?.plan === 'basico') return null;
 
-  const handleSupportWhatsApp = () => {
-    const text = encodeURIComponent(
-      `Olá! O acesso do meu escritório (${officeName}) está pendente por assinatura no JusJNC e tenho interesse em regularizar o plano. Poderia me ajudar?`
+  const handleSupportEmail = () => {
+    const subject = encodeURIComponent(`Regularização de assinatura — ${officeName}`);
+    const body = encodeURIComponent(
+      `Olá! O acesso do meu escritório (${officeName}) está pendente por assinatura no JusJNC e tenho interesse em regularizar o plano. Poderiam me ajudar?`
     );
-    window.open(`https://wa.me/5573999348552?text=${text}`, '_blank');
+    window.open(`mailto:contato@nevesecosta.com.br?subject=${subject}&body=${body}`, '_self');
   };
 
   return (
@@ -56,7 +57,7 @@ export default function TrialExpiredBlocker({ office, profile, onSignOut }) {
             </button>
 
             <button
-              onClick={handleSupportWhatsApp}
+              onClick={handleSupportEmail}
               className="w-full py-3 px-4 bg-gray-800 hover:bg-gray-750 text-gray-200 hover:text-white font-semibold rounded-xl border border-gray-700 text-xs sm:text-sm transition"
             >
               Falar com Atendimento / Negociar Plano

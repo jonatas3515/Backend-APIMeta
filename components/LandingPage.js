@@ -1,36 +1,11 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { safeError } from '../lib/safeLogger';
-import { DEFAULT_LANDING_CONTENT, RECURSOS_PADRAO, PLANOS_PADRAO } from '../lib/legalContent';
+import { DEFAULT_LANDING_CONTENT, RECURSOS_PADRAO, PLANOS_PADRAO, renderFormattedDoc } from '../lib/legalContent';
+import { getRecaptchaToken, loadRecaptcha } from '../lib/recaptchaClient';
 import { formatFeatureLabel } from '../lib/featureLabels';
 
 const RECAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || '';
-let recaptchaLoader = null;
-
-function loadRecaptcha() {
-  if (!RECAPTCHA_SITE_KEY || typeof window === 'undefined') return Promise.resolve(null);
-  if (!recaptchaLoader) {
-    recaptchaLoader = new Promise((resolve) => {
-      const script = document.createElement('script');
-      script.src = `https://www.google.com/recaptcha/api.js?render=${RECAPTCHA_SITE_KEY}`;
-      script.async = true;
-      script.onload = () => resolve(window.grecaptcha || null);
-      script.onerror = () => resolve(null);
-      document.head.appendChild(script);
-    });
-  }
-  return recaptchaLoader;
-}
-
-async function getRecaptchaToken(action) {
-  try {
-    const grecaptcha = await loadRecaptcha();
-    if (!grecaptcha) return null;
-    return await grecaptcha.execute(RECAPTCHA_SITE_KEY, { action });
-  } catch {
-    return null;
-  }
-}
 
 const CheckIcon = () => (
   <svg className="w-5 h-5 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -752,7 +727,6 @@ export default function LandingPage({ onOpenLogin }) {
                     {landingContent.contact_email || 'contato@nevesecosta.com.br'}
                   </a>
                 </li>
-                <li>{landingContent.contact_phone || '(73) 99934-8552'}</li>
                 <li className="text-xs text-neutral-500 pt-1">{landingContent.contact_forum || 'Comarca de Itamaraju - Estado da Bahia'}</li>
               </ul>
             </div>
@@ -1219,8 +1193,8 @@ export default function LandingPage({ onOpenLogin }) {
             </div>
             <div className="p-5 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-neutral-300 leading-relaxed font-sans whitespace-pre-wrap select-text">
               {legalModal === 'termos'
-                ? (landingContent.termos_de_uso || DEFAULT_LANDING_CONTENT.termos_de_uso)
-                : (landingContent.politica_privacidade || DEFAULT_LANDING_CONTENT.politica_privacidade)}
+                ? renderFormattedDoc(landingContent.termos_de_uso || DEFAULT_LANDING_CONTENT.termos_de_uso, landingContent)
+                : renderFormattedDoc(landingContent.politica_privacidade || DEFAULT_LANDING_CONTENT.politica_privacidade, landingContent)}
             </div>
             <div className="p-4 border-t border-neutral-800 flex items-center justify-between bg-neutral-950">
               <a

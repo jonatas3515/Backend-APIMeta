@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from '../lib/useAuth';
 const mockUsersSingle = jest.fn();
 const mockOfficeMaybeSingle = jest.fn();
 const mockSignInWithPassword = jest.fn();
+const mockSetSession = jest.fn();
 const mockSignOut = jest.fn();
 const mockGetSession = jest.fn();
 
@@ -13,6 +14,7 @@ jest.mock('../lib/supabaseClient', () => ({
     auth: {
       getSession: (...args) => mockGetSession(...args),
       signInWithPassword: (...args) => mockSignInWithPassword(...args),
+      setSession: (...args) => mockSetSession(...args),
       signOut: (...args) => mockSignOut(...args),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: jest.fn() } } })
     },
@@ -46,6 +48,13 @@ beforeEach(() => {
   mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
   mockSignInWithPassword.mockResolvedValue({
     data: { user: { id: 'auth-1' }, session: { access_token: 'token' } }, error: null
+  });
+  mockSetSession.mockResolvedValue({
+    data: { user: { id: 'auth-1' }, session: { access_token: 'token' } }, error: null
+  });
+  global.fetch = jest.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ success: true, token: 'access-token', refreshToken: 'refresh-token' })
   });
   mockSignOut.mockResolvedValue({ error: null });
   mockOfficeMaybeSingle.mockResolvedValue({ data: { id: 'office-a', name: 'Escritório' }, error: null });

@@ -1,10 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
+import { verifyRecaptcha } from '@/lib/recaptcha';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const supabase = SUPABASE_URL && SUPABASE_SERVICE_KEY
-  ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
+  ? createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY)
   : null;
 
 export default async function handler(req, res) {
@@ -17,10 +18,15 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { email, password } = req.body;
+    const { email, password, recaptcha_token } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({ error: 'Email e senha são obrigatórios' });
+    }
+
+    const recaptcha = await verifyRecaptcha(recaptcha_token, 'login', req);
+    if (!recaptcha.ok) {
+      return res.status(recaptcha.status || 403).json({ error: recaptcha.error });
     }
 
     // Faz login no Supabase Auth

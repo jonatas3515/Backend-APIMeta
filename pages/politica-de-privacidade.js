@@ -17,7 +17,6 @@ export default function PoliticaDePrivacidade() {
 
   const contactEmail = content.contact_email || 'contato@nevesecosta.com.br';
   const dpoEmail = content.contact_dpo_email || contactEmail;
-  const phone = content.contact_phone || '(73) 99934-8552';
   const forum = content.contact_forum || 'Comarca de Itamaraju - Estado da Bahia';
 
   return (
@@ -33,7 +32,7 @@ export default function PoliticaDePrivacidade() {
           </Link>
           <h1 className="text-3xl font-extrabold mt-3 text-gray-900">📋 Política de Privacidade e Proteção de Dados</h1>
           <p className="text-sm text-gray-500 mt-1">
-            <strong>Última atualização:</strong> 24 de outubro de 2026 | <strong>Versão:</strong> 3.1
+            <strong>Última atualização:</strong> 25 de dezembro de 2026 | <strong>Versão:</strong> 3.2
           </p>
           <p className="text-sm text-gray-600 mt-3 bg-gray-50 p-3 rounded-lg border border-gray-200">
             Você pode solicitar a exclusão de seus dados pessoais a qualquer momento. Envie um e-mail para{' '}
@@ -58,7 +57,7 @@ export default function PoliticaDePrivacidade() {
           <section>
             <h2 className="text-lg font-bold text-gray-900 mb-2">2. Categorias de Dados Coletados</h2>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li><strong>Dados Cadastrais e de Identificação:</strong> Nome completo, CPF, RG, data de nascimento, endereço, e-mail e número de telefone/WhatsApp ({phone}).</li>
+              <li><strong>Dados Cadastrais e de Identificação:</strong> Nome completo, CPF, RG, data de nascimento, endereço, e-mail e número de telefone/WhatsApp.</li>
               <li><strong>Dados Processuais:</strong> Número CNJ do processo, tribunal, vara, área jurídica, movimentações e prazos processuais.</li>
               <li><strong>Comunicações e Interações:</strong> Mensagens de texto, áudios e anexos trocados no atendimento automatizado via WhatsApp ou chat web.</li>
               <li><strong>Dados Operacionais e de Auditoria:</strong> Logs de acesso (IP, data e hora), permissões de usuários e registros de modificações.</li>
@@ -87,7 +86,11 @@ export default function PoliticaDePrivacidade() {
               <li><strong>Meta WhatsApp Cloud API:</strong> Transmissão direta e criptografada de mensagens.</li>
               <li><strong>Google Gemini AI (RAG Jurídico):</strong> Processamento de linguagem natural para assistência de triagem e sugestão de minutas, sempre sob chancela humana.</li>
               <li><strong>ZapSign:</strong> Coleta de assinaturas eletrônicas com validade jurídica garantida por MP nº 2.200-2/2001.</li>
-              <li><strong>Supabase:</strong> Banco de dados relacional com criptografia AES-256 e backups automatizados.</li>
+              <li><strong>Supabase:</strong> Banco de dados relacional e armazenamento de arquivos com criptografia AES-256, isolamento por escritório e backups automatizados.</li>
+              <li><strong>DataJud / CNJ:</strong> Consulta de movimentações e dados processuais públicos na base nacional do Conselho Nacional de Justiça.</li>
+              <li><strong>Vercel:</strong> Hospedagem, distribuição e infraestrutura de nuvem da aplicação.</li>
+              <li><strong>Google reCAPTCHA:</strong> Verificação anti-automação em formulários públicos, sujeita à Política de Privacidade do Google.</li>
+              <li><strong>Google Safe Browsing:</strong> Verificação de segurança de links recebidos em conversas, sem envio de dados pessoais.</li>
             </ul>
           </section>
 
@@ -139,7 +142,7 @@ export default function PoliticaDePrivacidade() {
             <a href={`mailto:${dpoEmail}`} className="text-red-600 font-semibold hover:underline">
               {dpoEmail}
             </a>{' '}
-            | Telefone: {phone} | {forum}
+            | {forum}
           </section>
         </div>
       </main>
