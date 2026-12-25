@@ -60,11 +60,15 @@ describe('lib/gmail — buildMimeMessage + hasGmailScope', () => {
     expect(decoded).toMatch(/Subject: =\?UTF-8\?B\?[A-Za-z0-9+/=]+\?=/);
   });
 
-  test('hasGmailScope reconhece escopo concedido e rejeita ausente/null', () => {
+  test('hasGmailScope reconhece escopo concedido e rejeita ausente', () => {
     expect(hasGmailScope({ granted_scopes: `a ${GMAIL_SCOPE} b` })).toBe(true);
     expect(hasGmailScope({ granted_scopes: 'https://www.googleapis.com/auth/calendar.events' })).toBe(false);
-    expect(hasGmailScope({})).toBe(false);
-    expect(hasGmailScope(null)).toBe(false);
+  });
+
+  test('hasGmailScope com escopo desconhecido (null) delega à API do Google', () => {
+    expect(hasGmailScope({})).toBe(true);
+    expect(hasGmailScope(null)).toBe(true);
+    expect(hasGmailScope({ granted_scopes: null })).toBe(true);
   });
 });
 
@@ -95,6 +99,18 @@ describe('lib/gmail — sendUserGmail', () => {
     expect(options.headers.Authorization).toBe('Bearer tok');
     expect(JSON.parse(options.body).raw).toBeTruthy();
     expect(messageId).toBe('gmail-msg-1');
+  });
+
+  test('escopo null (registro antigo) delega ao Google: 403 insufficientPermissions -> GMAIL_SCOPE_REQUIRED', async () => {
+    mockGetValidAccessToken.mockResolvedValue({
+      accessToken: 'tok', integration: { granted_scopes: null }
+    });
+    global.fetch = jest.fn(async () => response(403, {
+      error: { message: 'Insufficient Permission', errors: [{ reason: 'insufficientPermissions' }] }
+    }));
+    await expect(sendUserGmail({}, 'u1', { to: 'a@b.c', subject: 's', text: 't' }))
+      .rejects.toMatchObject({ code: 'GMAIL_SCOPE_REQUIRED' });
+    expect(global.fetch).toHaveBeenCalled();
   });
 });
 

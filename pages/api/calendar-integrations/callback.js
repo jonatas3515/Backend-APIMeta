@@ -80,7 +80,8 @@ async function exchangeGoogleCode(code) {
   return {
     access_token: data.access_token,
     refresh_token: data.refresh_token,
-    expires_in: data.expires_in
+    expires_in: data.expires_in,
+    scope: data.scope
   };
 }
 
