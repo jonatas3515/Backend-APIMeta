@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useAuth } from '../lib/useAuth';
-import { getRecaptchaToken, RECAPTCHA_ENABLED } from '../lib/recaptchaClient';
+import { getRecaptchaToken, loadRecaptcha, RECAPTCHA_ENABLED } from '../lib/recaptchaClient';
 import NavIcon from './NavIcons';
 
 const REMEMBER_EMAIL_KEY = 'nc_remember_email';
@@ -20,10 +20,13 @@ export default function Login({ onLogin }) {
   const [forgotError, setForgotError] = useState('');
   const [mfaStep, setMfaStep] = useState(null); // { factorId, challengeId }
   const [mfaCode, setMfaCode] = useState('');
+  const [mfaTrustDevice, setMfaTrustDevice] = useState(false);
   const { signIn, verifyMfa, cancelMfa } = useAuth();
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
+      // Preload do reCAPTCHA: o token precisa estar pronto no 1o submit
+      if (RECAPTCHA_ENABLED) loadRecaptcha();
       const saved = localStorage.getItem(REMEMBER_EMAIL_KEY);
       if (saved) {
         setEmail(saved);
@@ -76,7 +79,7 @@ export default function Login({ onLogin }) {
     setError('');
     setLoading(true);
     try {
-      const { success, error: mfaError } = await verifyMfa(mfaStep.factorId, mfaStep.challengeId, mfaCode.trim());
+      const { success, error: mfaError } = await verifyMfa(mfaStep.factorId, mfaStep.challengeId, mfaCode.trim(), mfaTrustDevice);
       if (success) {
         if (typeof window !== 'undefined') {
           if (rememberMe) {
@@ -161,6 +164,17 @@ export default function Login({ onLogin }) {
                 data-testid="mfa-code"
               />
             </div>
+
+            <label className="flex items-center gap-2 cursor-pointer select-none" data-testid="mfa-trust-device-label">
+              <input
+                type="checkbox"
+                checked={mfaTrustDevice}
+                onChange={(e) => setMfaTrustDevice(e.target.checked)}
+                className="w-4 h-4 rounded border-[#3A3E41] bg-[#111213] text-red-600 focus:ring-red-500 focus:ring-offset-0"
+                data-testid="mfa-trust-device"
+              />
+              <span className="text-xs text-gray-300">Não pedir código neste navegador por 30 dias</span>
+            </label>
 
             {error && (
               <div className="bg-[#1E2022] border border-red-400 text-red-700 px-4 py-3 rounded-nc">

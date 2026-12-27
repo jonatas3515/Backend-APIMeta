@@ -24,13 +24,35 @@ describe('MFA TOTP — contratos em useAuth.js', () => {
 
   test('listener SIGNED_IN não libera o app enquanto o segundo fator está pendente', () => {
     const block = useAuthSrc.slice(useAuthSrc.indexOf('onAuthStateChange'), useAuthSrc.indexOf('SIGNED_OUT'));
-    expect(block).toMatch(/requiresMfaVerification\(\)\)\s*return/);
+    expect(block).toMatch(/requiresMfaVerification\(\)\s*&&\s*!\(await isDeviceTrusted\(session\)\)\)\s*return/);
   });
 
   test('signIn cria challenge e retorna mfaRequired em vez de liberar sessão', () => {
     const block = useAuthSrc.slice(useAuthSrc.indexOf('const signIn'), useAuthSrc.indexOf('const verifyMfa'));
     expect(block).toMatch(/mfa\.challenge\(\{ factorId: totp\.id \}\)/);
     expect(block).toMatch(/mfaRequired: true, mfaFactorId: totp\.id, mfaChallengeId: challenge\?\.id/);
+  });
+
+  test('dispositivo confiável: aal1 + token válido no servidor pula o TOTP', () => {
+    // checkSession, listener SIGNED_IN e signIn consultam isDeviceTrusted
+    expect(useAuthSrc).toMatch(/const isDeviceTrusted = async/);
+    expect(useAuthSrc).toMatch(/\/api\/auth\/check-device/);
+    expect(useAuthSrc).toMatch(/localStorage\.getItem\(TRUSTED_DEVICE_KEY\)/);
+    expect(useAuthSrc).toMatch(/localStorage\.removeItem\(TRUSTED_DEVICE_KEY\)/);
+    const signedInBlock = useAuthSrc.slice(useAuthSrc.indexOf('onAuthStateChange'), useAuthSrc.indexOf('SIGNED_OUT'));
+    expect(signedInBlock).toMatch(/isDeviceTrusted\(session\)/);
+    const checkBlock = useAuthSrc.slice(useAuthSrc.indexOf('const checkSession'), useAuthSrc.indexOf('const loadUserProfile'));
+    expect(checkBlock).toMatch(/isDeviceTrusted\(session\)/);
+    const signInBlock = useAuthSrc.slice(useAuthSrc.indexOf('const signIn'), useAuthSrc.indexOf('const verifyMfa'));
+    expect(signInBlock).toMatch(/isDeviceTrusted\(sessionData\.session\)/);
+  });
+
+  test('confiar no navegador registra o dispositivo via endpoint com token aleatório', () => {
+    expect(useAuthSrc).toMatch(/const registerTrustedDevice = async/);
+    expect(useAuthSrc).toMatch(/\/api\/auth\/trust-device/);
+    expect(useAuthSrc).toMatch(/crypto\.getRandomValues\(new Uint8Array\(32\)\)/);
+    expect(useAuthSrc).toMatch(/verifyMfa = async \(factorId, challengeId, code, trustDevice = false\)/);
+    expect(useAuthSrc).toMatch(/if \(trustDevice\)/);
   });
 
   test('verifyMfa chama mfa.verify e só libera sessão após sucesso + perfil ativo', () => {
@@ -56,8 +78,13 @@ describe('MFA TOTP — UI do Login', () => {
   });
 
   test('envio do código chama verifyMfa e cancelamento chama cancelMfa', () => {
-    expect(loginSrc).toMatch(/await verifyMfa\(mfaStep\.factorId, mfaStep\.challengeId, mfaCode\.trim\(\)\)/);
+    expect(loginSrc).toMatch(/await verifyMfa\(mfaStep\.factorId, mfaStep\.challengeId, mfaCode\.trim\(\), mfaTrustDevice\)/);
     expect(loginSrc).toMatch(/await cancelMfa\(\)/);
+  });
+
+  test('tela do código oferece "não pedir código neste navegador"', () => {
+    expect(loginSrc).toMatch(/data-testid="mfa-trust-device"/);
+    expect(loginSrc).toMatch(/Não pedir código neste navegador por 30 dias/);
   });
 });
 
@@ -141,7 +168,7 @@ describe('MFA TOTP — componente Login (funcional)', () => {
     fireEvent.click(screen.getByTestId('mfa-submit'));
 
     await waitFor(() => {
-      expect(mockVerifyMfa).toHaveBeenCalledWith('f1', 'c1', '123456');
+      expect(mockVerifyMfa).toHaveBeenCalledWith('f1', 'c1', '123456', false);
       expect(onLogin).toHaveBeenCalled();
     });
   });
