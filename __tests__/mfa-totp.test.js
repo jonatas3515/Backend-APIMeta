@@ -78,6 +78,12 @@ describe('MFA TOTP — UI do ProfilePanel', () => {
     expect(enrollBlock.indexOf('listFactors')).toBeLessThan(enrollBlock.indexOf('mfa.enroll'));
   });
 
+  test('QR renderiza data URI da API sem re-encodar (enroll retorna data:image/svg+xml completa)', () => {
+    const qrImg = profileSrc.slice(profileSrc.indexOf('QR Code'), profileSrc.indexOf('mfaEnroll.secret'));
+    expect(qrImg).toMatch(/startsWith\('data:'\)/);
+    expect(qrImg).not.toMatch(/src=\{`data:image\/svg\+xml;utf8,\$\{encodeURIComponent\(mfaEnroll\.qr\)\}`\}/);
+  });
+
   test('desativação exige código TOTP válido antes do unenroll', () => {
     const disableBlock = profileSrc.slice(profileSrc.indexOf('const handleMfaDisable'), profileSrc.indexOf('const handlePasswordChange'));
     expect(disableBlock).toMatch(/mfa\.challenge/);

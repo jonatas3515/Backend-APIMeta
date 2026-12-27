@@ -309,7 +309,11 @@ export default function ProfilePanel() {
                     </p>
                     {mfaEnroll.qr && (
                       <div className="bg-white p-3 rounded-lg w-fit mx-auto">
-                        <img src={`data:image/svg+xml;utf8,${encodeURIComponent(mfaEnroll.qr)}`} alt="QR Code do autenticador" className="w-40 h-40" />
+                        <img
+                          src={mfaEnroll.qr.startsWith('data:') ? mfaEnroll.qr : `data:image/svg+xml;utf8,${encodeURIComponent(mfaEnroll.qr)}`}
+                          alt="QR Code do autenticador"
+                          className="w-40 h-40"
+                        />
                       </div>
                     )}
                     {mfaEnroll.secret && (
