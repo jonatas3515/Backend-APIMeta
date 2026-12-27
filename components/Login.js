@@ -18,7 +18,9 @@ export default function Login({ onLogin }) {
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
   const [forgotError, setForgotError] = useState('');
-  const { signIn } = useAuth();
+  const [mfaStep, setMfaStep] = useState(null); // { factorId, challengeId }
+  const [mfaCode, setMfaCode] = useState('');
+  const { signIn, verifyMfa, cancelMfa } = useAuth();
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -42,7 +44,13 @@ export default function Login({ onLogin }) {
         setLoading(false);
         return;
       }
-      const { success, error: signInError } = await signIn(email, password, recaptchaToken);
+      const { success, error: signInError, mfaRequired, mfaFactorId, mfaChallengeId } = await signIn(email, password, recaptchaToken);
+
+      if (success && mfaRequired) {
+        setMfaStep({ factorId: mfaFactorId, challengeId: mfaChallengeId });
+        setMfaCode('');
+        return;
+      }
 
       if (success) {
         if (typeof window !== 'undefined') {
@@ -61,6 +69,38 @@ export default function Login({ onLogin }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleMfaSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const { success, error: mfaError } = await verifyMfa(mfaStep.factorId, mfaStep.challengeId, mfaCode.trim());
+      if (success) {
+        if (typeof window !== 'undefined') {
+          if (rememberMe) {
+            localStorage.setItem(REMEMBER_EMAIL_KEY, email);
+          } else {
+            localStorage.removeItem(REMEMBER_EMAIL_KEY);
+          }
+        }
+        onLogin();
+      } else {
+        setError(mfaError || 'Código inválido');
+      }
+    } catch {
+      setError('Erro ao verificar código');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleMfaCancel = async () => {
+    await cancelMfa();
+    setMfaStep(null);
+    setMfaCode('');
+    setError('');
   };
 
   const handleForgot = async (e) => {
@@ -87,6 +127,71 @@ export default function Login({ onLogin }) {
       setForgotLoading(false);
     }
   };
+
+  if (mfaStep) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-nc-black">
+        <Image
+          src="/JusJNC_White.png"
+          alt="JusJNC"
+          width={134}
+          height={112}
+          className="h-28 w-auto mx-auto mb-3 object-contain"
+          priority
+        />
+        <h1 className="text-center text-white text-xl md:text-2xl font-bold tracking-tight mb-1">Verificação em duas etapas</h1>
+        <p className="text-center text-gray-200 text-sm md:text-base font-medium mb-6">Abra seu app autenticador e digite o código de 6 dígitos</p>
+
+        <div className="bg-[#1B1D1E] rounded-nc shadow-card p-8 w-full max-w-md border border-[#2A2D2F]">
+          <form onSubmit={handleMfaSubmit} className="space-y-6">
+            <div>
+              <label className="block text-sm font-semibold text-gray-100 mb-2">
+                Código do autenticador
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                className="nc-input py-3 text-center text-xl tracking-[0.5em]"
+                placeholder="000000"
+                required
+                autoFocus
+                data-testid="mfa-code"
+              />
+            </div>
+
+            {error && (
+              <div className="bg-[#1E2022] border border-red-400 text-red-700 px-4 py-3 rounded-nc">
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading || mfaCode.length !== 6}
+              className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-lg shadow-md transition disabled:opacity-50"
+              data-testid="mfa-submit"
+            >
+              {loading ? 'Verificando...' : 'Verificar e entrar'}
+            </button>
+
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={handleMfaCancel}
+                className="text-xs text-gray-400 hover:text-gray-100 transition inline-flex items-center gap-1.5"
+                data-testid="mfa-cancel"
+              >
+                <NavIcon name="back" size={12} /> Cancelar e voltar ao login
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   if (forgotMode) {
     return (

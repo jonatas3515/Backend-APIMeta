@@ -67,6 +67,20 @@ jest.mock('@supabase/supabase-js', () => ({
         data: { user: { id: 'mock-user-id' }, session: { access_token: 'mock-token' } },
         error: null
       })),
+      mfa: {
+        listFactors: jest.fn(() => Promise.resolve({ data: { totp: [] }, error: null })),
+        getAuthenticatorAssuranceLevel: jest.fn(() => Promise.resolve({
+          data: { currentLevel: 'aal1', nextLevel: 'aal1', currentAuthenticationMethods: [] },
+          error: null
+        })),
+        enroll: jest.fn(() => Promise.resolve({
+          data: { id: 'mock-factor-id', totp: { qr_code: '<svg/>', secret: 'MOCKSECRET' } },
+          error: null
+        })),
+        challenge: jest.fn(() => Promise.resolve({ data: { id: 'mock-challenge-id' }, error: null })),
+        verify: jest.fn(() => Promise.resolve({ data: {}, error: null })),
+        unenroll: jest.fn(() => Promise.resolve({ data: {}, error: null })),
+      },
     },
     rpc: jest.fn(() => Promise.resolve({ data: [], error: null })),
   })),
