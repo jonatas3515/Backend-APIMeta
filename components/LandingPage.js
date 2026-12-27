@@ -972,7 +972,7 @@ export default function LandingPage({ onOpenLogin }) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
                   <div>
                     <label className="block text-xs text-gray-400 mb-1">Número <span className="text-red-400">*</span></label>
                     <input
@@ -994,7 +994,7 @@ export default function LandingPage({ onOpenLogin }) {
                       className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
-                  <div>
+                  <div className="col-span-2">
                     <label className="block text-xs text-gray-400 mb-1">Bairro <span className="text-red-400">*</span></label>
                     <input
                       required
@@ -1005,7 +1005,7 @@ export default function LandingPage({ onOpenLogin }) {
                       className="w-full px-3 py-2 rounded-lg bg-[#111213] border border-gray-800 text-sm text-white focus:border-red-500 focus:outline-none"
                     />
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 col-span-2">
                     <div className="flex-1">
                       <label className="block text-xs text-gray-400 mb-1">Cidade <span className="text-red-400">*</span></label>
                       <input

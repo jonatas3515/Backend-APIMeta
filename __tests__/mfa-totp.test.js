@@ -69,6 +69,15 @@ describe('MFA TOTP — UI do ProfilePanel', () => {
     expect(profileSrc).toMatch(/mfa\.verify\(\{ factorId: mfaEnroll\.factorId, challengeId: challenge\.id/);
   });
 
+  test('enroll limpa fatores unverified antes (evita 422 de fator pendente)', () => {
+    const enrollBlock = profileSrc.slice(profileSrc.indexOf('const handleMfaEnroll'), profileSrc.indexOf('const handleMfaConfirm'));
+    expect(enrollBlock).toMatch(/mfa\.listFactors\(\)/);
+    expect(enrollBlock).toMatch(/status !== 'verified'/);
+    expect(enrollBlock).toMatch(/mfa\.unenroll\(\{ factorId: f\.id \}\)/);
+    // a limpeza precisa ocorrer ANTES do enroll
+    expect(enrollBlock.indexOf('listFactors')).toBeLessThan(enrollBlock.indexOf('mfa.enroll'));
+  });
+
   test('desativação exige código TOTP válido antes do unenroll', () => {
     const disableBlock = profileSrc.slice(profileSrc.indexOf('const handleMfaDisable'), profileSrc.indexOf('const handlePasswordChange'));
     expect(disableBlock).toMatch(/mfa\.challenge/);

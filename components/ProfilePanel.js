@@ -71,6 +71,12 @@ export default function ProfilePanel() {
   const handleMfaEnroll = async () => {
     setMfaError(''); setMfaMessage(''); setMfaLoading(true);
     try {
+      // O Supabase rejeita (422) um novo enroll enquanto existir TOTP
+      // não confirmado (ex.: tentativa anterior abandonada). Limpa antes.
+      const { data: existing } = await supabase.auth.mfa.listFactors();
+      for (const f of (existing?.totp || []).filter(f => f.status !== 'verified')) {
+        await supabase.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});
+      }
       const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'JusJNC' });
       if (error) throw error;
       setMfaEnroll({ factorId: data.id, qr: data.totp?.qr_code, secret: data.totp?.secret });
