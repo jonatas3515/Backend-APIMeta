@@ -12,7 +12,8 @@ const supabase = SUPABASE_URL && SUPABASE_SERVICE_KEY
   ? createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY)
   : null;
 
-const JONATAS_PHONE = '5573999348552';
+// Destino dos alertas: whatsapp_alerts_phone do escritório do caso
+// (office_assistant_settings) — nunca um número fixo da matriz.
 
 async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -49,11 +50,22 @@ async function handler(req, res) {
       ? formatDateOnlyBR(caseItem.deadline_date)
       : 'Sem data fixada';
 
-    let destinationPhone = JONATAS_PHONE;
+    const { data: officeSettings } = await supabase
+      .from('office_assistant_settings')
+      .select('whatsapp_alerts_phone')
+      .eq('office_id', caseItem.office_id)
+      .maybeSingle();
+
+    const destinationPhone = String(officeSettings?.whatsapp_alerts_phone || '').replace(/\D/g, '');
+    if (!destinationPhone) {
+      return res.status(400).json({
+        error: 'Configure o "WhatsApp de alertas" em Configurações → Assistente para receber alertas deste escritório.'
+      });
+    }
+
     let messageText = '';
 
     if (target === 'advogado') {
-      destinationPhone = JONATAS_PHONE;
       messageText = `⚖️ *ALERTA PROCESSUAL — JusJNC Advocacia*
 
 📁 *Caso:* ${caseItem.title}
@@ -71,7 +83,7 @@ _Notificação gerada pelo sistema JusJNC para acompanhamento forense._`;
     return res.status(200).json({
       success: true,
       sent_to: destinationPhone,
-      message: `Alerta enviado com sucesso para seu WhatsApp (${destinationPhone})!`
+      message: `Alerta enviado com sucesso para o WhatsApp de alertas do escritório!`
     });
   } catch (err) {
     safeError('whatsapp_alert_error', err, { caseId, target });

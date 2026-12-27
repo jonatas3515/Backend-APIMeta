@@ -6,7 +6,7 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABAS
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
 const CRON_SECRET = process.env.CRON_SECRET;
 
-const TARGET_PHONE = '5573999348552';
+const MATRIX_OFFICE_ID = '00000000-0000-0000-0000-000000000001';
 const TIMEZONE = 'America/Bahia';
 
 const supabase = SUPABASE_URL && SUPABASE_SERVICE_KEY
@@ -93,8 +93,10 @@ function formatCaseItem(c, index) {
 
 export default async function handler(req, res) {
   const authHeader = req.headers.authorization;
-  const isCronAuthorized = CRON_SECRET && authHeader === `Bearer ${CRON_SECRET}`;
-  
+  if (CRON_SECRET && authHeader !== `Bearer ${CRON_SECRET}`) {
+    return res.status(401).json({ error: 'Não autorizado' });
+  }
+
   // Permite GET e POST
   if (req.method !== 'GET' && req.method !== 'POST') {
     return res.status(405).json({ error: 'Método não permitido' });
@@ -105,26 +107,36 @@ export default async function handler(req, res) {
   }
 
   const { trigger, force, target_phone } = req.query || {};
-  const recipient = target_phone || TARGET_PHONE;
   const bypassLock = force === 'true';
 
   try {
-    // Assinatura dinâmica pelo escritório do destinatário: o destinatário
-    // padrão é o operador da matriz; destinatários customizados usam assinatura neutra
-    let assistantName = 'Jurídico';
-    if (recipient === TARGET_PHONE) {
-      try {
-        const { data: matrizOffice } = await supabase
-          .from('offices')
-          .select('name')
-          .eq('id', '00000000-0000-0000-0000-000000000001')
-          .maybeSingle();
-        if (matrizOffice?.name) assistantName = matrizOffice.name;
-      } catch (_) {}
+    // Destinatários por escritório: office_assistant_settings.whatsapp_alerts_phone.
+    // ?target_phone= override manual — escopo restrito à matriz, só p/ testes.
+    let recipients = [];
+    if (target_phone) {
+      recipients = [{ office_id: MATRIX_OFFICE_ID, phone: String(target_phone).replace(/\D/g, '') }];
+    } else {
+      const { data: settingsRows, error: settingsErr } = await supabase
+        .from('office_assistant_settings')
+        .select('office_id, whatsapp_alerts_phone')
+        .not('whatsapp_alerts_phone', 'is', null);
+      if (settingsErr) throw settingsErr;
+      recipients = (settingsRows || [])
+        .map(r => ({ office_id: r.office_id, phone: String(r.whatsapp_alerts_phone || '').replace(/\D/g, '') }))
+        .filter(r => r.phone);
     }
-    const assistantSignature = `_Assistente ${assistantName}_`;
-    const assistantForense = `_Assistente Forense ${assistantName}_`;
-    const eveSignature = `_Mensagem automática gerada pelo Assistente ${assistantName} para preparação prévia._`;
+
+    if (recipients.length === 0) {
+      return res.status(200).json({ success: true, recipients: 0, message: 'Nenhum escritório com whatsapp_alerts_phone configurado' });
+    }
+
+    // Nomes dos escritórios para as assinaturas das mensagens
+    const { data: offices } = await supabase
+      .from('offices')
+      .select('id, name')
+      .in('id', recipients.map(r => r.office_id));
+    const officeNames = Object.fromEntries((offices || []).map(o => [o.id, o.name]));
+
     const brazil = getBrazilDateTime();
     const results = {
       execution_time: new Date().toISOString(),
@@ -142,104 +154,114 @@ export default async function handler(req, res) {
     const shouldRunDay = trigger === 'day' || trigger === 'all' || (!trigger && brazil.hour === 7);
     const shouldRunBday = trigger === 'bday' || trigger === 'all' || (!trigger && brazil.hour === 9);
 
-    // =========================================================================
-    // 1. LEMBRETE DE VÉSPERA (D-1) — 12:00
-    // =========================================================================
-    if (shouldRunEve) {
-      const lockKey = `cron_eve:${brazil.tomorrowStr}`;
-      let canSend = true;
+    for (const recipient of recipients) {
+      const officeName = officeNames[recipient.office_id] || 'Jurídico';
+      const officeTag = recipient.office_id === MATRIX_OFFICE_ID ? 'matriz' : recipient.office_id;
+      const assistantSignature = `_Assistente ${officeName}_`;
+      const assistantForense = `_Assistente Forense ${officeName}_`;
+      const eveSignature = `_Mensagem automática gerada pelo Assistente ${officeName} para preparação prévia._`;
+      const logBase = { office: officeTag, phone: recipient.phone };
 
-      if (!bypassLock) {
-        const { data: alreadySent } = await supabase
-          .from('chat_reminders')
-          .select('id')
-          .eq('client_phone', recipient)
-          .eq('title', lockKey)
-          .eq('status', 'sent')
-          .limit(1);
+      // =========================================================================
+      // 1. LEMBRETE DE VÉSPERA (D-1) — 12:00
+      // =========================================================================
+      if (shouldRunEve) {
+        const lockKey = `cron_eve:${brazil.tomorrowStr}`;
+        let canSend = true;
 
-        if (alreadySent && alreadySent.length > 0) {
-          canSend = false;
-          results.actions.push({ routine: 'eve', status: 'skipped_already_sent', date: brazil.tomorrowStr });
+        if (!bypassLock) {
+          const { data: alreadySent } = await supabase
+            .from('chat_reminders')
+            .select('id')
+            .eq('client_phone', recipient.phone)
+            .eq('title', lockKey)
+            .eq('status', 'sent')
+            .limit(1);
+
+          if (alreadySent && alreadySent.length > 0) {
+            canSend = false;
+            results.actions.push({ routine: 'eve', status: 'skipped_already_sent', date: brazil.tomorrowStr, ...logBase });
+          }
         }
-      }
 
-      if (canSend) {
-        const { data: casesTomorrow, error: casesErr } = await supabase
-          .from('cases')
-          .select('*')
-          .eq('deadline_date', brazil.tomorrowStr)
-          .neq('status', 'encerrado')
-          .order('created_at', { ascending: true });
+        if (canSend) {
+          const { data: casesTomorrow, error: casesErr } = await supabase
+            .from('cases')
+            .select('*')
+            .eq('office_id', recipient.office_id)
+            .eq('deadline_date', brazil.tomorrowStr)
+            .neq('status', 'encerrado')
+            .order('created_at', { ascending: true });
 
-        if (casesErr) throw casesErr;
+          if (casesErr) throw casesErr;
 
-        if (casesTomorrow && casesTomorrow.length > 0) {
-          const itemsList = casesTomorrow.map((c, i) => formatCaseItem(c, i)).join('\n\n');
-          const messageText = `⚖️ *LEMBRETE DE VÉSPERA — Compromissos de Amanhã (${brazil.formattedTomorrow})*
+          if (casesTomorrow && casesTomorrow.length > 0) {
+            const itemsList = casesTomorrow.map((c, i) => formatCaseItem(c, i)).join('\n\n');
+            const messageText = `⚖️ *LEMBRETE DE VÉSPERA — Compromissos de Amanhã (${brazil.formattedTomorrow})*
 
-Dr. Jonatas, você possui *${casesTomorrow.length}* compromisso(s) previsto(s) para amanhã:
+Olá! Você possui *${casesTomorrow.length}* compromisso(s) previsto(s) para amanhã:
 
 ${itemsList}
 
 ${eveSignature}`;
 
-          await sendWhatsAppMessage(recipient, messageText);
+            await sendWhatsAppMessage(recipient.phone, messageText);
 
-          // Registra na chat_reminders para idempotência
-          await supabase.from('chat_reminders').insert([{
-            client_phone: recipient,
-            type: 'cron_eve',
-            title: lockKey,
-            message: messageText,
-            scheduled_for: new Date().toISOString(),
-            sent_at: new Date().toISOString(),
-            status: 'sent',
-            created_by: 'daily_cron'
-          }]);
+            // Registra na chat_reminders para idempotência
+            await supabase.from('chat_reminders').insert([{
+              client_phone: recipient.phone,
+              type: 'cron_eve',
+              title: lockKey,
+              message: messageText,
+              scheduled_for: new Date().toISOString(),
+              sent_at: new Date().toISOString(),
+              status: 'sent',
+              created_by: 'daily_cron'
+            }]);
 
-          results.actions.push({ routine: 'eve', status: 'sent', count: casesTomorrow.length, date: brazil.tomorrowStr });
-        } else {
-          results.actions.push({ routine: 'eve', status: 'no_events', date: brazil.tomorrowStr });
-        }
-      }
-    }
-
-    // =========================================================================
-    // 2. LEMBRETE DO DIA (D) — 07:00
-    // =========================================================================
-    if (shouldRunDay) {
-      const lockKey = `cron_day:${brazil.todayStr}`;
-      let canSend = true;
-
-      if (!bypassLock) {
-        const { data: alreadySent } = await supabase
-          .from('chat_reminders')
-          .select('id')
-          .eq('client_phone', recipient)
-          .eq('title', lockKey)
-          .eq('status', 'sent')
-          .limit(1);
-
-        if (alreadySent && alreadySent.length > 0) {
-          canSend = false;
-          results.actions.push({ routine: 'day', status: 'skipped_already_sent', date: brazil.todayStr });
+            results.actions.push({ routine: 'eve', status: 'sent', count: casesTomorrow.length, date: brazil.tomorrowStr, ...logBase });
+          } else {
+            results.actions.push({ routine: 'eve', status: 'no_events', date: brazil.tomorrowStr, ...logBase });
+          }
         }
       }
 
-      if (canSend) {
-        const { data: casesToday, error: casesErr } = await supabase
-          .from('cases')
-          .select('*')
-          .eq('deadline_date', brazil.todayStr)
-          .neq('status', 'encerrado')
-          .order('created_at', { ascending: true });
+      // =========================================================================
+      // 2. LEMBRETE DO DIA (D) — 07:00
+      // =========================================================================
+      if (shouldRunDay) {
+        const lockKey = `cron_day:${brazil.todayStr}`;
+        let canSend = true;
 
-        if (casesErr) throw casesErr;
+        if (!bypassLock) {
+          const { data: alreadySent } = await supabase
+            .from('chat_reminders')
+            .select('id')
+            .eq('client_phone', recipient.phone)
+            .eq('title', lockKey)
+            .eq('status', 'sent')
+            .limit(1);
 
-        if (casesToday && casesToday.length > 0) {
-          const itemsList = casesToday.map((c, i) => formatCaseItem(c, i)).join('\n\n');
-          const messageText = `⚖️ *BOM DIA, DR. JONATAS! — Agenda de Hoje (${brazil.formattedToday})*
+          if (alreadySent && alreadySent.length > 0) {
+            canSend = false;
+            results.actions.push({ routine: 'day', status: 'skipped_already_sent', date: brazil.todayStr, ...logBase });
+          }
+        }
+
+        if (canSend) {
+          const { data: casesToday, error: casesErr } = await supabase
+            .from('cases')
+            .select('*')
+            .eq('office_id', recipient.office_id)
+            .eq('deadline_date', brazil.todayStr)
+            .neq('status', 'encerrado')
+            .order('created_at', { ascending: true });
+
+          if (casesErr) throw casesErr;
+
+          if (casesToday && casesToday.length > 0) {
+            const itemsList = casesToday.map((c, i) => formatCaseItem(c, i)).join('\n\n');
+            const messageText = `⚖️ *BOM DIA! — Agenda de Hoje (${brazil.formattedToday})*
 
 Seus compromissos forenses previstos para hoje:
 
@@ -248,89 +270,90 @@ ${itemsList}
 Desejamos um excelente e produtivo dia de trabalho!
 ${assistantForense}`;
 
-          await sendWhatsAppMessage(recipient, messageText);
+            await sendWhatsAppMessage(recipient.phone, messageText);
 
-          // Registra na chat_reminders para idempotência
-          await supabase.from('chat_reminders').insert([{
-            client_phone: recipient,
-            type: 'cron_day',
-            title: lockKey,
-            message: messageText,
-            scheduled_for: new Date().toISOString(),
-            sent_at: new Date().toISOString(),
-            status: 'sent',
-            created_by: 'daily_cron'
-          }]);
+            // Registra na chat_reminders para idempotência
+            await supabase.from('chat_reminders').insert([{
+              client_phone: recipient.phone,
+              type: 'cron_day',
+              title: lockKey,
+              message: messageText,
+              scheduled_for: new Date().toISOString(),
+              sent_at: new Date().toISOString(),
+              status: 'sent',
+              created_by: 'daily_cron'
+            }]);
 
-          results.actions.push({ routine: 'day', status: 'sent', count: casesToday.length, date: brazil.todayStr });
-        } else {
-          results.actions.push({ routine: 'day', status: 'no_events', date: brazil.todayStr });
-        }
-      }
-    }
-
-    // =========================================================================
-    // 3. LEMBRETE DE ANIVERSÁRIO DO DIA — 09:00
-    // =========================================================================
-    if (shouldRunBday) {
-      const lockKey = `cron_bday:${brazil.todayStr}`;
-      let canSend = true;
-
-      if (!bypassLock) {
-        const { data: alreadySent } = await supabase
-          .from('chat_reminders')
-          .select('id')
-          .eq('client_phone', recipient)
-          .eq('title', lockKey)
-          .eq('status', 'sent')
-          .limit(1);
-
-        if (alreadySent && alreadySent.length > 0) {
-          canSend = false;
-          results.actions.push({ routine: 'bday', status: 'skipped_already_sent', date: brazil.todayStr });
-        }
-      }
-
-      if (canSend) {
-        // Busca conversas com data de nascimento preenchida
-        const { data: convs, error: convErr } = await supabase
-          .from('conversations')
-          .select('id, client_name, client_phone, birth_or_foundation_date')
-          .not('birth_or_foundation_date', 'is', null);
-
-        if (convErr) throw convErr;
-
-        const currentYear = parseInt(brazil.todayStr.slice(0, 4), 10);
-        const bdayClients = [];
-
-        (convs || []).forEach(c => {
-          if (!c.birth_or_foundation_date) return;
-          const rawDate = String(c.birth_or_foundation_date).slice(0, 10);
-          const parts = rawDate.split('-');
-          if (parts.length >= 3) {
-            const clientMonthDay = `${parts[1]}-${parts[2]}`;
-            if (clientMonthDay === brazil.monthDay) {
-              const birthYear = parseInt(parts[0], 10);
-              const age = birthYear && birthYear > 1900 ? currentYear - birthYear : null;
-              bdayClients.push({
-                name: c.client_name || 'Cliente',
-                phone: c.client_phone || 'Não informado',
-                age,
-                rawDate
-              });
-            }
+            results.actions.push({ routine: 'day', status: 'sent', count: casesToday.length, date: brazil.todayStr, ...logBase });
+          } else {
+            results.actions.push({ routine: 'day', status: 'no_events', date: brazil.todayStr, ...logBase });
           }
-        });
+        }
+      }
 
-        if (bdayClients.length > 0) {
-          const listText = bdayClients.map((b, i) => {
-            const ageText = b.age ? ` (${b.age} anos)` : '';
-            return `${i + 1}. 👤 *${b.name}*${ageText}\n   📱 WhatsApp: ${b.phone}`;
-          }).join('\n\n');
+      // =========================================================================
+      // 3. LEMBRETE DE ANIVERSÁRIO DO DIA — 09:00
+      // =========================================================================
+      if (shouldRunBday) {
+        const lockKey = `cron_bday:${brazil.todayStr}`;
+        let canSend = true;
 
-          const messageText = `🎂 *LEMBRETE DE ANIVERSÁRIO — Hoje (${brazil.formattedToday})*
+        if (!bypassLock) {
+          const { data: alreadySent } = await supabase
+            .from('chat_reminders')
+            .select('id')
+            .eq('client_phone', recipient.phone)
+            .eq('title', lockKey)
+            .eq('status', 'sent')
+            .limit(1);
 
-Dr. Jonatas, hoje temos *${bdayClients.length}* cliente(s) completando aniversário:
+          if (alreadySent && alreadySent.length > 0) {
+            canSend = false;
+            results.actions.push({ routine: 'bday', status: 'skipped_already_sent', date: brazil.todayStr, ...logBase });
+          }
+        }
+
+        if (canSend) {
+          // Busca conversas do escritório com data de nascimento preenchida
+          const { data: convs, error: convErr } = await supabase
+            .from('conversations')
+            .select('id, client_name, client_phone, birth_or_foundation_date')
+            .eq('office_id', recipient.office_id)
+            .not('birth_or_foundation_date', 'is', null);
+
+          if (convErr) throw convErr;
+
+          const currentYear = parseInt(brazil.todayStr.slice(0, 4), 10);
+          const bdayClients = [];
+
+          (convs || []).forEach(c => {
+            if (!c.birth_or_foundation_date) return;
+            const rawDate = String(c.birth_or_foundation_date).slice(0, 10);
+            const parts = rawDate.split('-');
+            if (parts.length >= 3) {
+              const clientMonthDay = `${parts[1]}-${parts[2]}`;
+              if (clientMonthDay === brazil.monthDay) {
+                const birthYear = parseInt(parts[0], 10);
+                const age = birthYear && birthYear > 1900 ? currentYear - birthYear : null;
+                bdayClients.push({
+                  name: c.client_name || 'Cliente',
+                  phone: c.client_phone || 'Não informado',
+                  age,
+                  rawDate
+                });
+              }
+            }
+          });
+
+          if (bdayClients.length > 0) {
+            const listText = bdayClients.map((b, i) => {
+              const ageText = b.age ? ` (${b.age} anos)` : '';
+              return `${i + 1}. 👤 *${b.name}*${ageText}\n   📱 WhatsApp: ${b.phone}`;
+            }).join('\n\n');
+
+            const messageText = `🎂 *LEMBRETE DE ANIVERSÁRIO — Hoje (${brazil.formattedToday})*
+
+Olá! Hoje temos *${bdayClients.length}* cliente(s) completando aniversário:
 
 ${listText}
 
@@ -339,30 +362,31 @@ ${listText}
 
 ${assistantSignature}`;
 
-          await sendWhatsAppMessage(recipient, messageText);
+            await sendWhatsAppMessage(recipient.phone, messageText);
 
-          // Registra na chat_reminders para idempotência
-          await supabase.from('chat_reminders').insert([{
-            client_phone: recipient,
-            type: 'cron_bday',
-            title: lockKey,
-            message: messageText,
-            scheduled_for: new Date().toISOString(),
-            sent_at: new Date().toISOString(),
-            status: 'sent',
-            created_by: 'daily_cron'
-          }]);
+            // Registra na chat_reminders para idempotência
+            await supabase.from('chat_reminders').insert([{
+              client_phone: recipient.phone,
+              type: 'cron_bday',
+              title: lockKey,
+              message: messageText,
+              scheduled_for: new Date().toISOString(),
+              sent_at: new Date().toISOString(),
+              status: 'sent',
+              created_by: 'daily_cron'
+            }]);
 
-          results.actions.push({ routine: 'bday', status: 'sent', count: bdayClients.length, clients: bdayClients.map(c => c.name) });
-        } else {
-          results.actions.push({ routine: 'bday', status: 'no_birthdays_today', date: brazil.todayStr });
+            results.actions.push({ routine: 'bday', status: 'sent', count: bdayClients.length, clients: bdayClients.map(c => c.name), ...logBase });
+          } else {
+            results.actions.push({ routine: 'bday', status: 'no_birthdays_today', date: brazil.todayStr, ...logBase });
+          }
         }
       }
     }
 
     return res.status(200).json({
       success: true,
-      recipient,
+      recipients: recipients.length,
       results
     });
   } catch (error) {

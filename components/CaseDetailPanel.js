@@ -316,7 +316,7 @@ export default function CaseDetailPanel({
                   onClick={handleSendAdvogadoAlert}
                   disabled={sendingAlert}
                   className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
-                  title="Disparar resumo e alertas deste caso pelo WhatsApp do escritório para o seu WhatsApp pessoal (73 999348552)"
+                  title="Disparar resumo e alertas deste caso para o WhatsApp de alertas do escritório"
                 >
                   <NavIcon name="bell" size={13} /> {sendingAlert ? 'Enviando Alerta...' : 'Alerta p/ Meu WhatsApp'}
                 </button>

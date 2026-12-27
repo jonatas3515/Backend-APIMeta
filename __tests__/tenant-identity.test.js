@@ -319,11 +319,17 @@ describe('contratos de fonte — identidade do escritório', () => {
     expect(read('pages/api/calendar/ical.js')).not.toContain('Neves & Costa');
   });
 
-  test('daily-notifications usa assinatura dinâmica', () => {
+  test('daily-notifications envia por escritório via whatsapp_alerts_phone (sem número/nome hardcoded)', () => {
     const src = read('pages/api/cron/daily-notifications.js');
     expect(src).not.toContain('Assistente Neves & Costa');
-    expect(src).toContain('assistantSignature');
-    expect(src).toContain("assistantName = 'Jurídico'");
+    expect(src).not.toContain('5573999348552');
+    expect(src).not.toContain('Dr. Jonatas');
+    expect(src).toContain('whatsapp_alerts_phone');
+    // casos e conversas filtrados pelo escritório do destinatário
+    expect(src).toContain(".eq('office_id', recipient.office_id)");
+    // cron protegido por secret
+    expect(src).toContain('CRON_SECRET');
+    expect(src).toContain("status(401)");
   });
 
   test('CaseDecisionExtractorModal não cai silenciosamente na matriz', () => {

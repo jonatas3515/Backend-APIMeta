@@ -11,6 +11,7 @@ const EMPTY_SETTINGS = {
   office_display_name: '',
   city: '',
   state: '',
+  whatsapp_alerts_phone: '',
   service_area: '',
   website_url: '',
   privacy_policy_url: '',
@@ -256,6 +257,7 @@ export default function AssistantSettingsPanel() {
               <label><span className={labelClass}>Cidade</span><input className={`${inputClass} mt-1`} value={form.city} disabled={readOnly} onChange={(e) => updateForm('city', e.target.value)} /></label>
               <label><span className={labelClass}>UF</span><input className={`${inputClass} mt-1 uppercase`} maxLength={2} value={form.state} disabled={readOnly} onChange={(e) => updateForm('state', e.target.value.toUpperCase())} /></label>
               <label className="sm:col-span-2"><span className={labelClass}>Área de atendimento</span><input className={`${inputClass} mt-1`} value={form.service_area} disabled={readOnly} placeholder="Ex.: Direito Trabalhista e Previdenciário" onChange={(e) => updateForm('service_area', e.target.value)} /></label>
+              <label><span className={labelClass}>WhatsApp de alertas (prazos/agenda)</span><input className={`${inputClass} mt-1`} value={form.whatsapp_alerts_phone || ''} disabled={readOnly} placeholder="Ex.: 5573999887766" onChange={(e) => updateForm('whatsapp_alerts_phone', e.target.value)} /></label>
               <label><span className={labelClass}>Site HTTPS</span><input className={`${inputClass} mt-1`} value={form.website_url || ''} disabled={readOnly} placeholder="https://..." onChange={(e) => updateForm('website_url', e.target.value)} /></label>
               <label><span className={labelClass}>Política de privacidade HTTPS</span><input className={`${inputClass} mt-1`} value={form.privacy_policy_url || ''} disabled={readOnly} placeholder="https://..." onChange={(e) => updateForm('privacy_policy_url', e.target.value)} /></label>
               <label className="sm:col-span-2"><span className={labelClass}>Imagem institucional segura</span><input className={`${inputClass} mt-1`} value={form.identity_notice_image_path || ''} disabled={readOnly} placeholder="/Aviso.jpg" onChange={(e) => updateForm('identity_notice_image_path', e.target.value)} /></label>

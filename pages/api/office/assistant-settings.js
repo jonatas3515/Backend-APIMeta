@@ -39,6 +39,7 @@ const EDITABLE_FIELDS = new Set([
   ...Object.keys(TEXT_FIELDS),
   ...BOOLEAN_FIELDS,
   'state',
+  'whatsapp_alerts_phone',
   'website_url',
   'privacy_policy_url',
   'identity_notice_image_path',
@@ -90,6 +91,13 @@ function validateUpdates(body, existing) {
     const state = cleanConfigText(body.state, { maxLength: 2, allowEmpty: true });
     if (state && !/^[A-Z]{2}$/.test(state)) throw new Error('state deve ser uma UF com duas letras maiúsculas');
     updates.state = state;
+  }
+  if (body.whatsapp_alerts_phone !== undefined) {
+    const digits = String(body.whatsapp_alerts_phone || '').replace(/\D/g, '');
+    if (digits && (digits.length < 10 || digits.length > 15)) {
+      throw new Error('whatsapp_alerts_phone deve ter entre 10 e 15 dígitos com DDI (ex: 5573999887766)');
+    }
+    updates.whatsapp_alerts_phone = digits || null;
   }
   if (body.website_url !== undefined) updates.website_url = validateHttpsUrl(body.website_url, 'website_url');
   if (body.privacy_policy_url !== undefined) updates.privacy_policy_url = validateHttpsUrl(body.privacy_policy_url, 'privacy_policy_url');
