@@ -93,7 +93,7 @@ function formatCaseItem(c, index) {
 
 export default async function handler(req, res) {
   const authHeader = req.headers.authorization;
-  if (CRON_SECRET && authHeader !== `Bearer ${CRON_SECRET}`) {
+  if (!CRON_SECRET || authHeader !== `Bearer ${CRON_SECRET}`) {
     return res.status(401).json({ error: 'Não autorizado' });
   }
 
