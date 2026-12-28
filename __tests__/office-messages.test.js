@@ -3,7 +3,8 @@ const { createMocks } = require('node-mocks-http');
 jest.mock('@/lib/auth', () => ({
   withAuth: (handler) => handler,
   supabaseAdmin: {
-    from: jest.fn()
+    from: jest.fn(),
+    storage: { from: jest.fn() }
   }
 }));
 
@@ -144,6 +145,44 @@ describe('POST /api/office/messages', () => {
     const { req, res } = reqRes('POST', { mensagem: 'mensagem do estagiário' }, { role: 'estagiario' });
     await messagesHandler(req, res);
     expect(res._getStatusCode()).toBe(403);
+  });
+
+  test('aceita mensagem só com anexos (sem texto) e grava metadados', async () => {
+    const b = chain({ data: { id: 'm-9', anexos: [] } });
+    supabaseAdmin.from.mockReturnValue(b);
+
+    const { req, res } = reqRes('POST', {
+      mensagem: '',
+      anexos: [
+        { name: 'contrato.pdf', path: `support/${OFFICE_ID}/1700000000-ab12-contrato.pdf`, type: 'application/pdf', size: 1024 }
+      ]
+    });
+    await messagesHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(201);
+    const insertPayload = b.insert.mock.calls[0][0];
+    expect(insertPayload.anexos).toHaveLength(1);
+    expect(insertPayload.anexos[0].path).toContain(`support/${OFFICE_ID}/`);
+  });
+
+  test('rejeita anexo apontando para namespace de outro escritório', async () => {
+    const { req, res } = reqRes('POST', {
+      mensagem: 'mensagem com anexo inválido',
+      anexos: [
+        { name: 'roubado.pdf', path: 'support/outro-escritorio/x.pdf', type: 'application/pdf', size: 100 }
+      ]
+    });
+    await messagesHandler(req, res);
+    expect(res._getStatusCode()).toBe(400);
+  });
+
+  test('rejeita mais de 5 anexos', async () => {
+    const anexos = Array.from({ length: 6 }, (_, i) => ({
+      name: `f${i}.pdf`, path: `support/${OFFICE_ID}/f${i}.pdf`, type: 'application/pdf', size: 10
+    }));
+    const { req, res } = reqRes('POST', { mensagem: 'muitos anexos aqui', anexos });
+    await messagesHandler(req, res);
+    expect(res._getStatusCode()).toBe(400);
   });
 });
 

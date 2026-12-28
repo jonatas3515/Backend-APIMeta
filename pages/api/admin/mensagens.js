@@ -1,5 +1,19 @@
 import { withAuth, supabaseAdmin } from '@/lib/auth';
+import { validateAnexosPayload, signMessageAnexos } from '@/lib/supportFiles';
 import logger from '@/lib/logger';
+
+const MAX_MESSAGE_LENGTH = 2000;
+const MAX_SUBJECT_LENGTH = 120;
+
+// Remove caracteres de controle preservando quebras de linha e parágrafos.
+function sanitizeText(value) {
+  return String(value || '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
 
 async function handler(req, res) {
   const userId = req.user?.id;
@@ -22,21 +36,39 @@ async function handler(req, res) {
         escritorio_nome: m.escritorio_id ? (officeMap[m.escritorio_id] || 'Escritório') : 'Todos os Escritórios'
       }));
 
+      await signMessageAnexos(supabaseAdmin, mensagens);
+
       return res.status(200).json({ mensagens });
     }
 
     if (req.method === 'POST') {
-      const { escritorio_id, assunto, mensagem } = req.body || {};
-      if (!mensagem) return res.status(400).json({ error: 'Mensagem é obrigatória' });
+      const { escritorio_id } = req.body || {};
+      const mensagem = sanitizeText(req.body?.mensagem);
+      let assunto = sanitizeText(req.body?.assunto);
+      if (assunto.length > MAX_SUBJECT_LENGTH) assunto = assunto.slice(0, MAX_SUBJECT_LENGTH);
+
+      const isBroadcast = !escritorio_id || escritorio_id === 'todos';
+      const anexoPrefix = isBroadcast ? 'support/_broadcast/' : `support/${escritorio_id}/`;
+      const anexosCheck = validateAnexosPayload(req.body?.anexos, anexoPrefix);
+      if (!anexosCheck.ok) return res.status(400).json({ error: anexosCheck.error });
+      const anexos = anexosCheck.list;
+
+      if (!mensagem && anexos.length === 0) {
+        return res.status(400).json({ error: 'Mensagem é obrigatória' });
+      }
+      if (mensagem.length > MAX_MESSAGE_LENGTH) {
+        return res.status(400).json({ error: `A mensagem deve ter no máximo ${MAX_MESSAGE_LENGTH} caracteres` });
+      }
 
       // Se escritorio_id for null/'todos', envia para todos os escritórios
-      if (!escritorio_id || escritorio_id === 'todos') {
+      if (isBroadcast) {
         const { data: offices } = await supabaseAdmin.from('offices').select('id');
         const inserts = (offices || []).map((o) => ({
           escritorio_id: o.id,
           remetente: 'admin',
           assunto: assunto || 'Comunicado Importante',
           mensagem,
+          anexos,
           lida: false,
           sender_user_id: userId || null,
           sender_name: req.user?.name || null,
@@ -56,6 +88,7 @@ async function handler(req, res) {
           remetente: 'admin',
           assunto: assunto || 'Mensagem do Administrador',
           mensagem,
+          anexos,
           lida: false,
           sender_user_id: userId || null,
           sender_name: req.user?.name || null,
@@ -65,6 +98,7 @@ async function handler(req, res) {
         .select()
         .single();
       if (error) throw error;
+      await signMessageAnexos(supabaseAdmin, [data]);
       return res.status(201).json({ success: true, mensagem: data });
     }
 

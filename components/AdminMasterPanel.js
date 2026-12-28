@@ -1,5 +1,5 @@
 import { DEFAULT_LANDING_CONTENT } from '../lib/legalContent';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
 import { apiJson } from '../lib/apiClient';
@@ -9,6 +9,13 @@ import { useThemeMode } from '../lib/themeMode';
 import NavIcon from './NavIcons';
 import { safeError } from '../lib/safeLogger';
 import { calculateTrialDaysRemaining } from '../lib/plans';
+import {
+  isImageAttachment,
+  formatFileSize,
+  ALLOWED_EXTENSIONS,
+  MAX_ATTACHMENT_SIZE,
+  MAX_ATTACHMENTS_PER_MESSAGE
+} from '../lib/supportFiles';
 
 const TABS = [
   { key: 'dashboard', label: 'Dashboard' },
@@ -46,6 +53,41 @@ const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency',
 // Matriz N&C (escritório proprietário) — nunca entra nas métricas de contratantes
 const MATRIZ_OFFICE_ID = '00000000-0000-0000-0000-000000000001';
 const isMatrizOffice = (o) => o?.id === MATRIZ_OFFICE_ID;
+
+const ACCEPT_ATTACHMENTS = ALLOWED_EXTENSIONS.map((e) => `.${e}`).join(',');
+const MAX_MSG_LEN = 2000;
+
+function AttachmentList({ anexos }) {
+  const list = Array.isArray(anexos) ? anexos : [];
+  if (!list.length) return null;
+  return (
+    <div className="mt-1.5 space-y-1.5">
+      {list.map((a, i) => isImageAttachment(a) && a.url ? (
+        <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={a.url}
+            alt={a.name}
+            className="max-w-[200px] max-h-36 rounded-lg border border-white/[0.12] object-cover hover:opacity-90 transition"
+          />
+        </a>
+      ) : (
+        <a
+          key={i}
+          href={a.url || '#'}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 rounded-lg border border-white/[0.10] bg-black/20 px-2.5 py-1.5 hover:bg-black/30 transition max-w-[240px]"
+          title={a.name}
+        >
+          <NavIcon name="file" size={13} className="shrink-0 text-gray-400" />
+          <span className="truncate text-[11px] text-gray-200">{a.name}</span>
+          <span className="shrink-0 text-[10px] text-gray-500">{formatFileSize(a.size)}</span>
+        </a>
+      ))}
+    </div>
+  );
+}
 
 const QUICK_REPLIES = [
   'Olá! Recebemos sua sugestão e já estamos analisando a implementação.',
@@ -105,7 +147,12 @@ export default function AdminMasterPanel() {
   // Conversa por escritório (abrir histórico e responder)
   const [threadOffice, setThreadOffice] = useState(null); // { id, nome }
   const [replyText, setReplyText] = useState('');
+  const [replyFiles, setReplyFiles] = useState([]);
+  const [broadcastFiles, setBroadcastFiles] = useState([]);
   const [sendingReply, setSendingReply] = useState(false);
+  const threadScrollRef = useRef(null);
+  const replyFileInputRef = useRef(null);
+  const broadcastFileInputRef = useRef(null);
 
   // Filtros
   const [filtroPagamento, setFiltroPagamento] = useState('todos');
@@ -366,14 +413,68 @@ export default function AdminMasterPanel() {
     }
   };
 
+  // Anexos do canal de suporte: validação client-side + upload via URL assinada.
+  const addMsgFiles = (fileList, setter, current) => {
+    const incoming = Array.from(fileList || []);
+    if (!incoming.length) return;
+    const merged = [...current];
+    for (const f of incoming) {
+      if (merged.length >= MAX_ATTACHMENTS_PER_MESSAGE) {
+        showFeedback('error', `Máximo de ${MAX_ATTACHMENTS_PER_MESSAGE} anexos por mensagem.`);
+        break;
+      }
+      const ext = String(f.name).toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || '';
+      if (!ALLOWED_EXTENSIONS.includes(ext)) {
+        showFeedback('error', `Tipo de arquivo não permitido: ${f.name}`);
+        continue;
+      }
+      if (f.size > MAX_ATTACHMENT_SIZE) {
+        showFeedback('error', `${f.name} excede o limite de 15 MB.`);
+        continue;
+      }
+      merged.push(f);
+    }
+    setter(merged);
+  };
+
+  const uploadSupportFiles = async (files, escritorioId) => {
+    const metas = [];
+    for (const f of files) {
+      const prep = await apiJson('/api/support/attachment-url', {
+        method: 'POST',
+        body: JSON.stringify({
+          fileName: f.name,
+          fileType: f.type,
+          fileSize: f.size,
+          escritorio_id: escritorioId
+        })
+      });
+      const up = await fetch(prep.signedUrl, {
+        method: 'PUT',
+        body: f,
+        headers: { 'Content-Type': f.type || 'application/octet-stream' }
+      });
+      if (!up.ok) throw new Error(`Falha no upload de ${f.name}`);
+      metas.push({ name: prep.name, path: prep.path, type: prep.type, size: prep.size || f.size });
+    }
+    return metas;
+  };
+
   // Handlers Mensagens
   const handleSendMensagem = async (e) => {
     e.preventDefault();
     try {
-      await apiJson('/api/admin/mensagens', { method: 'POST', body: JSON.stringify(msgForm) });
+      const scope = msgForm.escritorio_id === 'todos' ? 'broadcast' : msgForm.escritorio_id;
+      const anexos = broadcastFiles.length ? await uploadSupportFiles(broadcastFiles, scope) : [];
+      await apiJson('/api/admin/mensagens', {
+        method: 'POST',
+        body: JSON.stringify({ ...msgForm, anexos })
+      });
       showFeedback('success', 'Mensagem enviada com sucesso!');
       setModalMensagem(false);
       setMsgForm({ escritorio_id: 'todos', assunto: '', mensagem: '' });
+      setBroadcastFiles([]);
+      if (broadcastFileInputRef.current) broadcastFileInputRef.current.value = '';
       await carregarTudo();
     } catch (err) {
       showFeedback('error', err.message || 'Erro ao enviar mensagem');
@@ -386,6 +487,7 @@ export default function AdminMasterPanel() {
     if (!m?.escritorio_id) return;
     setThreadOffice({ id: m.escritorio_id, nome: m.escritorio_nome });
     setReplyText('');
+    setReplyFiles([]);
     try {
       await apiJson('/api/admin/mensagens', {
         method: 'PATCH',
@@ -404,25 +506,29 @@ export default function AdminMasterPanel() {
   const sendThreadReply = async (e) => {
     e?.preventDefault?.();
     const text = replyText.trim();
-    if (!threadOffice?.id || !text) return;
+    if (!threadOffice?.id || (!text && replyFiles.length === 0)) return;
     setSendingReply(true);
     try {
       const lastOfficeMsg = [...mensagens]
         .filter((x) => x.escritorio_id === threadOffice.id && x.remetente === 'escritorio')
         .sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em))[0];
       const baseAssunto = String(lastOfficeMsg?.assunto || '').replace(/^Re:\s*/i, '').trim();
+      const anexos = replyFiles.length ? await uploadSupportFiles(replyFiles, threadOffice.id) : [];
       const res = await apiJson('/api/admin/mensagens', {
         method: 'POST',
         body: JSON.stringify({
           escritorio_id: threadOffice.id,
           assunto: baseAssunto ? `Re: ${baseAssunto}` : 'Resposta do Administrador',
-          mensagem: text
+          mensagem: text,
+          anexos
         })
       });
       if (res?.mensagem) {
         setMensagens((prev) => [{ ...res.mensagem, escritorio_nome: threadOffice.nome }, ...prev]);
       }
       setReplyText('');
+      setReplyFiles([]);
+      if (replyFileInputRef.current) replyFileInputRef.current.value = '';
       showFeedback('success', 'Resposta enviada ao escritório!');
     } catch (err) {
       showFeedback('error', err.message || 'Erro ao responder mensagem');
@@ -454,6 +560,13 @@ export default function AdminMasterPanel() {
   const unreadMsgTotal = (mensagens || []).filter(
     (m) => m.remetente === 'escritorio' && !m.lida
   ).length;
+
+  // Rola a conversa aberta para a mensagem mais recente
+  useEffect(() => {
+    if (!threadOffice?.id) return;
+    const el = threadScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [threadOffice?.id, mensagens.length]);
 
   // Handlers Modelos
   const handleSaveModelo = async (e) => {
@@ -1508,7 +1621,12 @@ export default function AdminMasterPanel() {
                         </td>
                         <td className="px-6 py-4 max-w-md">
                           {last.assunto && <p className="text-red-300 font-medium truncate">{last.assunto}</p>}
-                          <p className="text-gray-400 truncate">{last.mensagem}</p>
+                          <p className="text-gray-400 truncate flex items-center gap-1">
+                            {Array.isArray(last.anexos) && last.anexos.length > 0 && (
+                              <NavIcon name="paperclip" size={11} className="shrink-0 text-gray-500" />
+                            )}
+                            {last.mensagem || (last.anexos?.length ? `${last.anexos.length} anexo${last.anexos.length > 1 ? 's' : ''}` : '')}
+                          </p>
                         </td>
                         <td className="px-6 py-4 text-gray-400 whitespace-nowrap">{formatarData(last.criado_em)}</td>
                         <td className="px-6 py-4 whitespace-nowrap">
@@ -2512,7 +2630,7 @@ export default function AdminMasterPanel() {
           <div className="bg-gray-900 border border-gray-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex justify-between items-center border-b border-gray-800 pb-3">
               <h3 className="font-bold text-lg text-white">Nova Mensagem Administrativa</h3>
-              <button onClick={() => setModalMensagem(false)} className="text-gray-400 hover:text-white"><NavIcon name="x" size={14} /></button>
+              <button onClick={() => { setModalMensagem(false); setBroadcastFiles([]); }} className="text-gray-400 hover:text-white"><NavIcon name="x" size={14} /></button>
             </div>
             <form onSubmit={handleSendMensagem} className="space-y-3">
               <div>
@@ -2542,18 +2660,55 @@ export default function AdminMasterPanel() {
               <div>
                 <label className="text-xs text-gray-400 font-semibold mb-1 block">Mensagem</label>
                 <textarea
-                  required
+                  required={broadcastFiles.length === 0}
                   rows={4}
+                  maxLength={MAX_MSG_LEN}
                   value={msgForm.mensagem}
                   onChange={(e) => setMsgForm({ ...msgForm, mensagem: e.target.value })}
                   className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-xs text-white focus:outline-none focus:border-red-500"
                   placeholder="Escreva a mensagem..."
                 />
+                <div className="flex justify-end mt-0.5">
+                  <span className="text-[10px] text-gray-600">{msgForm.mensagem.length}/{MAX_MSG_LEN}</span>
+                </div>
+              </div>
+              <div>
+                <input
+                  ref={broadcastFileInputRef}
+                  type="file"
+                  multiple
+                  accept={ACCEPT_ATTACHMENTS}
+                  className="hidden"
+                  onChange={(e) => { addMsgFiles(e.target.files, setBroadcastFiles, broadcastFiles); e.target.value = ''; }}
+                  data-testid="admin-broadcast-file-input"
+                />
+                <button
+                  type="button"
+                  onClick={() => broadcastFileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-gray-700 bg-gray-800 px-2.5 py-1.5 text-[11px] font-medium text-gray-300 hover:border-gray-500 hover:text-white transition"
+                  data-testid="admin-broadcast-attach"
+                >
+                  <NavIcon name="paperclip" size={12} /> Anexar arquivos
+                </button>
+                {broadcastFiles.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {broadcastFiles.map((f, i) => (
+                      <span key={i} className="inline-flex items-center gap-1.5 rounded-full border border-gray-700 bg-gray-800 px-2.5 py-1 text-[11px] text-gray-300 max-w-[220px]">
+                        <NavIcon name="file" size={11} className="shrink-0 text-gray-500" />
+                        <span className="truncate">{f.name}</span>
+                        <span className="shrink-0 text-gray-500">{formatFileSize(f.size)}</span>
+                        <button type="button" onClick={() => setBroadcastFiles((prev) => prev.filter((_, j) => j !== i))} className="shrink-0 text-gray-500 hover:text-red-300 transition" aria-label={`Remover ${f.name}`}>
+                          <NavIcon name="x" size={10} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="flex justify-end gap-2 pt-3">
                 <button
                   type="button"
-                  onClick={() => setModalMensagem(false)}
+                  onClick={() => { setModalMensagem(false); setBroadcastFiles([]); }}
                   className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-xl text-xs font-semibold"
                 >
                   Cancelar
@@ -2582,7 +2737,7 @@ export default function AdminMasterPanel() {
               <button type="button" onClick={() => setThreadOffice(null)} className="text-gray-400 hover:text-white"><NavIcon name="x" size={14} /></button>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-3 pr-1 min-h-[200px]" data-testid="admin-thread-messages">
+            <div ref={threadScrollRef} className="flex-1 overflow-y-auto space-y-3 pr-1 min-h-[200px]" data-testid="admin-thread-messages">
               {mensagens
                 .filter((x) => x.escritorio_id === threadOffice.id)
                 .sort((a, b) => new Date(a.criado_em) - new Date(b.criado_em))
@@ -2605,7 +2760,8 @@ export default function AdminMasterPanel() {
                           <span className="text-[10px] text-gray-500">{formatarData(x.criado_em)}</span>
                         </div>
                         {x.assunto && <p className="font-semibold text-[11px] mb-1 text-gray-300">{x.assunto}</p>}
-                        <p className="whitespace-pre-wrap leading-relaxed">{x.mensagem}</p>
+                        {x.mensagem && <p className="whitespace-pre-wrap leading-relaxed">{x.mensagem}</p>}
+                        <AttachmentList anexos={x.anexos} />
                       </div>
                     </div>
                   );
@@ -2629,18 +2785,68 @@ export default function AdminMasterPanel() {
                   </button>
                 ))}
               </div>
-              <textarea
-                rows={3}
-                value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
-                className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-xs text-white focus:outline-none focus:border-red-500"
-                placeholder="Escreva a resposta para o escritório..."
-                data-testid="admin-reply-textarea"
-              />
+
+              {replyFiles.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {replyFiles.map((f, i) => (
+                    <span key={i} className="inline-flex items-center gap-1.5 rounded-full border border-gray-700 bg-gray-800 px-2.5 py-1 text-[11px] text-gray-300 max-w-[220px]">
+                      <NavIcon name="file" size={11} className="shrink-0 text-gray-500" />
+                      <span className="truncate">{f.name}</span>
+                      <span className="shrink-0 text-gray-500">{formatFileSize(f.size)}</span>
+                      <button type="button" onClick={() => setReplyFiles((prev) => prev.filter((_, j) => j !== i))} className="shrink-0 text-gray-500 hover:text-red-300 transition" aria-label={`Remover ${f.name}`}>
+                        <NavIcon name="x" size={10} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex items-end gap-2">
+                <input
+                  ref={replyFileInputRef}
+                  type="file"
+                  multiple
+                  accept={ACCEPT_ATTACHMENTS}
+                  className="hidden"
+                  onChange={(e) => { addMsgFiles(e.target.files, setReplyFiles, replyFiles); e.target.value = ''; }}
+                  data-testid="admin-reply-file-input"
+                />
+                <button
+                  type="button"
+                  onClick={() => replyFileInputRef.current?.click()}
+                  className="shrink-0 rounded-md border border-gray-700 bg-gray-800 p-2 text-gray-400 hover:text-gray-200 hover:border-gray-500 transition"
+                  title="Anexar arquivos (imagens, PDF, Word, PowerPoint, texto)"
+                  aria-label="Anexar arquivos"
+                  data-testid="admin-reply-attach"
+                >
+                  <NavIcon name="paperclip" size={15} />
+                </button>
+                <div className="w-full">
+                  <textarea
+                    rows={3}
+                    maxLength={MAX_MSG_LEN}
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        if (!sendingReply && (replyText.trim() || replyFiles.length)) sendThreadReply(e);
+                      }
+                    }}
+                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-xs text-white focus:outline-none focus:border-red-500"
+                    placeholder="Escreva a resposta para o escritório... (Enter envia, Shift+Enter quebra linha)"
+                    data-testid="admin-reply-textarea"
+                  />
+                  <div className="flex justify-between items-center mt-1">
+                    <span className="text-[10px] text-gray-600">Anexos: imagens, PDF, Word, PowerPoint e texto — até 15 MB.</span>
+                    <span className="text-[10px] text-gray-600">{replyText.length}/{MAX_MSG_LEN}</span>
+                  </div>
+                </div>
+              </div>
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  disabled={sendingReply || !replyText.trim()}
+                  disabled={sendingReply || (!replyText.trim() && replyFiles.length === 0)}
                   className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
                 >
                   <NavIcon name="send" size={13} /> {sendingReply ? 'Enviando...' : 'Responder'}

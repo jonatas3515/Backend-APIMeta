@@ -1,15 +1,19 @@
 import { withAuth, supabaseAdmin } from '@/lib/auth';
 import { DEFAULT_OFFICE_ID } from '@/lib/officeContext';
+import { validateAnexosPayload, signMessageAnexos } from '@/lib/supportFiles';
 import logger from '@/lib/logger';
 
 const MAX_MESSAGE_LENGTH = 2000;
 const MIN_MESSAGE_LENGTH = 10;
 const MAX_SUBJECT_LENGTH = 120;
 
+// Remove caracteres de controle preservando quebras de linha e parágrafos.
 function sanitizeText(value) {
   return String(value || '')
+    .replace(/\r\n?/g, '\n')
     .replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
 
@@ -37,10 +41,12 @@ async function handler(req, res) {
     if (req.method === 'GET') {
       const { data: msgs, error } = await supabaseAdmin
         .from('mensagens_admin')
-        .select('id, remetente, assunto, mensagem, lida, criado_em, sender_user_id, sender_name, sender_email')
+        .select('id, remetente, assunto, mensagem, anexos, lida, criado_em, sender_user_id, sender_name, sender_email')
         .eq('escritorio_id', officeId)
         .order('criado_em', { ascending: true });
       if (error) throw error;
+
+      await signMessageAnexos(supabaseAdmin, msgs || []);
 
       const nao_lidas_admin = (msgs || []).filter(
         (m) => m.remetente === 'admin' && m.lida === false
@@ -51,7 +57,13 @@ async function handler(req, res) {
 
     if (req.method === 'POST') {
       const mensagem = sanitizeText(req.body?.mensagem);
-      if (mensagem.length < MIN_MESSAGE_LENGTH) {
+
+      // Anexos precisam apontar para o namespace do próprio escritório
+      const anexosCheck = validateAnexosPayload(req.body?.anexos, `support/${officeId}/`);
+      if (!anexosCheck.ok) return res.status(400).json({ error: anexosCheck.error });
+      const anexos = anexosCheck.list;
+
+      if (anexos.length === 0 && mensagem.length < MIN_MESSAGE_LENGTH) {
         return res.status(400).json({ error: `A mensagem deve ter pelo menos ${MIN_MESSAGE_LENGTH} caracteres` });
       }
       if (mensagem.length > MAX_MESSAGE_LENGTH) {
@@ -68,16 +80,20 @@ async function handler(req, res) {
           remetente: 'escritorio',
           assunto,
           mensagem,
+          anexos,
           lida: false,
           sender_user_id: userId || null,
           sender_name: req.user?.name || null,
           sender_email: req.user?.email || null,
           criado_em: new Date().toISOString()
         })
-        .select('id, remetente, assunto, mensagem, lida, criado_em, sender_name, sender_email')
+        .select('id, remetente, assunto, mensagem, anexos, lida, criado_em, sender_name, sender_email')
         .single();
 
       if (error) throw error;
+
+      // Devolve os anexos já com URL assinada para renderização imediata
+      await signMessageAnexos(supabaseAdmin, [data]);
 
       logger('info', 'OFFICE_MESSAGE_SENT', { userId, officeId, httpStatus: 201 });
       return res.status(201).json({ success: true, mensagem: data });
