@@ -4,6 +4,7 @@ import { verifyCaseAccess } from '@/lib/caseAuth';
 import logger from '@/lib/logger';
 import { incrementMetric } from '@/lib/metrics';
 import { getCache, setCache, clearCacheByPrefix } from '@/lib/cache';
+import { normalizeLegalArea } from '@/lib/legalAreas';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
@@ -198,7 +199,6 @@ async function handleGet(req, res) {
 
       let query = supabase.from('document_templates').select('*');
 
-      if (legal_area) query = query.eq('legal_area', legal_area);
       if (case_type) query = query.eq('case_type', case_type);
       query = query.eq('is_active', true);
       query = query.or(`office_id.eq.${officeId},is_global.eq.true`);
@@ -208,7 +208,10 @@ async function handleGet(req, res) {
 
       if (error) throw error;
 
-      const result = data || [];
+      const wantedArea = normalizeLegalArea(legal_area);
+      const result = wantedArea
+        ? (data || []).filter((r) => normalizeLegalArea(r.legal_area) === wantedArea)
+        : (data || []);
       setCache(listKey, result, CACHE_TTL_TEMPLATES);
       return res.status(200).json(result);
     }

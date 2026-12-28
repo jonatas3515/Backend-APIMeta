@@ -11,14 +11,13 @@ import { withDeadlineConcurrency } from '../lib/caseDeadlineUpdate';
 import { compareDateOnly, daysUntilDateOnly, formatDateOnlyBR } from '../lib/dateOnly';
 import useAreaFilter from '../hooks/useAreaFilter';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
-import { LEGAL_AREAS } from '../lib/legalAreas';
+import { LEGAL_AREAS, normalizeLegalArea } from '../lib/legalAreas';
 import ExportButtons from './ExportButtons';
 import NavIcon from './NavIcons';
 import { exportCasesExcel } from '../lib/export';
 import CaseCalendarSync from './CaseCalendarSync';
 import CalendarConnectionNotice from './CalendarConnectionNotice';
 import FeeSimulator from './FeeSimulator';
-import CaseProcessMonitoring from './CaseProcessMonitoring';
 import DocumentChecklist from './DocumentChecklist';
 import CaseDocumentsPanel from './CaseDocumentsPanel';
 import DocumentRequestModal from './DocumentRequestModal';
@@ -109,7 +108,6 @@ export default function CasesPanel({ notice }) {
   const [caseView, setCaseView] = useState('list');
   const [dismissed, setDismissed] = useState(false);
   const [feeCase, setFeeCase] = useState(null);
-  const [processCase, setProcessCase] = useState(null);
   const [checklistCase, setChecklistCase] = useState(null);
   const [docsCase, setDocsCase] = useState(null);
   const [requestCase, setRequestCase] = useState(null);
@@ -190,8 +188,11 @@ export default function CasesPanel({ notice }) {
   useEffect(() => {
     fetchCases();
     fetchChecklists();
-    fetchConversations();
   }, [filters, refreshKey]);
+
+  useEffect(() => {
+    fetchConversations();
+  }, [refreshKey]);
 
   // Atalho N: abre formulário de novo caso via query string
   useEffect(() => {
@@ -256,7 +257,6 @@ export default function CasesPanel({ notice }) {
 
       if (filters.status) query = query.eq('status', filters.status);
       if (filters.priority) query = query.eq('priority', filters.priority);
-      if (filters.legal_area) query = query.eq('legal_area', filters.legal_area);
       if (filters.court) query = query.eq('court', filters.court);
       if (filters.procedural_step) query = query.eq('procedural_step', filters.procedural_step);
 
@@ -265,8 +265,14 @@ export default function CasesPanel({ notice }) {
       if (error) throw error;
       const rawCases = data || [];
 
-      // Filtrar por documentos pendentes
+      // Filtrar por área (texto livre — casa variantes via normalizeLegalArea)
       let filteredList = rawCases;
+      if (filters.legal_area) {
+        const wanted = normalizeLegalArea(filters.legal_area);
+        filteredList = filteredList.filter((c) => normalizeLegalArea(c.legal_area) === wanted);
+      }
+
+      // Filtrar por documentos pendentes
       if (filters.document_status && checklistMap) {
         filteredList = rawCases.filter(c => {
           const checklist = checklistMap[c.id] || [];
@@ -744,13 +750,19 @@ export default function CasesPanel({ notice }) {
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input
-                type="text"
-                placeholder="ID da conversa (opcional)"
-                value={formData.conversation_id}
+              <select
+                value={formData.conversation_id || ''}
                 onChange={(e) => setFormData({ ...formData, conversation_id: e.target.value })}
                 className="px-3 py-2 border border-white/[0.10] rounded text-sm text-white bg-[#1B1D1E]"
-              />
+                title="Vincular este caso a uma conversa do WhatsApp (opcional)"
+              >
+                <option value="">Sem conversa vinculada</option>
+                {conversations.map((conv) => (
+                  <option key={conv.id} value={conv.id}>
+                    {conv.client_name || 'Sem nome'} — {conv.client_phone || 'sem telefone'}
+                  </option>
+                ))}
+              </select>
               <input
                 type="text"
                 placeholder="Título do caso *"
@@ -1769,18 +1781,6 @@ export default function CasesPanel({ notice }) {
               <button onClick={() => setFeeCase(null)} className="text-gray-500 hover:text-gray-300"><NavIcon name="x" size={15} /></button>
             </div>
             <FeeSimulator caseId={feeCase.id} caseData={feeCase} userRole={profile?.role} />
-          </div>
-        </div>
-      )}
-
-      {processCase && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#1B1D1E] rounded-lg shadow-xl w-full max-w-5xl max-h-[90vh] overflow-y-auto">
-            <div className="p-4 border-b flex justify-between items-center">
-              <h3 className="font-bold text-lg">Monitoramento Processual</h3>
-              <button onClick={() => setProcessCase(null)} className="text-gray-500 hover:text-gray-300"><NavIcon name="x" size={15} /></button>
-            </div>
-            <CaseProcessMonitoring caseId={processCase.id} userRole={profile?.role} />
           </div>
         </div>
       )}

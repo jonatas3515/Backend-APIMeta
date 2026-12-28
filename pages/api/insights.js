@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { generateInsightWithAI } from '@/lib/ai-insights';
 import { withAuth } from '@/lib/auth';
+import { normalizeLegalArea } from '@/lib/legalAreas';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -119,7 +120,6 @@ async function handleGet(req, res) {
       `);
 
       if (case_id) query = query.eq('case_id', case_id);
-      if (legal_area) query = query.eq('legal_area', legal_area);
       if (case_type) query = query.eq('case_type', case_type);
       if (municipality) query = query.eq('municipality', municipality);
       if (agency) query = query.eq('agency', agency);
@@ -134,7 +134,11 @@ async function handleGet(req, res) {
 
       if (error) throw error;
 
-      return res.status(200).json(data || []);
+      const wantedArea = normalizeLegalArea(legal_area);
+      const rows = wantedArea
+        ? (data || []).filter((r) => normalizeLegalArea(r.legal_area) === wantedArea)
+        : (data || []);
+      return res.status(200).json(rows);
     }
   } catch (error) {
     console.error('[INSIGHTS] Erro ao buscar:', error);

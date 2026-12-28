@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth } from '@/lib/auth';
+import { normalizeLegalArea } from '@/lib/legalAreas';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -46,7 +47,6 @@ async function handleGet(req, res) {
       .order('case_type');
 
     if (case_type) query = query.eq('case_type', case_type);
-    if (legal_area) query = query.eq('legal_area', legal_area);
     if (is_common !== undefined) query = query.eq('is_common', is_common === 'true');
     if (is_active !== undefined) query = query.eq('is_active', is_active === 'true');
 
@@ -54,7 +54,11 @@ async function handleGet(req, res) {
 
     if (error) throw error;
 
-    return res.status(200).json(data || []);
+    const wantedArea = normalizeLegalArea(legal_area);
+    const rows = wantedArea
+      ? (data || []).filter((r) => normalizeLegalArea(r.legal_area) === wantedArea)
+      : (data || []);
+    return res.status(200).json(rows);
   } catch (error) {
     console.error('[DOCUMENT_CHECKLIST_TEMPLATES] Erro ao listar templates:', error);
     return res.status(500).json({ error: 'Erro ao listar templates' });

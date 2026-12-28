@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { withAuth, getTenantOfficeId } from '@/lib/auth';
 import { applyCaseVisibilityScope, getCaseVisibilityScope, getVisibleCaseIds } from '@/lib/caseVisibility';
 import { addDaysDateOnly, compareDateOnly, todayDateOnly, utcEndForBrazilDateOnly, utcStartForBrazilDateOnly } from '@/lib/dateOnly';
+import { normalizeLegalArea } from '@/lib/legalAreas';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
@@ -39,6 +40,11 @@ async function handler(req, res) {
     const todayStart = utcStartForBrazilDateOnly(today);
     const todayEnd = utcEndForBrazilDateOnly(today);
     const legalArea = req.query.legal_area || null;
+    // legal_area é texto livre — conta variantes via normalizeLegalArea
+    const wantedArea = normalizeLegalArea(legalArea);
+    const countByArea = (rows) => wantedArea
+      ? (rows || []).filter((r) => normalizeLegalArea(r.legal_area) === wantedArea).length
+      : (rows || []).length;
 
     // 1. Próximos prazos (hoje + 3 dias) - de cases e case_events
     let nextDeadlines = [];
@@ -235,79 +241,79 @@ async function handler(req, res) {
       // Novos leads hoje
       let leadsTodayQuery = supabase
         .from('conversations')
-        .select('*', { count: 'exact', head: true })
+        .select('legal_area')
         .eq('office_id', officeId)
         .gte('created_at', todayStart)
         .lte('created_at', todayEnd);
-      if (legalArea) leadsTodayQuery = leadsTodayQuery.eq('legal_area', legalArea);
-      const { count: leadsToday, error: leadsTodayError } = await leadsTodayQuery;
+      const { data: leadsTodayRows, error: leadsTodayError } = await leadsTodayQuery;
 
       if (leadsTodayError) throw leadsTodayError;
+      const leadsToday = countByArea(leadsTodayRows);
 
       // Novos leads ontem
       let leadsYesterdayQuery = supabase
         .from('conversations')
-        .select('*', { count: 'exact', head: true })
+        .select('legal_area')
         .eq('office_id', officeId)
         .gte('created_at', yesterdayStart)
         .lte('created_at', yesterdayEnd);
-      if (legalArea) leadsYesterdayQuery = leadsYesterdayQuery.eq('legal_area', legalArea);
-      const { count: leadsYesterday, error: leadsYesterdayError } = await leadsYesterdayQuery;
+      const { data: leadsYesterdayRows, error: leadsYesterdayError } = await leadsYesterdayQuery;
 
       if (leadsYesterdayError) throw leadsYesterdayError;
+      const leadsYesterday = countByArea(leadsYesterdayRows);
 
       // Contratos fechados hoje
       let contractsTodayQuery = supabase
         .from('cases')
-        .select('*', { count: 'exact', head: true })
+        .select('legal_area')
         .eq('office_id', officeId)
         .eq('status', 'contrato_assinado')
         .gte('updated_at', todayStart)
         .lte('updated_at', todayEnd);
-      if (legalArea) contractsTodayQuery = contractsTodayQuery.eq('legal_area', legalArea);
       contractsTodayQuery = applyCaseVisibilityScope(contractsTodayQuery, visibilityScope);
-      const { count: contractsToday, error: contractsTodayError } = await contractsTodayQuery;
+      const { data: contractsTodayRows, error: contractsTodayError } = await contractsTodayQuery;
 
       if (contractsTodayError) throw contractsTodayError;
+      const contractsToday = countByArea(contractsTodayRows);
 
       // Contratos fechados ontem
       let contractsYesterdayQuery = supabase
         .from('cases')
-        .select('*', { count: 'exact', head: true })
+        .select('legal_area')
         .eq('office_id', officeId)
         .eq('status', 'contrato_assinado')
         .gte('updated_at', yesterdayStart)
         .lte('updated_at', yesterdayEnd);
-      if (legalArea) contractsYesterdayQuery = contractsYesterdayQuery.eq('legal_area', legalArea);
       contractsYesterdayQuery = applyCaseVisibilityScope(contractsYesterdayQuery, visibilityScope);
-      const { count: contractsYesterday, error: contractsYesterdayError } = await contractsYesterdayQuery;
+      const { data: contractsYesterdayRows, error: contractsYesterdayError } = await contractsYesterdayQuery;
 
       if (contractsYesterdayError) throw contractsYesterdayError;
+      const contractsYesterday = countByArea(contractsYesterdayRows);
 
       // Casos ativos totais
       let activeCasesQuery = supabase
         .from('cases')
-        .select('*', { count: 'exact', head: true })
+        .select('legal_area')
         .eq('office_id', officeId)
         .not('status', 'in', '("encerrado","cancelado")');
-      if (legalArea) activeCasesQuery = activeCasesQuery.eq('legal_area', legalArea);
       activeCasesQuery = applyCaseVisibilityScope(activeCasesQuery, visibilityScope);
-      const { count: activeCases, error: activeError } = await activeCasesQuery;
+      const { data: activeCasesRows, error: activeError } = await activeCasesQuery;
 
       if (activeError) throw activeError;
+      const activeCases = countByArea(activeCasesRows);
 
       // Prazos vencendo hoje
       let dueTodayQuery = supabase
         .from('cases')
-        .select('*', { count: 'exact', head: true })
+        .select('legal_area')
         .eq('office_id', officeId)
         .eq('deadline_date', today)
         .not('status', 'in', '("encerrado","cancelado")');
-      if (legalArea) dueTodayQuery = dueTodayQuery.eq('legal_area', legalArea);
       dueTodayQuery = applyCaseVisibilityScope(dueTodayQuery, visibilityScope);
-      const { count: dueToday, error: dueError } = await dueTodayQuery;
+      const { data: dueTodayRows, error: dueError } = await dueTodayQuery;
 
       if (dueError) throw dueError;
+      const dueToday = countByArea(dueTodayRows);
 
       const leadsDiff = (leadsToday || 0) - (leadsYesterday || 0);
       const contractsDiff = (contractsToday || 0) - (contractsYesterday || 0);

@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth } from '@/lib/auth';
 import { verifyCaseAccess } from '@/lib/caseAuth';
+import { normalizeLegalArea } from '@/lib/legalAreas';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -100,9 +101,6 @@ async function handleGet(req, res) {
       let query = supabase.from('legal_routines').select('*').eq('is_active', true)
         .or(`office_id.eq.${officeId},is_global.eq.true`);
 
-      if (conversation.legal_area) {
-        query = query.eq('legal_area', conversation.legal_area);
-      }
       if (conversation.case_type) {
         query = query.eq('case_type', conversation.case_type);
       }
@@ -114,7 +112,13 @@ async function handleGet(req, res) {
 
       if (error) throw error;
 
-      return res.status(200).json(data || []);
+      // Área livre — casa variantes via normalizeLegalArea
+      const wantedArea = normalizeLegalArea(conversation.legal_area);
+      const routines = wantedArea
+        ? (data || []).filter((r) => normalizeLegalArea(r.legal_area) === wantedArea)
+        : (data || []);
+
+      return res.status(200).json(routines);
     } else if (action === 'executions') {
       // Busca execuções de rotinas para uma conversa (somente do próprio escritório)
       if (!conversation_id) {
@@ -289,7 +293,6 @@ async function handleGet(req, res) {
       let query = supabase.from('legal_routines').select('*').eq('is_active', true)
         .or(`office_id.eq.${officeId},is_global.eq.true`);
 
-      if (legal_area) query = query.eq('legal_area', legal_area);
       if (case_type) query = query.eq('case_type', case_type);
       if (funnel_stage) query = query.eq('funnel_stage', funnel_stage);
 
@@ -299,7 +302,11 @@ async function handleGet(req, res) {
 
       if (error) throw error;
 
-      return res.status(200).json(data || []);
+      const wantedArea = normalizeLegalArea(legal_area);
+      const rows = wantedArea
+        ? (data || []).filter((r) => normalizeLegalArea(r.legal_area) === wantedArea)
+        : (data || []);
+      return res.status(200).json(rows);
     }
   } catch (error) {
     console.error('[ROUTINES] Erro ao buscar:', error);
