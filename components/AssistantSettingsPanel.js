@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
+import { canAccessFeature } from '../lib/plans';
+import { NavIcon } from './NavIcons';
 
 const inputClass = 'w-full min-w-0 rounded-lg border border-gray-700 bg-[#111314] px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-nc-yellow focus:outline-none';
 const labelClass = 'block text-xs font-medium uppercase tracking-wide text-gray-400';
@@ -117,6 +119,8 @@ export default function AssistantSettingsPanel() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(null);
   const [message, setMessage] = useState(null);
+  const [knowledgeCount, setKnowledgeCount] = useState(null);
+  const [checklistDismissed, setChecklistDismissed] = useState(false);
 
   useEffect(() => {
     if (profile?.office_id && !selectedOfficeId) setSelectedOfficeId(profile.office_id);
@@ -133,6 +137,30 @@ export default function AssistantSettingsPanel() {
     if (!isMaster || !selectedOfficeId || selectedOfficeId === profile?.office_id) return '';
     return `?office_id=${encodeURIComponent(selectedOfficeId)}`;
   }, [isMaster, selectedOfficeId, profile?.office_id]);
+
+  const targetOffice = useMemo(() => {
+    if (!isMaster || !selectedOfficeId || selectedOfficeId === profile?.office_id) return profile?.office || null;
+    return offices.find((o) => o.id === selectedOfficeId) || null;
+  }, [isMaster, selectedOfficeId, profile?.office, profile?.office_id, offices]);
+
+  const hasRagAccess = useMemo(() => {
+    if (isMaster) return true;
+    return canAccessFeature(targetOffice?.plan, 'rag_custom', targetOffice);
+  }, [isMaster, targetOffice]);
+
+  useEffect(() => {
+    if (!selectedOfficeId || !hasRagAccess) { setKnowledgeCount(null); return; }
+    let mounted = true;
+    apiJson(`/api/knowledge/documents?status=all${isMaster && selectedOfficeId !== profile?.office_id ? `&office_id=${encodeURIComponent(selectedOfficeId)}` : ''}`)
+      .then((data) => { if (mounted) setKnowledgeCount((data?.documents || []).length); })
+      .catch(() => { if (mounted) setKnowledgeCount(null); });
+    return () => { mounted = false; };
+  }, [selectedOfficeId, hasRagAccess, isMaster, profile?.office_id]);
+
+  useEffect(() => {
+    if (!selectedOfficeId || typeof window === 'undefined') { setChecklistDismissed(false); return; }
+    setChecklistDismissed(window.localStorage.getItem(`jusjnc_assistant_onboarding_${selectedOfficeId}`) === '1');
+  }, [selectedOfficeId]);
 
   useEffect(() => {
     if (!selectedOfficeId) return;
@@ -169,6 +197,31 @@ export default function AssistantSettingsPanel() {
 
   const updateForm = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   const updateChannelForm = (key, value) => setChannelForm((current) => ({ ...current, [key]: value }));
+
+  const checklistItems = useMemo(() => {
+    const items = [
+      { done: !!form.assistant_name?.trim() && form.assistant_name.trim().toLowerCase() !== 'assistente', label: 'Nome personalizado do assistente', hint: 'Identidade estruturada' },
+      { done: !!form.service_area?.trim(), label: 'Área de atendimento definida', hint: 'Ex.: Trabalhista, Consumidor' },
+      { done: !!(form.city?.trim() && form.state?.trim()), label: 'Cidade e UF informadas', hint: 'Identidade estruturada' },
+      { done: !!form.lgpd_notice_text?.trim(), label: 'Aviso LGPD personalizado', hint: 'Mensagens operacionais' },
+      { done: !!channel?.phone_number_id && channel?.status === 'active', label: 'Canal WhatsApp conectado e ativo', hint: 'Card "Canal WhatsApp" ao lado' }
+    ];
+    if (hasRagAccess) {
+      items.push({ done: (knowledgeCount ?? 0) > 0, label: '1+ documento na Base de Conhecimento', hint: 'A IA usa a Base para responder dúvidas específicas' });
+    }
+    return items;
+  }, [form, channel, hasRagAccess, knowledgeCount]);
+
+  const checklistDone = checklistItems.filter((item) => item.done).length;
+  const checklistComplete = checklistDone === checklistItems.length;
+  const showChecklist = !readOnly && !checklistDismissed;
+
+  const dismissChecklist = () => {
+    setChecklistDismissed(true);
+    if (typeof window !== 'undefined' && selectedOfficeId) {
+      window.localStorage.setItem(`jusjnc_assistant_onboarding_${selectedOfficeId}`, '1');
+    }
+  };
 
   const saveSettings = async () => {
     setSaving('settings');
@@ -245,6 +298,44 @@ export default function AssistantSettingsPanel() {
       )}
       {notice && (
         <div className="rounded-lg nc-badge nc-badge-amber px-3 py-2 text-sm">{notice}</div>
+      )}
+
+      {showChecklist && (
+        checklistComplete ? (
+          <div className="flex items-center gap-2 rounded-lg nc-badge nc-badge-emerald px-3 py-2 text-sm" data-testid="assistant-onboarding-done">
+            <NavIcon name="check" size={16} className="shrink-0" /> Configuração concluída — o assistente está pronto para atender com a identidade do escritório.
+          </div>
+        ) : (
+          <section className={cardClass} data-testid="assistant-onboarding">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-white">Deixe o assistente com a cara do escritório</h3>
+                <p className="mt-1 text-xs text-gray-400">
+                  {checklistDone} de {checklistItems.length} etapas concluídas — cada item deixa as respostas automáticas mais precisas.
+                </p>
+              </div>
+              <button type="button" onClick={dismissChecklist} className="shrink-0 rounded-lg border border-gray-700 px-3 py-1.5 text-xs text-gray-400 transition hover:border-gray-500 hover:text-gray-200">
+                Fazer depois
+              </button>
+            </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#111314]">
+              <div className="h-full rounded-full transition-all" style={{ width: `${Math.round((checklistDone / checklistItems.length) * 100)}%`, backgroundColor: 'var(--office-accent)' }} />
+            </div>
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              {checklistItems.map((item) => (
+                <li key={item.label} className={`flex min-w-0 items-start gap-2 rounded-lg border p-2.5 text-xs ${item.done ? 'border-emerald-900/60 bg-emerald-950/30 text-gray-400' : 'border-gray-800 bg-[#111314] text-gray-200'}`}>
+                  {item.done
+                    ? <NavIcon name="check" size={15} className="mt-px shrink-0 text-emerald-400" />
+                    : <span className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-gray-600" aria-hidden="true" />}
+                  <span className="min-w-0">
+                    <span className={`block font-medium ${item.done ? 'line-through opacity-70' : ''}`}>{item.label}</span>
+                    {!item.done && <span className="block text-[11px] text-gray-500">{item.hint}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
       )}
 
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
