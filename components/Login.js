@@ -32,6 +32,11 @@ export default function Login({ onLogin }) {
         setEmail(saved);
         setRememberMe(true);
       }
+      // Sessão encerrada pelo servidor (revogação/expiração) — avisa o motivo
+      if (localStorage.getItem('jusjnc_session_expired')) {
+        localStorage.removeItem('jusjnc_session_expired');
+        setError('Sua sessão expirou. Faça login novamente para continuar.');
+      }
     }
   }, []);
 

@@ -38,7 +38,8 @@ global.fetch = jest.fn();
 jest.mock('./lib/api', () => ({
   getAuthHeaders: jest.fn(() => Promise.resolve({
     Authorization: 'Bearer test-token'
-  }))
+  })),
+  handleDeadSession: jest.fn(() => Promise.resolve())
 }));
 
 // Mock Supabase

@@ -10,7 +10,8 @@ import NotificationPanel from '../components/NotificationPanel';
 import NotificationBell from '../components/NotificationBell';
 
 jest.mock('../lib/api', () => ({
-  getAuthHeaders: jest.fn(() => Promise.resolve({ Authorization: 'Bearer test' }))
+  getAuthHeaders: jest.fn(() => Promise.resolve({ Authorization: 'Bearer test' })),
+  handleDeadSession: jest.fn(() => Promise.resolve())
 }));
 
 const mockTriggerRef = {
