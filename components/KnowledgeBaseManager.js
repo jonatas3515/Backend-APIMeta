@@ -3,7 +3,6 @@ import { apiJson } from '../lib/apiClient';
 import NavIcon from './NavIcons';
 
 const DOC_TYPES = ['modelo_peca', 'clausula', 'tese', 'checklist', 'jurisprudencia'];
-const STATUS_OPTIONS = ['rascunho', 'revisado', 'aprovado'];
 
 export default function KnowledgeBaseManager() {
   const [documents, setDocuments] = useState([]);
@@ -111,7 +110,7 @@ export default function KnowledgeBaseManager() {
       fetchDocuments();
     } catch (error) {
       console.error('[KNOWLEDGE] Erro ao salvar:', error);
-      alert(error.response?.data?.error || 'Erro ao salvar documento');
+      alert(error.message || 'Erro ao salvar documento');
     } finally {
       setSaving(false);
     }
@@ -137,7 +136,7 @@ export default function KnowledgeBaseManager() {
       fetchDocuments();
     } catch (error) {
       console.error('[KNOWLEDGE] Erro ao alterar status:', error);
-      alert(error.response?.data?.error || 'Erro ao alterar status');
+      alert(error.message || 'Erro ao alterar status');
     }
   };
 
@@ -296,6 +295,14 @@ export default function KnowledgeBaseManager() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1.5 mt-2 md:mt-0">
+                  {doc.status === 'rascunho' && (
+                    <button
+                      onClick={() => handleStatusChange(doc.id, 'revisado')}
+                      className="text-xs px-2.5 py-1.5 nc-btn rounded font-semibold inline-flex items-center gap-1"
+                    >
+                      <NavIcon name="check" size={11} /> Marcar revisado
+                    </button>
+                  )}
                   {doc.status !== 'aprovado' && (
                     <button
                       onClick={() => handleStatusChange(doc.id, 'aprovado')}

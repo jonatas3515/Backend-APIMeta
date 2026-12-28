@@ -161,7 +161,7 @@ export default function OfficeAIAssistant() {
       setSources(data?.sources || []);
     } catch (err) {
       console.error('[AI] Erro:', err);
-      setError(err.response?.data?.error || 'Erro ao consultar a IA.');
+      setError(err.message || 'Erro ao consultar a IA.');
     } finally {
       setLoading(false);
     }
