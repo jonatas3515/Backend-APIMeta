@@ -86,6 +86,11 @@ async function handler(req, res) {
         return res.status(400).json({ error: 'ID do escritório é obrigatório' });
       }
 
+      // A matriz N&C nunca pode ser excluída pelo painel
+      if (officeId === DEFAULT_OFFICE_ID) {
+        return res.status(403).json({ error: 'O escritório matriz não pode ser excluído' });
+      }
+
       const { error: delError } = await supabaseAdmin
         .from('offices')
         .delete()
@@ -104,6 +109,12 @@ async function handler(req, res) {
     const { office_id, action, plan, days, name, phone, cnpj, valor, metodo, meses, motivo } = req.body || {};
     if (!office_id || !action) {
       return res.status(400).json({ error: 'office_id e action são obrigatórios' });
+    }
+
+    // A matriz só aceita edição de dados cadastrais — suspender, bloquear, mudar
+    // plano ou registrar pagamento nela quebraria o próprio escritório do dono.
+    if (office_id === DEFAULT_OFFICE_ID && action !== 'edit') {
+      return res.status(403).json({ error: 'Ação não permitida no escritório matriz' });
     }
 
     const updates = { updated_at: new Date().toISOString() };

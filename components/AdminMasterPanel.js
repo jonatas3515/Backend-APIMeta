@@ -45,6 +45,7 @@ const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency',
 
 // Matriz N&C (escritório proprietário) — nunca entra nas métricas de contratantes
 const MATRIZ_OFFICE_ID = '00000000-0000-0000-0000-000000000001';
+const isMatrizOffice = (o) => o?.id === MATRIZ_OFFICE_ID;
 
 const QUICK_REPLIES = [
   'Olá! Recebemos sua sugestão e já estamos analisando a implementação.',
@@ -83,6 +84,8 @@ export default function AdminMasterPanel() {
   const [selectedOfficeDetail, setSelectedOfficeDetail] = useState(null);
   const [officeUsers, setOfficeUsers] = useState([]);
   const [officeUsersLoading, setOfficeUsersLoading] = useState(false);
+  const [officeUsage, setOfficeUsage] = useState(null);
+  const [officeUsageLoading, setOfficeUsageLoading] = useState(false);
   const [officeDetailTab, setOfficeDetailTab] = useState('equipe');
 
   // Modal de Período Grátis
@@ -123,20 +126,47 @@ export default function AdminMasterPanel() {
   useEffect(() => {
     if (!selectedOfficeDetail?.id) {
       setOfficeUsers([]);
+      setOfficeUsage(null);
       return;
     }
     let mounted = true;
+    const officeId = selectedOfficeDetail.id;
     setOfficeUsersLoading(true);
-    apiJson(`/api/auth/users?office_id=${selectedOfficeDetail.id}`)
+    apiJson(`/api/auth/users?office_id=${officeId}`)
       .then((users) => {
         if (mounted) setOfficeUsers(Array.isArray(users) ? users : []);
       })
       .catch((err) => {
-        safeError('admin_office_users_load_error', err, { officeId: selectedOfficeDetail.id });
+        safeError('admin_office_users_load_error', err, { officeId });
       })
       .finally(() => {
         if (mounted) setOfficeUsersLoading(false);
       });
+
+    // Métricas reais de uso do escritório (master inspeciona via x-office-id)
+    setOfficeUsageLoading(true);
+    const headers = { 'x-office-id': officeId };
+    Promise.allSettled([
+      apiJson('/api/cases', { headers }),
+      apiJson('/api/conversations', { headers }),
+      apiJson('/api/agenda', { headers }),
+      apiJson(`/api/knowledge/documents?status=all&office_id=${officeId}`, { headers })
+    ]).then(([cases, convs, agenda, docs]) => {
+      if (!mounted) return;
+      const count = (v, pick) => {
+        if (v.status !== 'fulfilled') return null;
+        const d = v.value;
+        if (Array.isArray(d)) return d.length;
+        return pick ? pick(d) : null;
+      };
+      setOfficeUsage({
+        cases: count(cases),
+        conversations: count(convs),
+        agenda: count(agenda, (d) => d?.total_items ?? Object.values(d?.by_day || {}).reduce((a, b) => a + (Array.isArray(b) ? b.length : 0), 0)),
+        knowledge: count(docs, (d) => (Array.isArray(d?.documents) ? d.documents.length : null))
+      });
+      setOfficeUsageLoading(false);
+    });
     return () => { mounted = false; };
   }, [selectedOfficeDetail?.id]);
 
@@ -730,16 +760,16 @@ export default function AdminMasterPanel() {
                         <h2 className="text-xl md:text-2xl font-bold text-white">{selectedOfficeDetail.name}</h2>
                         <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
                           selectedOfficeDetail.status === 'active' ? 'bg-neutral-700/60 text-neutral-200 border border-neutral-600' :
-                          selectedOfficeDetail.status === 'trial' ? 'bg-red-500/10 text-red-300 border border-red-500/30' :
+                          selectedOfficeDetail.status === 'trial' || selectedOfficeDetail.status === 'trialing' ? 'bg-red-500/10 text-red-300 border border-red-500/30' :
                           'bg-red-950/60 text-red-300 border border-red-800/60'
                         }`}>
-                          {selectedOfficeDetail.status === 'active' ? 'Ativo' : selectedOfficeDetail.status === 'trial' ? 'Trial' : 'Suspenso'}
+                          {selectedOfficeDetail.status === 'active' ? 'Ativo' : (selectedOfficeDetail.status === 'trial' || selectedOfficeDetail.status === 'trialing') ? 'Trial' : 'Suspenso'}
                         </span>
-                        {selectedOfficeDetail.name?.includes('Neves & Costa') ? (
+                        {isMatrizOffice(selectedOfficeDetail) ? (
                           <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-500/15 text-red-300 border border-red-500/30">
                             <NavIcon name="crown" size={11} className="inline" /> Enterprise (Matriz)
                           </span>
-                        ) : selectedOfficeDetail.plan === 'trial' || (!selectedOfficeDetail.plan && selectedOfficeDetail.status === 'trial') ? (
+                        ) : selectedOfficeDetail.plan === 'trial' || (!selectedOfficeDetail.plan && (selectedOfficeDetail.status === 'trial' || selectedOfficeDetail.status === 'trialing')) ? (
                           (() => {
                             const days = calculateTrialDaysRemaining(selectedOfficeDetail.trial_ends_at);
                             return days > 0 ? (
@@ -782,7 +812,7 @@ export default function AdminMasterPanel() {
                     >
                       <NavIcon name="pencil" size={12} className="inline" /> Editar
                     </button>
-                    {!selectedOfficeDetail.name?.includes('Neves & Costa') && (
+                    {!isMatrizOffice(selectedOfficeDetail) && (
                       <>
                         <button
                           onClick={() => setModalPeriodoGratis({ show: true, office: selectedOfficeDetail, plano: selectedOfficeDetail.plan && selectedOfficeDetail.plan !== 'trial' ? selectedOfficeDetail.plan : 'profissional', dias: 30, motivo: '' })}
@@ -923,7 +953,7 @@ export default function AdminMasterPanel() {
                     <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-700/80">
                       <span className="text-xs text-gray-400 block mb-1">Plano Atual</span>
                       <div className="text-xl font-bold text-white capitalize">
-                        {selectedOfficeDetail.name?.includes('Neves & Costa') ? 'Enterprise (Matriz)' : selectedOfficeDetail.plan || 'Trial'}
+                        {isMatrizOffice(selectedOfficeDetail) ? 'Enterprise (Matriz)' : selectedOfficeDetail.plan || 'Trial'}
                       </div>
                       <span className="text-[11px] text-gray-500">Status atual: {selectedOfficeDetail.status}</span>
                     </div>
@@ -964,8 +994,8 @@ export default function AdminMasterPanel() {
               {officeDetailTab === 'pagamentos' && (
                 <div className="p-6 space-y-6">
                   {(() => {
-                    const officePayments = pagamentos.filter((p) => p.office_id === selectedOfficeDetail.id);
-                    const totalPaid = officePayments.reduce((acc, p) => acc + (Number(p.valor) || 0), 0);
+                    const officePayments = pagamentos.filter((p) => p.escritorio_id === selectedOfficeDetail.id);
+                    const totalPaid = officePayments.filter((p) => p.status === 'aprovado').reduce((acc, p) => acc + (Number(p.valor) || 0), 0);
                     return (
                       <>
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -973,7 +1003,7 @@ export default function AdminMasterPanel() {
                             <h3 className="text-base font-bold text-white">Faturas & Pagamentos</h3>
                             <p className="text-xs text-gray-400">Total pago: <strong className="text-neutral-100">{brl(totalPaid)}</strong> em {officePayments.length} lançamento(s)</p>
                           </div>
-                          {!selectedOfficeDetail.name?.includes('Neves & Costa') && (
+                          {!isMatrizOffice(selectedOfficeDetail) && (
                             <button
                               onClick={() => setModalPagamento({ show: true, office: selectedOfficeDetail, metodo: 'pix', valor: 99, meses: 1 })}
                               className="px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-md text-xs font-medium flex items-center gap-1.5 shadow-sm shadow-red-600/20 self-start sm:self-auto transition"
@@ -1002,13 +1032,17 @@ export default function AdminMasterPanel() {
                               <tbody className="divide-y divide-gray-800">
                                 {officePayments.map((p) => (
                                   <tr key={p.id} className="hover:bg-gray-800/40 transition">
-                                    <td className="px-5 py-3.5 text-gray-300">{formatarData(p.created_at)}</td>
+                                    <td className="px-5 py-3.5 text-gray-300">{formatarData(p.criado_em)}</td>
                                     <td className="px-5 py-3.5 font-bold text-neutral-100">{brl(p.valor)}</td>
                                     <td className="px-5 py-3.5 text-gray-300 uppercase">{p.metodo || 'PIX'}</td>
-                                    <td className="px-5 py-3.5 text-gray-400">{p.meses || 1} mês(es)</td>
+                                    <td className="px-5 py-3.5 text-gray-400">{formatarData(p.periodo_inicio)} → {formatarData(p.periodo_fim)}</td>
                                     <td className="px-5 py-3.5">
-                                      <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-neutral-700/60 text-neutral-200">
-                                        Confirmado
+                                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold capitalize ${
+                                        p.status === 'aprovado' ? 'bg-green-500/20 text-green-400' :
+                                        p.status === 'pendente' ? 'bg-yellow-500/20 text-yellow-400' :
+                                        'bg-red-500/20 text-red-400'
+                                      }`}>
+                                        {p.status || 'aprovado'}
                                       </span>
                                     </td>
                                   </tr>
@@ -1026,31 +1060,43 @@ export default function AdminMasterPanel() {
               {/* Sub-aba 4: Relatórios & Utilização */}
               {officeDetailTab === 'metricas' && (
                 <div className="p-6 space-y-6">
+                  <div>
+                    <h3 className="text-base font-bold text-white">Uso do Sistema</h3>
+                    <p className="text-xs text-gray-400">Dados reais deste escritório, consultados em tempo real</p>
+                  </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-700/80 text-center">
-                      <span className="text-2xl font-bold text-white block mb-1">--</span>
-                      <span className="text-xs text-gray-400">Processos Cadastrados</span>
+                      <span className="text-2xl font-bold text-white block mb-1">
+                        {officeUsageLoading ? '…' : (officeUsage?.cases ?? '—')}
+                      </span>
+                      <span className="text-xs text-gray-400">Casos Cadastrados</span>
                     </div>
                     <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-700/80 text-center">
-                      <span className="text-2xl font-bold text-white block mb-1">--</span>
+                      <span className="text-2xl font-bold text-white block mb-1">
+                        {officeUsageLoading ? '…' : (officeUsage?.conversations ?? '—')}
+                      </span>
                       <span className="text-xs text-gray-400">Contatos WhatsApp</span>
                     </div>
                     <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-700/80 text-center">
-                      <span className="text-2xl font-bold text-white block mb-1">--</span>
-                      <span className="text-xs text-gray-400">Prazos e Audiências</span>
+                      <span className="text-2xl font-bold text-white block mb-1">
+                        {officeUsageLoading ? '…' : (officeUsage?.agenda ?? '—')}
+                      </span>
+                      <span className="text-xs text-gray-400">Itens na Agenda</span>
                     </div>
                     <div className="p-4 rounded-xl bg-gray-900/60 border border-gray-700/80 text-center">
-                      <span className="text-2xl font-bold text-white block mb-1">--</span>
-                      <span className="text-xs text-gray-400">Contratos Assinados</span>
+                      <span className="text-2xl font-bold text-white block mb-1">
+                        {officeUsageLoading ? '…' : (officeUsage?.knowledge ?? '—')}
+                      </span>
+                      <span className="text-xs text-gray-400">Docs na Base de Conhecimento</span>
                     </div>
                   </div>
 
                   <div className="p-5 rounded-xl bg-gray-900/60 border border-gray-700/60 text-xs text-gray-300">
                     <h5 className="font-bold mb-1 flex items-center gap-1.5 text-sm text-neutral-100">
-                      <NavIcon name="info" size={14} className="text-gray-400" /> Estrutura de Relatórios Individuais Preparada
+                      <NavIcon name="people" size={14} className="text-gray-400" /> Engajamento
                     </h5>
                     <p className="text-gray-400 leading-relaxed">
-                      Esta página está preparada para receber relatórios analíticos aprofundados sobre quanto tempo o escritório utiliza o sistema, pagamentos históricos efetuados, planos contratados e métricas de desempenho individuais.
+                      {officeUsers.length} integrante(s) ativos no escritório · cadastrado há {Math.max(1, Math.ceil((Date.now() - new Date(selectedOfficeDetail.created_at).getTime()) / (1000 * 60 * 60 * 24)))} dias.
                     </p>
                   </div>
                 </div>
@@ -1091,7 +1137,7 @@ export default function AdminMasterPanel() {
                   </thead>
                   <tbody className="divide-y divide-gray-700/50">
                     {offices.map((o) => {
-                      const isMatriz = o.name?.includes('Neves & Costa');
+                      const isMatriz = isMatrizOffice(o);
                       return (
                         <tr key={o.id} className="hover:bg-gray-800/30 transition">
                           <td className="px-4 py-3.5 whitespace-nowrap">
@@ -1109,16 +1155,16 @@ export default function AdminMasterPanel() {
                           <td className="px-4 py-3.5 whitespace-nowrap">
                             <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                               o.status === 'active' ? 'bg-neutral-700/60 text-neutral-200 border border-neutral-600' :
-                              o.status === 'trial' ? 'bg-red-500/10 text-red-300 border border-red-500/30' :
+                              o.status === 'trial' || o.status === 'trialing' ? 'bg-red-500/10 text-red-300 border border-red-500/30' :
                               'bg-red-950/60 text-red-300 border border-red-800/60'
                             }`}>
-                              {o.status === 'active' ? 'Ativo' : o.status === 'trial' ? 'Trial' : 'Suspenso'}
+                              {o.status === 'active' ? 'Ativo' : (o.status === 'trial' || o.status === 'trialing') ? 'Trial' : 'Suspenso'}
                             </span>
                           </td>
                           <td className="px-4 py-3.5 whitespace-nowrap">
                             {isMatriz ? (
                               <span className="text-red-300 font-bold flex items-center gap-1">Enterprise (Matriz)</span>
-                            ) : o.plan === 'trial' || (!o.plan && o.status === 'trial') ? (
+                            ) : o.plan === 'trial' || (!o.plan && (o.status === 'trial' || o.status === 'trialing')) ? (
                               (() => {
                                 const days = calculateTrialDaysRemaining(o.trial_ends_at);
                                 return days > 0 ? (
@@ -1153,7 +1199,7 @@ export default function AdminMasterPanel() {
                               >
                                 Editar
                               </button>
-                              {o.status === 'active' ? (
+                              {!isMatriz && (o.status === 'active' ? (
                                 <button
                                   onClick={() => handleOfficeAction(o.id, 'suspend')}
                                   className="px-2 py-1 bg-red-500/15 hover:bg-red-500/25 text-red-300 rounded-md text-[11px] font-semibold transition"
@@ -1167,7 +1213,7 @@ export default function AdminMasterPanel() {
                                 >
                                   Ativar
                                 </button>
-                              )}
+                              ))}
 
                               {!isMatriz && (
                                 <>
@@ -1195,13 +1241,15 @@ export default function AdminMasterPanel() {
                                 </>
                               )}
 
-                              <button
-                                onClick={() => handleDeleteOffice(o.id, o.name)}
-                                className="p-1.5 bg-red-600/20 hover:bg-red-600/40 text-red-400 rounded-md transition"
-                                title="Excluir escritório"
-                              >
-                                <NavIcon name="trash" size={13} />
-                              </button>
+                              {!isMatriz && (
+                                <button
+                                  onClick={() => handleDeleteOffice(o.id, o.name)}
+                                  className="p-1.5 bg-red-600/20 hover:bg-red-600/40 text-red-400 rounded-md transition"
+                                  title="Excluir escritório"
+                                >
+                                  <NavIcon name="trash" size={13} />
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
