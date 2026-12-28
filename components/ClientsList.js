@@ -78,7 +78,9 @@ export default function ClientsList({ onSelectClient }) {
     try {
       const { data, error } = await supabase
         .from('conversations')
-        .select('id, client_name, client_phone, person_type, document_number, email, birth_or_foundation_date, municipality, state, created_at, updated_at, messages(count)')
+        .select('id, client_name, client_phone, person_type, document_number, email, birth_or_foundation_date, municipality, state, created_at, updated_at, msg_count:messages(count), last_msg:messages(created_at)')
+        .order('created_at', { referencedTable: 'last_msg', ascending: false })
+        .limit(1, { referencedTable: 'last_msg' })
         .order('client_name', { ascending: true });
 
       if (error) throw error;
@@ -316,12 +318,14 @@ export default function ClientsList({ onSelectClient }) {
                 </div>
 
                 <div className="hidden md:col-span-2 md:block text-gray-400 text-xs">
-                  {new Date(client.updated_at).toLocaleDateString('pt-BR')}
+                  {client.last_msg?.[0]?.created_at
+                    ? new Date(client.last_msg[0].created_at).toLocaleDateString('pt-BR')
+                    : '—'}
                 </div>
 
                 <div className="hidden md:col-span-1 md:block text-center">
                   <span className="inline-block bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border border-[var(--office-accent-border)] px-2 py-0.5 rounded text-xs font-medium">
-                    {client.messages?.[0]?.count || 0}
+                    {client.msg_count?.[0]?.count || 0}
                   </span>
                 </div>
 
@@ -353,12 +357,14 @@ export default function ClientsList({ onSelectClient }) {
                       </div>
                       <div>
                         <span className="block text-gray-400 text-[10px]">Último Contato</span>
-                        {new Date(client.updated_at).toLocaleDateString('pt-BR')}
+                        {client.last_msg?.[0]?.created_at
+                          ? new Date(client.last_msg[0].created_at).toLocaleDateString('pt-BR')
+                          : '—'}
                       </div>
                       <div>
                         <span className="block text-gray-400 text-[10px]">Mensagens</span>
                         <span className="inline-block bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border border-[var(--office-accent-border)] px-2 py-0.5 rounded text-xs font-medium">
-                          {client.messages?.[0]?.count || 0}
+                          {client.msg_count?.[0]?.count || 0}
                         </span>
                       </div>
                     </div>
