@@ -22,6 +22,7 @@ import DocumentChecklist from './DocumentChecklist';
 import CaseDocumentsPanel from './CaseDocumentsPanel';
 import DocumentRequestModal from './DocumentRequestModal';
 import CaseDetailPanel from './CaseDetailPanel';
+import CaseInsightsPanel from './CaseInsightsPanel';
 import ConversationSelectorModal from './ConversationSelectorModal';
 import CaseDecisionExtractorModal from './CaseDecisionExtractorModal';
 import CaseFinalizeModal from './CaseFinalizeModal';
@@ -1300,6 +1301,33 @@ export default function CasesPanel({ notice }) {
       </div>
     );
   };
+
+  if (selectedCase && caseView === 'insights') {
+    return (
+      <div className="flex-1 w-full h-full flex flex-col overflow-hidden">
+        <div className="flex-1 min-h-0 w-full overflow-y-auto bg-[#121314]">
+          <div className="min-h-full p-3 sm:p-6 flex flex-col gap-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => updateCaseView('visao-geral')}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold transition"
+                title="Voltar à visão geral do caso"
+              >
+                <NavIcon name="back" size={13} /> Voltar ao Caso
+              </button>
+            </div>
+            <div className="flex-1 min-h-0">
+              <CaseInsightsPanel
+                caseId={selectedCase.id}
+                conversationId={selectedCase.conversation_id}
+                onClose={() => updateCaseView('visao-geral')}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (selectedCase && caseView !== 'list' && caseView !== 'insights') {
     return (

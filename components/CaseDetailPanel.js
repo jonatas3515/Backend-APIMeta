@@ -74,6 +74,7 @@ function formatCurrency(value) {
 export default function CaseDetailPanel({
   caseItem,
   onBack,
+  onChangeView,
   onEditCase,
   onOpenChecklist,
   onOpenDocuments,
@@ -298,6 +299,17 @@ export default function CaseDetailPanel({
                 >
                   <NavIcon name="money" size={13} /> Honorários
                 </button>
+
+                {onChangeView && (
+                  <button
+                    type="button"
+                    onClick={() => onChangeView('insights')}
+                    className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                    title="Central de Conhecimento: insights, casos similares e análise"
+                  >
+                    <NavIcon name="book" size={13} /> Conhecimento
+                  </button>
+                )}
 
                 {onOpenRequest && (
                   <button
