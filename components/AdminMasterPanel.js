@@ -43,6 +43,9 @@ const AREAS_MODELO = {
 
 const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
+// Matriz N&C (escritório proprietário) — nunca entra nas métricas de contratantes
+const MATRIZ_OFFICE_ID = '00000000-0000-0000-0000-000000000001';
+
 const QUICK_REPLIES = [
   'Olá! Recebemos sua sugestão e já estamos analisando a implementação.',
   'Olá! Recebemos seu relato de erro e nossa equipe já está verificando.',
@@ -595,6 +598,11 @@ export default function AdminMasterPanel() {
       </div>
 
       <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 flex-1 w-full space-y-6">
+        {loading && (
+          <div className="h-0.5 w-full bg-gray-800 rounded overflow-hidden" role="status" aria-label="Carregando dados">
+            <div className="h-full w-1/3 bg-red-500 rounded animate-pulse" />
+          </div>
+        )}
         {actionMsg && (
           <div className={`p-4 rounded-xl text-sm border flex items-center justify-between ${
             actionMsg.type === 'error'
@@ -619,23 +627,23 @@ export default function AdminMasterPanel() {
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-base font-semibold text-white flex items-center gap-2">
-                    <NavIcon name="chart" size={16} className="text-gray-300" /> Resumo dos últimos 30 dias
+                    <NavIcon name="chart" size={16} className="text-gray-300" /> Resumo dos contratantes
                   </h3>
                   <p className="text-gray-300 text-xs md:text-sm mt-1">
-                    Receita do mês: <span className="text-white font-bold">{brl(metrics?.mrr || 0)}</span>
+                    Recebido nos últimos 30 dias: <span className="text-white font-bold">{metrics ? brl(metrics.revenue_30d ?? 0) : '—'}</span>
                   </p>
                 </div>
                 <div className="flex gap-4">
                   <div className="px-4 py-2 bg-gray-900/60 border border-gray-700/50 rounded-xl text-center min-w-[70px]">
-                    <p className="text-xl font-bold text-white">{metrics?.active_count ?? offices.filter(o => o.status === 'active').length}</p>
+                    <p className="text-xl font-bold text-white">{metrics?.active_count ?? offices.filter(o => o.status === 'active' && o.id !== MATRIZ_OFFICE_ID).length}</p>
                     <p className="text-[11px] text-gray-400">Ativos</p>
                   </div>
                   <div className="px-4 py-2 bg-gray-900/60 border border-gray-700/50 rounded-xl text-center min-w-[70px]">
-                    <p className="text-xl font-bold text-red-300">{metrics?.trial_count ?? offices.filter(o => o.status === 'trial' || o.plan === 'trial').length}</p>
+                    <p className="text-xl font-bold text-red-300">{metrics?.trial_count ?? offices.filter(o => o.status === 'trial' || o.status === 'trialing').length}</p>
                     <p className="text-[11px] text-gray-400">Em Trial</p>
                   </div>
                   <div className="px-4 py-2 bg-gray-900/60 border border-gray-700/50 rounded-xl text-center min-w-[70px]">
-                    <p className="text-xl font-bold text-white">{metrics?.conversion_rate ?? 100}%</p>
+                    <p className="text-xl font-bold text-white">{metrics ? `${metrics.conversion_rate}%` : '—'}</p>
                     <p className="text-[11px] text-gray-400">Conversão</p>
                   </div>
                 </div>
@@ -665,7 +673,7 @@ export default function AdminMasterPanel() {
                   <span className="p-2 bg-neutral-700/70 text-neutral-200 rounded-lg"><NavIcon name="people" size={14} /></span>
                   <span className="text-gray-400 text-xs font-medium">Escritórios</span>
                 </div>
-                <p className="text-2xl font-bold text-white">{offices.length}</p>
+                <p className="text-2xl font-bold text-white">{metrics?.total_offices ?? offices.filter(o => o.id !== MATRIZ_OFFICE_ID).length}</p>
                 <p className="text-[11px] text-gray-500 mt-1">
                   {metrics?.trial_count ?? 0} em trial • {metrics?.blocked_count ?? 0} bloqueados
                 </p>
@@ -676,7 +684,7 @@ export default function AdminMasterPanel() {
                   <span className="p-2 bg-red-500/15 text-red-300 rounded-lg"><NavIcon name="chart" size={14} /></span>
                   <span className="text-gray-400 text-xs font-medium">Taxa de Conversão</span>
                 </div>
-                <p className="text-2xl font-bold text-white">{metrics?.conversion_rate ?? 100}.0%</p>
+                <p className="text-2xl font-bold text-white">{metrics ? `${metrics.conversion_rate}%` : '—'}</p>
                 <p className="text-[11px] text-gray-500 mt-1">Trial → Ativo</p>
               </div>
             </div>
@@ -684,9 +692,10 @@ export default function AdminMasterPanel() {
             <div className="flex justify-end pt-2">
               <button
                 onClick={carregarTudo}
-                className="px-2.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white rounded-md text-xs font-medium flex items-center gap-1.5 border border-gray-700 transition"
+                disabled={loading}
+                className="px-2.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white rounded-md text-xs font-medium flex items-center gap-1.5 border border-gray-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <NavIcon name="refresh" size={13} /> Atualizar
+                <NavIcon name="refresh" size={13} /> {loading ? 'Atualizando...' : 'Atualizar'}
               </button>
             </div>
           </div>

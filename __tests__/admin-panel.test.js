@@ -149,6 +149,7 @@ describe('GET /api/admin/metrics', () => {
   test('calcula MRR, ARR, totais e conversao', async () => {
     global.__supabaseQueue = [
       { data: [
+        { id: '00000000-0000-0000-0000-000000000001', plan: 'pro', status: 'active' }, // matriz: excluida
         { id: 'o1', plan: 'pro', status: 'active' },
         { id: 'o2', plan: 'trial', status: 'trial' },
         { id: 'o3', plan: 'basico', status: 'blocked' },
@@ -158,6 +159,10 @@ describe('GET /api/admin/metrics', () => {
         { office_id: 'o1', plan: 'pro', status: 'active' },
         { office_id: 'o4', plan: 'enterprise', status: 'active' },
         { office_id: 'o2', plan: 'trial', status: 'trialing' }
+      ], error: null },
+      { data: [
+        { valor: 149.9, status: 'aprovado', aprovado_em: new Date().toISOString() },
+        { valor: 300, status: 'aprovado', criado_em: new Date(Date.now() - 40 * 86400000).toISOString() }
       ], error: null }
     ];
 
@@ -168,7 +173,8 @@ describe('GET /api/admin/metrics', () => {
     const m = res._getJSONData();
     expect(m.mrr).toBe(49.99 + 74.99);     // pro->49,99 + enterprise->74,99; trial/blocked nao contam
     expect(m.arr).toBe(m.mrr * 12);
-    expect(m.total_offices).toBe(4);
+    expect(m.revenue_30d).toBe(149.9);     // so pagamentos aprovados dentro de 30d
+    expect(m.total_offices).toBe(4);       // matriz excluida
     expect(m.active_count).toBe(2);
     expect(m.trial_count).toBe(1);
     expect(m.blocked_count).toBe(1);
