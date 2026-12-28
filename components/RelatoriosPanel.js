@@ -59,7 +59,7 @@ export default function RelatoriosPanel() {
   }, [refreshKey]);
 
   const filteredCases = useMemo(() => (
-    selectedArea ? filteredCases.filter((c) => normalizeLegalArea(c.legal_area) === selectedArea) : cases
+    selectedArea ? cases.filter((c) => normalizeLegalArea(c.legal_area) === selectedArea) : cases
   ), [cases, selectedArea]);
   const filteredConversations = useMemo(() => (
     selectedArea ? conversations.filter((c) => normalizeLegalArea(c.legal_area) === selectedArea) : conversations
