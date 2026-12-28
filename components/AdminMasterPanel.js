@@ -681,9 +681,16 @@ export default function AdminMasterPanel() {
         <div className="text-center p-8 bg-gray-900 border border-gray-800 rounded-2xl max-w-md w-full">
           <div className="mb-4 flex justify-center"><NavIcon name="lock" size={36} className="text-gray-400" /></div>
           <h2 className="text-xl font-bold mb-2">Acesso Restrito</h2>
-          <p className="text-gray-400 text-sm mb-6">Apenas administradores master do SaaS JusJNC possuem acesso a este painel global.</p>
-          <a href="/" className="inline-block bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs transition">
-            Voltar ao Meu Escritório
+          <p className="text-gray-400 text-sm mb-6">
+            {!authUser
+              ? 'Sua sessão não está ativa. Entre novamente para acessar o painel.'
+              : 'Apenas administradores master do SaaS JusJNC possuem acesso a este painel global.'}
+          </p>
+          <a
+            href={!authUser ? '/?login=1' : '/'}
+            className="inline-block bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs transition"
+          >
+            {!authUser ? 'Ir para o login' : 'Voltar ao Meu Escritório'}
           </a>
         </div>
       </div>
