@@ -84,7 +84,7 @@ export default function SignatureSettings() {
       setTimeout(() => setSuccess(null), 4000);
     } catch (err) {
       console.error('Erro ao salvar:', err);
-      setError(err.response?.data?.error || 'Erro ao salvar configuração');
+      setError(err.message || 'Erro ao salvar configuração');
     } finally {
       setLoading(false);
     }
@@ -111,7 +111,7 @@ export default function SignatureSettings() {
       setTimeout(() => { setSuccess(null); setError(null); }, 4000);
     } catch (err) {
       console.error('Erro ao testar:', err);
-      setError(err.response?.data?.error || 'Erro ao testar conexão');
+      setError(err.message || 'Erro ao testar conexão');
     } finally {
       setTesting(null);
     }

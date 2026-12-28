@@ -31,8 +31,8 @@ export default function ProfilePanel() {
       setPasswordError('As senhas não conferem');
       return;
     }
-    if (passwordData.newPassword.length < 6) {
-      setPasswordError('A nova senha deve ter pelo menos 6 caracteres');
+    if (passwordData.newPassword.length < 8) {
+      setPasswordError('A nova senha deve ter pelo menos 8 caracteres');
       return;
     }
 
@@ -239,7 +239,7 @@ export default function ProfilePanel() {
                         onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
                         className="nc-input w-full"
                         required
-                        minLength={6}
+                        minLength={8}
                         data-testid="password-new"
                       />
                     </div>
@@ -251,7 +251,7 @@ export default function ProfilePanel() {
                         onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
                         className="nc-input w-full"
                         required
-                        minLength={6}
+                        minLength={8}
                         data-testid="password-confirm"
                       />
                     </div>

@@ -452,6 +452,7 @@ export default function OfficeSettingsPanel() {
             <NavIcon name="upload" size={13} /> Importar Backup
             <input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])} />
           </label>
+          <p className="w-full text-[11px] text-gray-500 mt-1">A importação restaura apenas as <strong className="text-gray-400">tarefas</strong> do arquivo — casos exportados não são recriados.</p>
         </div>
       </section>
     </div>

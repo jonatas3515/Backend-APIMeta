@@ -57,12 +57,12 @@ describe('ProfilePanel - Segurança da Conta', () => {
     fireEvent.click(await screen.findByTestId('toggle-password-form'));
 
     fireEvent.change(screen.getByTestId('password-current'), { target: { value: 'old123' } });
-    fireEvent.change(screen.getByTestId('password-new'), { target: { value: 'new123' } });
-    fireEvent.change(screen.getByTestId('password-confirm'), { target: { value: 'new123' } });
+    fireEvent.change(screen.getByTestId('password-new'), { target: { value: 'new12345' } });
+    fireEvent.change(screen.getByTestId('password-confirm'), { target: { value: 'new12345' } });
     fireEvent.click(screen.getByTestId('password-submit'));
 
     await waitFor(() => {
-      expect(mockChangePassword).toHaveBeenCalledWith('old123', 'new123');
+      expect(mockChangePassword).toHaveBeenCalledWith('old123', 'new12345');
     });
     expect(await screen.findByTestId('password-success')).toHaveTextContent('Senha alterada com sucesso');
     expect(screen.queryByTestId('password-form')).not.toBeInTheDocument();
@@ -74,8 +74,8 @@ describe('ProfilePanel - Segurança da Conta', () => {
     fireEvent.click(await screen.findByTestId('toggle-password-form'));
 
     fireEvent.change(screen.getByTestId('password-current'), { target: { value: 'wrong' } });
-    fireEvent.change(screen.getByTestId('password-new'), { target: { value: 'new123' } });
-    fireEvent.change(screen.getByTestId('password-confirm'), { target: { value: 'new123' } });
+    fireEvent.change(screen.getByTestId('password-new'), { target: { value: 'new12345' } });
+    fireEvent.change(screen.getByTestId('password-confirm'), { target: { value: 'new12345' } });
     fireEvent.click(screen.getByTestId('password-submit'));
 
     expect(await screen.findByTestId('password-error')).toHaveTextContent('Senha atual incorreta');
