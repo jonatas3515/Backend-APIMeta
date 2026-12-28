@@ -78,7 +78,7 @@ export default function ClientsList({ onSelectClient }) {
     try {
       const { data, error } = await supabase
         .from('conversations')
-        .select('id, client_name, client_phone, person_type, document_number, email, birth_or_foundation_date, municipality, state, created_at, updated_at, messages(created_at)')
+        .select('id, client_name, client_phone, person_type, document_number, email, birth_or_foundation_date, municipality, state, created_at, updated_at, messages(count)')
         .order('client_name', { ascending: true });
 
       if (error) throw error;
@@ -321,7 +321,7 @@ export default function ClientsList({ onSelectClient }) {
 
                 <div className="hidden md:col-span-1 md:block text-center">
                   <span className="inline-block bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border border-[var(--office-accent-border)] px-2 py-0.5 rounded text-xs font-medium">
-                    {client.messages?.length || 0}
+                    {client.messages?.[0]?.count || 0}
                   </span>
                 </div>
 
@@ -358,7 +358,7 @@ export default function ClientsList({ onSelectClient }) {
                       <div>
                         <span className="block text-gray-400 text-[10px]">Mensagens</span>
                         <span className="inline-block bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border border-[var(--office-accent-border)] px-2 py-0.5 rounded text-xs font-medium">
-                          {client.messages?.length || 0}
+                          {client.messages?.[0]?.count || 0}
                         </span>
                       </div>
                     </div>

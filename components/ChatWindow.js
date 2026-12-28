@@ -74,7 +74,6 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
   const [showProfile, setShowProfile] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [mediaRecorder, setMediaRecorder] = useState(null);
-  const [audioChunks, setAudioChunks] = useState([]);
   const [pendingFile, setPendingFile] = useState(null);
   const [pendingFilePreview, setPendingFilePreview] = useState(null);
   const [pendingFilePreviewError, setPendingFilePreviewError] = useState(false);
@@ -222,6 +221,12 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
     setFunnelStage(normalizeFunnelStage(conversation.funnel_stage) || 'lead_novo');
   }, [conversation.id, conversation.funnel_stage]);
 
+  // Sincroniza notas internas e sigilo ao trocar de conversa
+  useEffect(() => {
+    setInternalNotes(conversation.internal_notes || '');
+    setConfidential(conversation.confidential || false);
+  }, [conversation.id, conversation.internal_notes, conversation.confidential]);
+
   const handleFunnelStageChange = async (e) => {
     const newStage = e.target.value;
     if (!newStage || newStage === funnelStage || savingStage) return;
@@ -267,7 +272,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
   
   const emojis = [
     // Smileys e pessoas
-    '�', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '🙃',
+    '😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '🙃',
     '😉', '😊', '😇', '🥰', '😍', '🤩', '😘', '😗', '😚', '😙',
     '😋', '😛', '😜', '🤪', '😝', '🤑', '🤗', '🤭', '🤫', '🤔',
     '🤐', '🤨', '😐', '😑', '😶', '😏', '😒', '🙄', '😬', '🤥',
@@ -288,7 +293,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
     '📉', '🗓️', '📆', '📅', '🗒️', '📇', '📌', '📍', '✂️', '🖊️',
     
     // Outros úteis
-    '✅', '❌', '⭐', '🎯', '💯', '🔥', '�', '💬', '💭', '🗨️',
+    '✅', '❌', '⭐', '🎯', '💯', '🔥', '💡', '💬', '💭', '🗨️',
     '📢', '📣', '🔔', '🔕', '📞', '📱', '💻', '⌨️', '🖱️', '🖨️',
     '📧', '📩', '📨', '✉️', '📮', '📪', '📫', '📬', '📭', '🏛️',
     
@@ -311,14 +316,14 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
     '✈️', '🛫', '🛬', '🚁', '🛩️', '🚀', '🛸', '🚂', '🚆', '🚇',
     
     // Objetos
-    '⌚', '📱', '💻', '⌨️', '🖱️', '🖨️', '📷', '📹', '🎥', '📞',
+    '⌚', '🖥️', '🖲️', '💽', '💾', '💿', '📷', '📹', '🎥', '🕰️',
     '☎️', '📟', '📠', '📺', '📻', '🎙️', '🎚️', '🎛️', '🧭', '⏰',
-    '⏱️', '⏲️', '⏳', '⌛', '📡', '🔋', '🔌', '💡', '🔦', '🕯️',
+    '⏱️', '⏲️', '⏳', '⌛', '📡', '🔋', '🔌', '🔍', '🔦', '🕯️',
     
     // Símbolos
-    '💰', '💴', '💵', '💶', '💷', '💸', '💳', '🧾', '💎', '⚖️',
+    '💰', '💴', '💵', '💶', '💷', '💸', '💳', '🧾', '💎', '📎',
     '🔨', '⚒️', '🛠️', '⛏️', '🔧', '🔩', '⚙️', '🗜️', '⚗️', '🔬',
-    '🔭', '📏', '�', '🧮', '🧲', '🧪', '🧫', '🧬', '�', '�'
+    '🔭', '📏', '📐', '🧮', '🧲', '🧪', '🧫', '🧬', '🦠', '🧯'
   ];
 
   useEffect(() => {
@@ -632,7 +637,6 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
 
       const sendData = await response.json();
 
-      console.log('[CHAT] Mensagem enviada:', sendData);
       if (sendData.warning === 'persist_failed') {
         setSendNotice({ type: 'warning', text: 'Mensagem enviada, mas não foi gravada no histórico do painel.' });
       }
