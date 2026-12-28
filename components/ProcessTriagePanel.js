@@ -182,8 +182,6 @@ export default function ProcessTriagePanel({ movementId, profile }) {
     triage_status: '',
     legal_classification: '',
     priority: '',
-    legal_area: '',
-    court_code: '',
     assigned_user_id: '',
     period: '',
     start_date: '',
@@ -537,12 +535,12 @@ export default function ProcessTriagePanel({ movementId, profile }) {
   };
 
   const handleFilterChange = (key, value) => {
-    setFilters((f) => ({ ...f, [key]: value, page: 1 }));
+    setFilters((f) => ({ ...f, [key]: value }));
   };
 
   const clearFilters = () => {
     setFilters({
-      triage_status: '', legal_classification: '', priority: '', legal_area: '', court_code: '',
+      triage_status: '', legal_classification: '', priority: '',
       assigned_user_id: '', period: '', start_date: '', end_date: ''
     });
     setSearch('');

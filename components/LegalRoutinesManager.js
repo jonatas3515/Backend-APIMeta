@@ -97,14 +97,12 @@ export default function LegalRoutinesManager() {
           .eq('id', editingRoutine.id);
 
         if (error) throw error;
-        console.log('[ROUTINES] Rotina atualizada');
       } else {
         const { error } = await supabase
           .from('legal_routines')
           .insert([formData]);
 
         if (error) throw error;
-        console.log('[ROUTINES] Rotina criada');
       }
 
       setShowForm(false);
