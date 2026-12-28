@@ -1,6 +1,6 @@
 /**
- * Testes - FunnelKanban busca caso ativo pela rota correta
- * Garante uso de /api/cases?conversation_id em vez de /api/cases/active
+ * Testes - FunnelKanban busca casos ativos em UMA chamada /api/cases
+ * (antes: 1 request por conversa elegível — N+1)
  */
 
 import React from 'react';
@@ -63,7 +63,7 @@ describe('FunnelKanban - Caso ativo', () => {
     );
   });
 
-  test('chama /api/cases?conversation_id para cada conversa elegível', async () => {
+  test('busca casos ativos em uma única chamada /api/cases (não N+1)', async () => {
     const conversations = [
       {
         id: 'conv-1',
@@ -71,6 +71,13 @@ describe('FunnelKanban - Caso ativo', () => {
         funnel_stage: 'intake_concluido',
         assigned_user_id: 'user-1',
         has_case: true
+      },
+      {
+        id: 'conv-2',
+        client_name: 'Cliente Dois',
+        funnel_stage: 'proposta_enviada',
+        assigned_user_id: 'user-1',
+        has_case: false
       }
     ];
 
@@ -78,13 +85,19 @@ describe('FunnelKanban - Caso ativo', () => {
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        '/api/cases?conversation_id=conv-1',
+        '/api/cases',
         expect.objectContaining({
           headers: expect.objectContaining({ Authorization: 'Bearer test-token' })
         })
       );
     });
 
+    // Duas conversas elegíveis, uma única chamada à API de casos
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch).not.toHaveBeenCalledWith(
+      expect.stringContaining('conversation_id'),
+      expect.anything()
+    );
     expect(global.fetch).not.toHaveBeenCalledWith(
       expect.stringContaining('/api/cases/active'),
       expect.anything()
@@ -104,12 +117,9 @@ describe('FunnelKanban - Caso ativo', () => {
 
     render(<FunnelKanban conversations={conversations} selectedArea="" onAreaChange={() => {}} />);
 
-    // Espera um pouco e confirma que o endpoint não foi chamado
+    // Sem conversas elegíveis, nenhuma chamada à API de casos
     await new Promise(resolve => setTimeout(resolve, 100));
-    expect(global.fetch).not.toHaveBeenCalledWith(
-      expect.stringContaining('conv-2'),
-      expect.anything()
-    );
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   test('exibe botão "Abrir caso vinculado" quando há caso ativo', async () => {

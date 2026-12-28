@@ -82,37 +82,26 @@ export default function FunnelKanban({ conversations = [], onSelectConversation 
     fetchUserRole();
   }, []);
 
-  // Buscar casos ativos para conversas elegíveis
+  // Buscar casos ativos das conversas elegíveis em UMA chamada (antes: 1 request por conversa)
   useEffect(() => {
     const fetchActiveCases = async () => {
       const eligibleStages = ['intake_concluido', 'proposta_enviada', 'contrato_assinado', 'acao_protocolada', 'aguardando_decisao', 'encerrado'];
       const eligibleConvs = normalizedConversations.filter(c => eligibleStages.includes(c.funnel_stage));
-      
+
       if (eligibleConvs.length === 0) return;
 
       try {
-        
+        const data = await apiJson('/api/cases', { method: 'GET' });
+        const list = Array.isArray(data) ? data : (data ? [data] : []);
         const cases = {};
-        
-        await Promise.all(
-          eligibleConvs.map(async (conv) => {
-            try {
-              const data = await apiJson(`/api/cases?conversation_id=${conv.id}`, { method: 'GET' });
-              const list = Array.isArray(data) ? data : (data ? [data] : []);
-              const activeCase = list.find(c => c && c.status !== 'encerrado');
-              if (activeCase) cases[conv.id] = activeCase;
-            } catch (err) {
-              if (err.status === 403 || err.status === 404) {
-                // Inacessível ou sem caso: não expõe nada
-                return;
-              }
-              safeError('funnel_active_case_error', err, { requestId: 'funnel' });
-            }
-          })
-        );
-        
+        for (const c of list) {
+          if (!c || !c.conversation_id) continue;
+          if (c.status === 'encerrado' || c.status === 'arquivado') continue;
+          cases[c.conversation_id] = cases[c.conversation_id] || c;
+        }
         setActiveCases(cases);
       } catch (err) {
+        if (err.status === 403 || err.status === 404) return;
         safeError('funnel_active_cases_error', err, { requestId: 'funnel' });
       }
     };

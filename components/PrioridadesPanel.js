@@ -5,6 +5,8 @@ import CourtTag from '../lib/courtTag';
 import { safeError } from '../lib/safeLogger';
 import { useAuth } from '../lib/useAuth';
 import useRefreshOnFocus from '../lib/useRefreshOnFocus';
+import useAreaFilter from '../hooks/useAreaFilter';
+import { normalizeLegalArea } from '../lib/legalAreas';
 import NavIcon from './NavIcons';
 import { compareDateOnly, daysUntilDateOnly, formatDateOnlyBR } from '../lib/dateOnly';
 
@@ -17,6 +19,7 @@ const TIPO_BADGE = {
 
 export default function PrioridadesPanel() {
   const { profile } = useAuth();
+  const { selectedArea } = useAreaFilter();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
@@ -33,7 +36,7 @@ export default function PrioridadesPanel() {
     // Somente as colunas necessárias: casos ativos com prazo definido
     let caseQuery = supabase
       .from('cases')
-      .select('id,title,case_type,process_number,court,case_value,deadline_date,deadline_type,status,conversations(client_name)')
+      .select('id,title,case_type,legal_area,process_number,court,case_value,deadline_date,deadline_type,status,conversations(client_name)')
       .not('deadline_date', 'is', null)
       .neq('status', 'encerrado')
       .neq('status', 'arquivado');
@@ -63,6 +66,7 @@ export default function PrioridadesPanel() {
             tipo: isHearing ? 'Audiência' : (isFee ? 'Honorário' : 'Prazo'),
             cliente: c.conversations?.client_name || c.title,
             titulo: c.title,
+            legal_area: c.legal_area,
             processo: c.process_number,
             tribunal: c.court,
             valor: Number(c.case_value) || null,
@@ -139,16 +143,19 @@ export default function PrioridadesPanel() {
 
   const groups = useMemo(() => {
     const g = { overdue: [], today: [], week: [] };
-    items.forEach((i) => {
+    const wantedArea = normalizeLegalArea(selectedArea);
+    items
+      .filter((i) => i.origin !== 'case' || !wantedArea || normalizeLegalArea(i.legal_area) === wantedArea)
+      .forEach((i) => {
       if (!i.data) return;
       const diff = daysUntilDateOnly(i.data);
       if (diff < 0) g.overdue.push(i);
       else if (diff === 0) g.today.push(i);
       else if (diff <= 7) g.week.push(i);
-    });
+      });
     Object.values(g).forEach((arr) => arr.sort((a, b) => compareDateOnly(a.data, b.data)));
     return g;
-  }, [items]);
+  }, [items, selectedArea]);
 
   const resumo = [
     { key: 'overdue', titulo: 'Itens Atrasados', count: groups.overdue.length, card: groups.overdue.length > 0 ? 'nc-card-overdue' : 'nc-card', label: groups.overdue.length > 0 ? 'text-red-300' : 'text-gray-400', countClass: groups.overdue.length > 0 ? 'text-red-400' : 'text-gray-300', icon: 'warning' },
@@ -272,9 +279,9 @@ export default function PrioridadesPanel() {
 
             {/* Grade de 3 colunas */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {renderColumn('Atrasos', groups.overdue, 'text-red-400', 'group-overdue', 'warning')}
               {renderColumn('Hoje', groups.today, 'text-gray-300', 'group-today', 'pin')}
               {renderColumn('Próximos 7 Dias', groups.week, 'text-gray-300', 'group-week', 'calendar')}
-              {renderColumn('Atrasos', groups.overdue, 'text-red-400', 'group-overdue', 'warning')}
             </div>
           </>
         )}
