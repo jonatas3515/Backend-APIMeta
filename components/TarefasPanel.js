@@ -38,7 +38,6 @@ export default function TarefasPanel() {
   const { profile, isMaster } = useAuth();
   const canDeleteTask = profile?.role === 'admin' || Boolean(isMaster?.());
   const [tasks, setTasks] = useState([]);
-  const [clients, setClients] = useState([]);
   const [cases, setCases] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterPriority, setFilterPriority] = useState('todas');
@@ -56,14 +55,11 @@ export default function TarefasPanel() {
   const load = async () => {
     try {
       const tasksQuery = supabase.from('tasks').select('*').order('created_at', { ascending: false });
-      const clientsQuery = supabase.from('conversations').select('id, client_name, client_phone').order('client_name', { ascending: true });
       if (profile?.office_id) {
         tasksQuery.eq('office_id', profile.office_id);
-        clientsQuery.eq('office_id', profile.office_id);
       }
-      const [tasksRes, clientsRes, casesList] = await Promise.all([
+      const [tasksRes, casesList] = await Promise.all([
         tasksQuery,
-        clientsQuery,
         apiJson('/api/cases').catch(() => [])
       ]);
 
@@ -72,7 +68,6 @@ export default function TarefasPanel() {
       } else {
         setTasks(tasksRes.data || []);
       }
-      setClients(clientsRes.data || []);
       setCases(Array.isArray(casesList) ? casesList : (casesList?.data || []));
     } catch (err) {
       safeError('tarefas_load_catch', err, { component: 'TarefasPanel' });
@@ -426,10 +421,10 @@ export default function TarefasPanel() {
                 onChange={(e) => setFilterClient(e.target.value)}
                 className="w-full px-3 py-1.5 bg-[#1E2022] border border-[#2A2D2F] rounded-lg text-gray-200 text-xs focus:outline-none focus:border-nc-yellow"
               >
-                <option value="">Todos os clientes</option>
-                {clients.map((c) => (
-                  <option key={c.id} value={c.client_name || c.id}>
-                    {c.client_name || c.phone}
+                <option value="">Todos os casos</option>
+                {cases.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.client_name || c.title} {c.process_number ? `(${c.process_number})` : ''}
                   </option>
                 ))}
               </select>

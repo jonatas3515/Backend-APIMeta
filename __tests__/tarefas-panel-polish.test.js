@@ -5,9 +5,11 @@ const src = fs.readFileSync(path.join(__dirname, '../components/TarefasPanel.js'
 
 describe('TarefasPanel — padronização visual e isolamento', () => {
   test('filtra explicitamente por office_id nas queries', () => {
+    // tarefas: query client-side com filtro explícito de escritório
     const officeFilters = src.match(/\.eq\('office_id'/g) || [];
-    // tarefas + casos (e eventualmente conversas)
-    expect(officeFilters.length).toBeGreaterThanOrEqual(2);
+    expect(officeFilters.length).toBeGreaterThanOrEqual(1);
+    // casos: isolamento de escritório feito server-side em /api/cases
+    expect(src).toContain("apiJson('/api/cases')");
   });
 
   test('usa badges nc-badge-* no lugar de badges escuras legadas', () => {
