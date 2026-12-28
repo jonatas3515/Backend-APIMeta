@@ -4,6 +4,7 @@ import { withAuth, getTenantOfficeId } from '@/lib/auth';
 import { safeLog, safeError } from '@/lib/safeLogger';
 import { getVisibleCaseIds } from '@/lib/caseVisibility';
 import { addDaysDateOnly, todayDateOnly } from '@/lib/dateOnly';
+import { normalizeLegalArea } from '@/lib/legalAreas';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -159,7 +160,8 @@ async function handleGet(req, res) {
       const result = await supabase.rpc('get_agenda', {
         p_start_date: startDate,
         p_end_date: endDate,
-        p_legal_area: legal_area ? legal_area.toLowerCase() : null,
+        // legal_area é texto livre — o filtro acontece no JS via normalizeLegalArea (abaixo)
+        p_legal_area: null,
         p_municipality: municipality ? municipality.toLowerCase() : null,
         p_agency: agency ? agency.toLowerCase() : null,
         p_priority: priority ? priority.toLowerCase() : null,
@@ -186,7 +188,6 @@ async function handleGet(req, res) {
 
         const rawItems = data || [];
         items = rawItems.filter((item) => {
-          if (legal_area && item.legal_area?.toLowerCase() !== legal_area.toLowerCase()) return false;
           if (municipality && item.municipality?.toLowerCase() !== municipality.toLowerCase()) return false;
           if (agency && item.agency?.toLowerCase() !== agency.toLowerCase()) return false;
           if (priority && item.priority?.toLowerCase() !== priority.toLowerCase()) return false;
@@ -198,6 +199,12 @@ async function handleGet(req, res) {
           error: 'Não foi possível carregar a agenda. Tente novamente.'
         });
       }
+    }
+
+    // legal_area é texto livre no cadastro — compara via normalizeLegalArea (cobre RPC e fallback)
+    const wantedArea = normalizeLegalArea(legal_area);
+    if (wantedArea) {
+      items = (items || []).filter((item) => normalizeLegalArea(item.legal_area) === wantedArea);
     }
 
     items = await filterItemsByCaseVisibility(items, req.user, officeId);
@@ -278,7 +285,7 @@ async function handlePost(req, res) {
       const { data: items, error } = await supabase.rpc('get_agenda', {
         p_start_date: startDate,
         p_end_date: endDate,
-        p_legal_area: legal_area || null,
+        p_legal_area: null,
         p_municipality: null,
         p_agency: null,
         p_priority: null,
@@ -287,7 +294,11 @@ async function handlePost(req, res) {
 
       if (error) throw error;
 
-      const visibleItems = await filterItemsByCaseVisibility(items, req.user, officeId);
+      const wantedArea = normalizeLegalArea(legal_area);
+      const areaFiltered = wantedArea
+        ? (items || []).filter((item) => normalizeLegalArea(item.legal_area) === wantedArea)
+        : (items || []);
+      const visibleItems = await filterItemsByCaseVisibility(areaFiltered, req.user, officeId);
 
       if (!visibleItems || visibleItems.length === 0) {
         return res.status(200).json({

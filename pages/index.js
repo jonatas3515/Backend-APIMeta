@@ -9,7 +9,6 @@ import ClientsList from '../components/ClientsList';
 import CustomerProfilePanel from '../components/CustomerProfilePanel';
 import FunnelKanban from '../components/FunnelKanban';
 import SettingsPanel from '../components/SettingsPanel';
-import AgendaPanel from '../components/AgendaPanel';
 import CasesPanel from '../components/CasesPanel';
 import ModelsAndRoutinesPanel from '../components/ModelsAndRoutinesPanel';
 import ProcessTriagePanel from '../components/ProcessTriagePanel';

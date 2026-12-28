@@ -3,6 +3,8 @@ import { apiJson } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import { safeError } from '../lib/safeLogger';
 import useRefreshOnFocus from '../lib/useRefreshOnFocus';
+import useAreaFilter from '../hooks/useAreaFilter';
+import { normalizeLegalArea } from '../lib/legalAreas';
 import AgendaPanel from './AgendaPanel';
 import { parseDateOnlyLocal } from '../lib/dateOnly';
 import { buildBirthdayDefault } from '../lib/officeDefaults';
@@ -80,6 +82,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
   });
 
   const [cursor, setCursor] = useState(() => new Date());
+  const { selectedArea } = useAreaFilter();
   const [cases, setCases] = useState([]);
   const [birthdays, setBirthdays] = useState([]);
   const [office, setOffice] = useState(null);
@@ -151,15 +154,17 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
 
   const deadlinesByDay = useMemo(() => {
     const map = {};
+    const wantedArea = normalizeLegalArea(selectedArea);
     cases.forEach((c) => {
       if (!c.deadline_date || c.status === 'encerrado' || c.status === 'arquivado') return;
+      if (wantedArea && normalizeLegalArea(c.legal_area) !== wantedArea) return;
       const d = parseLocalDate(c.deadline_date);
       if (!d || isNaN(d.getTime())) return;
       const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
       (map[key] = map[key] || []).push(c);
     });
     return map;
-  }, [cases]);
+  }, [cases, selectedArea]);
 
   const birthdaysByDay = useMemo(() => {
     const map = {};
@@ -317,7 +322,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
 
                 <div className="grid grid-cols-7 gap-1.5">
                   {cells.map((day, idx) => {
-                    if (!day) return <div key={`e-${idx}`} className="min-h-[85px] bg-gray-800/20 rounded-lg border border-transparent" />;
+                    if (!day) return <div key={`e-${idx}`} className="min-h-[46px] sm:min-h-[85px] bg-gray-800/20 rounded-lg border border-transparent" />;
                     const key = `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`;
                     const bdayKey = `${day.getMonth()}-${day.getDate()}`;
                     const feriado = FERIADOS[`${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`];
@@ -331,7 +336,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                       <div
                         key={key}
                         onClick={() => setSelectedDay(day)}
-                        className={`min-h-[85px] p-1.5 rounded-lg border text-xs cursor-pointer transition-all ${
+                        className={`min-h-[46px] sm:min-h-[85px] p-1 sm:p-1.5 rounded-lg border text-xs cursor-pointer transition-all ${
                           isSelected
                             ? 'border-yellow-500 bg-yellow-950/40 ring-1 ring-yellow-400'
                             : isToday
@@ -362,13 +367,13 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                         </div>
 
                         {feriado && (
-                          <p className="text-[9px] text-red-400 font-semibold leading-tight line-clamp-1 mb-0.5" title={feriado}>
+                          <p className="hidden sm:block text-[9px] text-red-400 font-semibold leading-tight line-clamp-1 mb-0.5" title={feriado}>
                             {feriado}
                           </p>
                         )}
 
-                        {/* Chips do dia */}
-                        <div className="space-y-0.5">
+                        {/* Chips do dia (desktop) — no mobile viram pontos indicadores */}
+                        <div className="hidden sm:block space-y-0.5">
                           {dayCases.slice(0, 2).map((c) => (
                             <p
                               key={c.id}
@@ -386,9 +391,38 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                             <p className="text-[8px] text-gray-500 text-center font-medium">+{dayCases.length - 2} mais</p>
                           )}
                         </div>
+                        {(dayCases.length > 0 || dayBdays.length > 0) && (
+                          <div className="flex sm:hidden items-center gap-1 mt-1">
+                            {dayCases.length > 0 && (
+                              <span className="w-1.5 h-1.5 rounded-full bg-blue-400" title={`${dayCases.length} prazo(s)`} />
+                            )}
+                            {dayBdays.length > 0 && (
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" title={`${dayBdays.length} aniversário(s)`} />
+                            )}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
+                </div>
+
+                {/* Legenda */}
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-gray-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded border border-yellow-500 bg-yellow-950/40 inline-block" /> Hoje / Selecionado
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded border border-red-900/50 bg-red-950/20 inline-block" /> Feriado / Domingo
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-blue-400 inline-block" /> Prazo
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" /> Aniversariante
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="nc-badge nc-badge-emerald px-1 rounded inline-flex items-center"><NavIcon name="money" size={8} /></span> Prazo com valor
+                  </span>
                 </div>
 
                 {/* Feriados do mês */}
