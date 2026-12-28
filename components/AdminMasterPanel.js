@@ -38,6 +38,14 @@ const TIPOS_MODELO = {
   outro: 'Outro'
 };
 
+const METODOS_PAGAMENTO = {
+  pix: 'PIX',
+  cartao: 'Cartão de Crédito',
+  boleto: 'Boleto',
+  admin_isencao: 'Isenção Admin',
+  outro: 'Outro'
+};
+
 const AREAS_MODELO = {
   trabalhista: 'Trabalhista',
   civel: 'Cível',
@@ -160,6 +168,7 @@ export default function AdminMasterPanel() {
   const [filtroModeloTipo, setFiltroModeloTipo] = useState('');
   const [buscaModelo, setBuscaModelo] = useState('');
   const [landingData, setLandingData] = useState(DEFAULT_LANDING_CONTENT);
+  const [landingBaseline, setLandingBaseline] = useState(null);
   const [savingLanding, setSavingLanding] = useState(false);
 
   const isMasterUser = Boolean(isMaster?.() || profile?.is_master || profile?.email === 'jonatascosta.adv@gmail.com');
@@ -243,7 +252,10 @@ export default function AdminMasterPanel() {
       if (msg.status === 'fulfilled') setMensagens(msg.value?.mensagens || []);
       if (pag.status === 'fulfilled') setPagamentos(pag.value?.pagamentos || []);
       if (mod.status === 'fulfilled') setModelos(mod.value?.modelos || []);
-      if (lnd.status === 'fulfilled' && lnd.value?.content) setLandingData(lnd.value.content);
+      if (lnd.status === 'fulfilled' && lnd.value?.content) {
+        setLandingData(lnd.value.content);
+        setLandingBaseline(lnd.value.content);
+      }
     } catch (err) {
       safeError('admin_carregar_error', err, { component: 'AdminMasterPanel' });
     } finally {
@@ -609,6 +621,8 @@ export default function AdminMasterPanel() {
     setLandingData({ ...landingData, recursos: list });
   };
 
+  const landingDirty = landingBaseline !== null && JSON.stringify(landingData) !== JSON.stringify(landingBaseline);
+
   const handleSaveLandingContent = async (e) => {
     if (e) e.preventDefault();
     setSavingLanding(true);
@@ -618,6 +632,7 @@ export default function AdminMasterPanel() {
         body: JSON.stringify(landingData)
       });
       showFeedback('success', 'Conteúdo da Landing Page atualizado com sucesso!');
+      setLandingBaseline(landingData);
     } catch (err) {
       showFeedback('error', err.message || 'Erro ao salvar conteúdo da Landing Page');
     } finally {
@@ -1668,7 +1683,7 @@ export default function AdminMasterPanel() {
 
               {/* Filtro por status */}
               <div className="flex gap-1.5 bg-gray-900 p-1 rounded-xl border border-gray-700/60 self-start sm:self-auto">
-                {['todos', 'aprovado', 'pendente', 'recusado'].map((st) => (
+                {['todos', 'aprovado', 'pendente', 'recusado', 'cancelado'].map((st) => (
                   <button
                     key={st}
                     onClick={() => setFiltroPagamento(st)}
@@ -1699,7 +1714,7 @@ export default function AdminMasterPanel() {
                     <tr key={p.id} className="hover:bg-gray-800/30 transition">
                       <td className="px-6 py-4 font-semibold text-white whitespace-nowrap">{p.escritorio_nome}</td>
                       <td className="px-6 py-4 font-bold text-green-400 whitespace-nowrap">{brl(p.valor)}</td>
-                      <td className="px-6 py-4 text-gray-300 uppercase text-xs whitespace-nowrap">{p.metodo}</td>
+                      <td className="px-6 py-4 text-gray-300 text-xs whitespace-nowrap">{METODOS_PAGAMENTO[p.metodo] || p.metodo || '—'}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
                           p.status === 'aprovado' ? 'bg-green-500/20 text-green-400' :
@@ -1723,6 +1738,20 @@ export default function AdminMasterPanel() {
                 </tbody>
               </table>
             </div>
+
+            {/* Rodapé: resumo do filtro atual */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-700/60 pt-4 text-xs">
+              <span className="text-gray-400">
+                {pagamentosFiltrados.length} pagamento{pagamentosFiltrados.length !== 1 ? 's' : ''} exibido{pagamentosFiltrados.length !== 1 ? 's' : ''}
+                {filtroPagamento !== 'todos' ? ` · status: ${filtroPagamento}` : ''}
+              </span>
+              <span className="text-gray-300 font-semibold">
+                Total aprovado:{' '}
+                <span className="text-green-400">
+                  {brl(pagamentosFiltrados.filter((p) => p.status === 'aprovado').reduce((acc, p) => acc + (Number(p.valor) || 0), 0))}
+                </span>
+              </span>
+            </div>
           </div>
         )}
 
@@ -1732,7 +1761,9 @@ export default function AdminMasterPanel() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h2 className="text-xl font-bold text-white">Modelos de Documentos</h2>
-                <p className="text-gray-400 text-xs md:text-sm mt-1">Biblioteca de templates de peças jurídicas, contratos e procurações</p>
+                <p className="text-gray-400 text-xs md:text-sm mt-1">
+                  Biblioteca <span className="text-red-300 font-semibold">global</span> da plataforma — tudo aqui aparece na lista de modelos de <strong>todos os escritórios</strong> (somente leitura para eles)
+                </p>
               </div>
               <button
                 onClick={() => setModalModelo({
@@ -1839,14 +1870,29 @@ export default function AdminMasterPanel() {
                   Gerencie todos os textos, dias de teste, ano de copyright, recursos (adicionar/excluir), planos e documentos legais
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleSaveLandingContent}
-                disabled={savingLanding}
-                className="bg-red-600 hover:bg-red-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs md:text-sm flex items-center gap-2 transition shadow-lg shadow-red-600/30 disabled:opacity-50 self-start sm:self-auto"
-              >
-                <NavIcon name="save" size={14} className="inline" /> {savingLanding ? 'Salvando...' : 'Salvar Todas as Alterações'}
-              </button>
+              <div className="flex items-center gap-3 self-start sm:self-auto">
+                <a
+                  href="/landing"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-2 rounded-xl border border-gray-700 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white text-xs font-semibold transition inline-flex items-center gap-1.5"
+                >
+                  <NavIcon name="eye" size={13} /> Ver página ao vivo
+                </a>
+                <div className="flex flex-col items-end gap-1">
+                  <button
+                    type="button"
+                    onClick={handleSaveLandingContent}
+                    disabled={savingLanding}
+                    className="bg-red-600 hover:bg-red-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs md:text-sm flex items-center gap-2 transition shadow-lg shadow-red-600/30 disabled:opacity-50"
+                  >
+                    <NavIcon name="save" size={14} className="inline" /> {savingLanding ? 'Salvando...' : 'Salvar Todas as Alterações'}
+                  </button>
+                  {landingDirty && (
+                    <span className="text-[10px] text-amber-400 font-semibold" data-testid="landing-dirty-badge">● Alterações não salvas</span>
+                  )}
+                </div>
+              </div>
             </div>
 
             <form onSubmit={handleSaveLandingContent} className="space-y-6">

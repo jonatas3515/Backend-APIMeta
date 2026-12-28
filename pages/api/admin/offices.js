@@ -165,10 +165,20 @@ async function handler(req, res) {
       };
       trialAudit = { days: addDays, plan: plan || office.plan, motivo: String(motivo || '').slice(0, 500) };
     } else if (action === 'add_payment') {
-      const valorNum = Number(valor) || 99;
-      const mesesNum = Number(meses) || 1;
+      const METODOS_PAGAMENTO = new Set(['pix', 'cartao', 'boleto', 'admin_isencao', 'outro']);
+      const valorNum = Number(valor);
+      const mesesNum = Number(meses);
+      if (!Number.isFinite(valorNum) || valorNum <= 0 || valorNum > 999999) {
+        return res.status(400).json({ error: 'Valor inválido' });
+      }
+      if (!Number.isInteger(mesesNum) || mesesNum < 1 || mesesNum > 36) {
+        return res.status(400).json({ error: 'Meses deve ser inteiro entre 1 e 36' });
+      }
+      if (metodo && !METODOS_PAGAMENTO.has(metodo)) {
+        return res.status(400).json({ error: 'Método inválido' });
+      }
       const fim = new Date(Date.now() + mesesNum * 30 * 24 * 60 * 60 * 1000).toISOString();
-      
+
       await supabaseAdmin.from('pagamentos').insert({
         escritorio_id: office_id,
         valor: valorNum * mesesNum,

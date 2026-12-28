@@ -136,27 +136,34 @@ describe('Admin Modules Endpoints', () => {
   });
 
   describe('GET /api/admin/modelos', () => {
-    it('retorna modelos de documentos', async () => {
-      supabaseAdmin.from.mockImplementation((table) => {
-        if (table === 'modelos_documentos') {
-          return {
-            select: jest.fn().mockReturnValue({
-              order: jest.fn().mockResolvedValue({
-                data: [{ id: 'mod-1', nome: 'Procuração', area: 'civel' }],
-                error: null
-              })
-            })
-          };
-        }
-      });
+    it('retorna modelos de documentos globais (document_templates)', async () => {
+      const b = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        order: jest.fn().mockResolvedValue({
+          data: [{
+            id: 'mod-1',
+            name: 'Procuração',
+            legal_area: 'civel',
+            case_type: 'Procuração',
+            template_text: 'OUTORGANTE: {{client_name}}',
+            is_global: true,
+            is_active: true
+          }],
+          error: null
+        })
+      };
+      supabaseAdmin.from.mockImplementation((table) => (table === 'document_templates' ? b : undefined));
 
       const { req, res } = createMocks({ method: 'GET' });
       await modelosHandler(req, res);
 
       expect(res._getStatusCode()).toBe(200);
+      expect(b.eq).toHaveBeenCalledWith('is_global', true);
       const data = JSON.parse(res._getData());
       expect(data.modelos).toHaveLength(1);
       expect(data.modelos[0].nome).toBe('Procuração');
+      expect(data.modelos[0].tipo).toBe('procuracao');
     });
   });
 });

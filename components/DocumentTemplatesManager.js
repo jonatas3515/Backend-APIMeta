@@ -640,6 +640,11 @@ export default function DocumentTemplatesManager() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 mb-3">
+                    {template.is_global && (
+                      <span className="text-[11px] px-2 py-0.5 rounded-md font-semibold border border-[var(--office-accent-border,rgba(255,230,0,0.3))] text-[var(--office-accent)] bg-black/20" title="Modelo oficial da plataforma JusJNC — somente leitura">
+                        JusJNC
+                      </span>
+                    )}
                     {template.legal_area && (
                       <span className="text-[11px] px-2 py-0.5 nc-badge nc-badge-blue rounded-md font-medium">
                         {getLegalAreaLabel(template.legal_area)}
@@ -672,18 +677,22 @@ export default function DocumentTemplatesManager() {
                   </button>
 
                   <div className="flex gap-2">
-                    <button
-                      onClick={() => handleEditTemplate(template)}
-                      className="px-3 py-1 nc-btn rounded text-xs font-semibold transition"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      onClick={() => handleDeleteTemplate(template.id)}
-                      className="px-3 py-1 nc-btn-danger rounded text-xs font-semibold transition"
-                    >
-                      Deletar
-                    </button>
+                    {!template.is_global && (
+                      <>
+                        <button
+                          onClick={() => handleEditTemplate(template)}
+                          className="px-3 py-1 nc-btn rounded text-xs font-semibold transition"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          onClick={() => handleDeleteTemplate(template.id)}
+                          className="px-3 py-1 nc-btn-danger rounded text-xs font-semibold transition"
+                        >
+                          Deletar
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
