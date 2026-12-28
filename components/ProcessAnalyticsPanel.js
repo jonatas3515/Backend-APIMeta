@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import CourtTag from '../lib/courtTag';
 import { safeError } from '../lib/safeLogger';
+import useAreaFilter from '../hooks/useAreaFilter';
 
 const STEP_LABELS = {
   conciliacao: 'Conciliação',
@@ -44,17 +45,20 @@ function BarRow({ label, count, total, isMax = false }) {
 }
 
 export default function ProcessAnalyticsPanel({ hideSummaryCards = false }) {
+  const { selectedArea } = useAreaFilter();
   const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let mounted = true;
-    apiJson('/api/cases/metrics')
+    setLoading(true);
+    const query = selectedArea ? `?legal_area=${encodeURIComponent(selectedArea)}` : '';
+    apiJson(`/api/cases/metrics${query}`)
       .then((data) => { if (mounted) setMetrics(data); })
       .catch((err) => safeError('process_metrics_error', err, { component: 'ProcessAnalyticsPanel' }))
       .finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
-  }, []);
+  }, [selectedArea]);
 
   if (loading) {
     return <p className="text-center text-sm text-gray-500 py-8">Carregando métricas...</p>;

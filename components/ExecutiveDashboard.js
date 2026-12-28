@@ -11,6 +11,7 @@ import MetricsDashboard from './MetricsDashboard';
 import TasksQuickPanel from './TasksQuickPanel';
 import UserRoleBadge from './UserRoleBadge';
 import NavIcon from './NavIcons';
+import useAreaFilter from '../hooks/useAreaFilter';
 
 const STEP_LABELS = {
   conciliacao: 'Conciliação', instrucao: 'Instrução', sentenca: 'Sentença',
@@ -31,6 +32,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
     if (typeof window !== 'undefined') window.location.href = `/?tab=${tab}${extra}`;
   };
   const { profile } = useAuth();
+  const { selectedArea } = useAreaFilter();
   const [office, setOffice] = useState(null);
   const [metrics, setMetrics] = useState(null);
   const [cases, setCases] = useState([]);
@@ -42,10 +44,11 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
 
   useEffect(() => {
     let mounted = true;
+    const areaQuery = selectedArea ? `legal_area=${encodeURIComponent(selectedArea)}` : '';
     Promise.allSettled([
       apiJson('/api/office/current'),
-      apiJson('/api/cases/metrics'),
-      apiJson('/api/cases'),
+      apiJson(`/api/cases/metrics${areaQuery ? `?${areaQuery}` : ''}`),
+      apiJson(`/api/cases${areaQuery ? `?${areaQuery}` : ''}`),
       apiJson('/api/conversations')
     ]).then(([officeR, metricsR, casesR, convsR]) => {
       if (!mounted) return;
@@ -72,7 +75,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
         window.removeEventListener('nc:office-updated', handleOfficeUpdate);
       }
     };
-  }, [refreshKey]);
+  }, [refreshKey, selectedArea]);
 
   const newThisMonth = useMemo(
     () => cases.filter((c) => { const now = new Date(); return c.created_at && new Date(c.created_at) >= new Date(now.getFullYear(), now.getMonth(), 1); }).length,
@@ -88,8 +91,10 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
 
   const upcoming = urgentDeadlines.slice(0, 5);
   const convsThisMonth = useMemo(
-    () => conversations.filter((c) => { const now = new Date(); return c.updated_at && new Date(c.updated_at) >= new Date(now.getFullYear(), now.getMonth(), 1); }).length,
-    [conversations]
+    () => conversations
+      .filter((c) => !selectedArea || c.legal_area === selectedArea)
+      .filter((c) => { const now = new Date(); return c.updated_at && new Date(c.updated_at) >= new Date(now.getFullYear(), now.getMonth(), 1); }).length,
+    [conversations, selectedArea]
   );
 
   const greeting = profile?.name ? `Olá, ${String(profile.name).split(' ')[0]}!` : 'Bem-vindo!';

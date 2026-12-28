@@ -40,11 +40,13 @@ async function handler(req, res) {
 
   try {
     const visibilityScope = await getCaseVisibilityScope(supabaseAdmin, req.user, officeId);
+    const legalArea = typeof req.query.legal_area === 'string' ? req.query.legal_area.trim() : '';
     let query = supabaseAdmin
       .from('cases')
       .select('court, procedural_step, case_value, status')
       .eq('office_id', officeId)
       .neq('status', 'encerrado');
+    if (legalArea) query = query.eq('legal_area', legalArea);
     query = applyCaseVisibilityScope(query, visibilityScope);
 
     const { data, error } = await query;
