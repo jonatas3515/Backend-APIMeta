@@ -1,5 +1,6 @@
 import { withAuth, supabaseAdmin } from '@/lib/auth';
 import { PLANS, getPlanDetails } from '@/lib/plans';
+import { validateCupom, applyCupomDiscount } from '@/lib/coupons';
 import logger from '@/lib/logger';
 import { safeError } from '@/lib/safeLogger';
 
@@ -16,7 +17,7 @@ async function handler(req, res) {
     return res.status(405).json({ error: 'Método não permitido' });
   }
 
-  const { plan, billing_cycle: billingCycleField, cycle } = req.body || {};
+  const { plan, billing_cycle: billingCycleField, cycle, cupom } = req.body || {};
   const billingCycle = String(billingCycleField || cycle || 'monthly').trim().toLowerCase();
   if (!['monthly', 'yearly'].includes(billingCycle)) {
     return res.status(400).json({ error: 'Ciclo de cobrança inválido' });
@@ -77,6 +78,35 @@ async function handler(req, res) {
   if (!officeId) {
     return res.status(403).json({ error: 'Escritório do usuário não identificado' });
   }
+
+  // Valida e aplica cupom de desconto (cupons_desconto gerenciados no Painel Admin)
+  let cupomAplicado = null;
+  const cupomCode = String(cupom || '').trim().toUpperCase();
+  if (cupomCode) {
+    let cupomRow = null;
+    try {
+      const result = await validateCupom(supabaseAdmin, cupomCode);
+      cupomRow = result.cupom;
+      if (result.error) {
+        return res.status(400).json({ error: result.error });
+      }
+    } catch (err) {
+      safeError('checkout_cupom_lookup_error', err, { officeId });
+    }
+    if (!cupomRow) {
+      return res.status(400).json({ error: 'Cupom inválido ou inexistente' });
+    }
+
+    const { finalPrice, basePrice } = applyCupomDiscount(planDetails.price, cupomRow);
+    planDetails = { ...planDetails, price: finalPrice, base_price: basePrice };
+    cupomAplicado = {
+      id: cupomRow.id,
+      codigo: cupomRow.codigo,
+      tipo: cupomRow.tipo_desconto,
+      valor: Number(cupomRow.valor_desconto) || 0
+    };
+  }
+
   const stripeSecret = process.env.STRIPE_SECRET_KEY;
 
   if (Number(planDetails.price) <= 0) {
@@ -98,6 +128,7 @@ async function handler(req, res) {
       message: 'Stripe em modo demonstração',
       plan,
       plan_details: planDetails,
+      cupom: cupomAplicado ? { codigo: cupomAplicado.codigo, preco_final: planDetails.price } : null,
       checkoutUrl: null
     });
   }
@@ -113,6 +144,10 @@ async function handler(req, res) {
     params.append('metadata[office_id]', officeId);
     params.append('metadata[plan]', plan);
     params.append('metadata[billing_cycle]', billingCycle);
+    if (cupomAplicado) {
+      params.append('metadata[cupom_id]', cupomAplicado.id);
+      params.append('metadata[cupom_codigo]', cupomAplicado.codigo);
+    }
     params.append('line_items[0][quantity]', '1');
     params.append('line_items[0][price_data][currency]', 'brl');
     params.append('line_items[0][price_data][unit_amount]', String(Math.round(planDetails.price * 100)));
@@ -122,6 +157,9 @@ async function handler(req, res) {
     params.append('subscription_data[metadata][office_id]', officeId);
     params.append('subscription_data[metadata][plan]', plan);
     params.append('subscription_data[metadata][billing_cycle]', billingCycle);
+    if (cupomAplicado) {
+      params.append('subscription_data[metadata][cupom_id]', cupomAplicado.id);
+    }
 
     const response = await fetch(STRIPE_API_URL, {
       method: 'POST',
@@ -143,7 +181,8 @@ async function handler(req, res) {
     return res.status(200).json({
       checkoutUrl: session.url,
       session_id: session.id,
-      plan
+      plan,
+      cupom: cupomAplicado ? { codigo: cupomAplicado.codigo, preco_final: planDetails.price } : null
     });
   } catch (error) {
     logger('error', 'CHECKOUT_ERROR', { userId, officeId, plan, httpStatus: 500 });

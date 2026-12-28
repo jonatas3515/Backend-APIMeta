@@ -17,8 +17,18 @@ async function handler(req, res) {
 
     if (req.method === 'POST') {
       const { codigo, descricao, tipo_desconto, valor_desconto, validade, uso_maximo, ativo } = req.body || {};
-      if (!codigo || !valor_desconto) {
-        return res.status(400).json({ error: 'Código e valor de desconto são obrigatórios' });
+      const valorNum = Number(valor_desconto);
+      if (!codigo || !String(codigo).trim()) {
+        return res.status(400).json({ error: 'Código do cupom é obrigatório' });
+      }
+      if (!Number.isFinite(valorNum) || valorNum <= 0) {
+        return res.status(400).json({ error: 'Informe um valor de desconto válido' });
+      }
+      if (tipo_desconto && !['percentual', 'fixo'].includes(tipo_desconto)) {
+        return res.status(400).json({ error: 'Tipo de desconto inválido (percentual ou fixo)' });
+      }
+      if (tipo_desconto !== 'fixo' && valorNum > 100) {
+        return res.status(400).json({ error: 'Desconto percentual não pode exceder 100%' });
       }
 
       const { data, error } = await supabaseAdmin
@@ -27,7 +37,7 @@ async function handler(req, res) {
           codigo: String(codigo).trim().toUpperCase(),
           descricao: descricao || null,
           tipo_desconto: tipo_desconto || 'percentual',
-          valor_desconto: Number(valor_desconto) || 0,
+          valor_desconto: valorNum,
           validade: validade || null,
           uso_maximo: Number(uso_maximo) || 1,
           usos_realizados: 0,
@@ -44,10 +54,28 @@ async function handler(req, res) {
       const { id, ...updates } = req.body || {};
       if (!id) return res.status(400).json({ error: 'ID do cupom é obrigatório' });
 
-      if (updates.codigo) updates.codigo = String(updates.codigo).trim().toUpperCase();
+      // Whitelist — nunca deixa o cliente gravar contadores ou colunas internas
+      const safeUpdates = {};
+      for (const field of ['codigo', 'descricao', 'tipo_desconto', 'valor_desconto', 'validade', 'uso_maximo', 'ativo']) {
+        if (updates[field] !== undefined) safeUpdates[field] = updates[field];
+      }
+      if (!Object.keys(safeUpdates).length) {
+        return res.status(400).json({ error: 'Nenhum campo válido para atualizar' });
+      }
+      if (safeUpdates.codigo) safeUpdates.codigo = String(safeUpdates.codigo).trim().toUpperCase();
+      if (safeUpdates.tipo_desconto && !['percentual', 'fixo'].includes(safeUpdates.tipo_desconto)) {
+        return res.status(400).json({ error: 'Tipo de desconto inválido (percentual ou fixo)' });
+      }
+      if (safeUpdates.valor_desconto !== undefined) {
+        const v = Number(safeUpdates.valor_desconto);
+        if (!Number.isFinite(v) || v <= 0) {
+          return res.status(400).json({ error: 'Informe um valor de desconto válido' });
+        }
+        safeUpdates.valor_desconto = v;
+      }
       const { data, error } = await supabaseAdmin
         .from('cupons_desconto')
-        .update(updates)
+        .update(safeUpdates)
         .eq('id', id)
         .select()
         .single();

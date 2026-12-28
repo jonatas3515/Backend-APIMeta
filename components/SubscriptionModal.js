@@ -24,6 +24,9 @@ export default function SubscriptionModal({ open, onClose }) {
   const [checkoutLoading, setCheckoutLoading] = useState(null);
   const [billingCycle, setBillingCycle] = useState('monthly');
   const [message, setMessage] = useState(null);
+  const [cupomCode, setCupomCode] = useState('');
+  const [cupomValidado, setCupomValidado] = useState(null);
+  const [cupomChecking, setCupomChecking] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -120,6 +123,29 @@ export default function SubscriptionModal({ open, onClose }) {
     }
   };
 
+  const handleValidarCupom = async () => {
+    const code = cupomCode.trim().toUpperCase();
+    if (!code) {
+      setCupomValidado(null);
+      return;
+    }
+    setCupomChecking(true);
+    setMessage(null);
+    try {
+      const result = await apiJson('/api/subscriptions/validate-cupom', {
+        method: 'POST',
+        body: JSON.stringify({ codigo: code })
+      });
+      setCupomValidado(result);
+      setMessage({ type: 'success', text: `Cupom ${result.codigo} aplicado: ${result.descricao}` });
+    } catch (err) {
+      setCupomValidado(null);
+      setMessage({ type: 'error', text: err?.message || 'Cupom inválido.' });
+    } finally {
+      setCupomChecking(false);
+    }
+  };
+
   const handleCheckout = async (planKey, plan) => {
     if (checkoutLoading) return;
     if (Number(plan?.price) <= 0) {
@@ -135,7 +161,7 @@ export default function SubscriptionModal({ open, onClose }) {
     try {
       const result = await apiJson('/api/subscriptions/create-checkout', {
         method: 'POST',
-        body: JSON.stringify({ plan: planKey, billing_cycle: billingCycle })
+        body: JSON.stringify({ plan: planKey, billing_cycle: billingCycle, cupom: cupomValidado?.codigo || cupomCode || undefined })
       });
       if (result?.checkoutUrl) {
         window.location.href = result.checkoutUrl;
@@ -202,6 +228,26 @@ export default function SubscriptionModal({ open, onClose }) {
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Cupom de desconto */}
+          <div className="mb-5 flex items-center justify-center gap-2">
+            <input
+              type="text"
+              value={cupomCode}
+              onChange={(e) => { setCupomCode(e.target.value.toUpperCase()); setCupomValidado(null); }}
+              placeholder="Cupom de desconto (opcional)"
+              className="w-56 px-3 py-2 bg-neutral-900 border border-neutral-700 rounded-lg text-xs text-white font-mono uppercase placeholder:normal-case placeholder:text-neutral-500 focus:border-red-500 outline-none"
+              maxLength={32}
+            />
+            <button
+              type="button"
+              onClick={handleValidarCupom}
+              disabled={cupomChecking || !cupomCode.trim()}
+              className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-100 rounded-lg text-xs font-bold border border-neutral-700 transition disabled:opacity-50"
+            >
+              {cupomChecking ? 'Validando...' : cupomValidado ? `✓ ${cupomValidado.codigo}` : 'Aplicar'}
+            </button>
           </div>
 
           {loading ? (

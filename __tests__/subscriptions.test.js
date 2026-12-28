@@ -206,6 +206,60 @@ describe('POST /api/subscriptions/create-checkout', () => {
       expect.objectContaining({ method: 'POST' })
     );
   });
+
+  test('cupom percentual valido aplica desconto no preco simulado', async () => {
+    global.__supabaseQueue = [
+      undefined, // catalogo de planos falha -> fallback PLANS profissional 49,99
+      { data: { id: 'cup-1', codigo: 'PROMO20', tipo_desconto: 'percentual', valor_desconto: 20, validade: null, uso_maximo: 100, usos_realizados: 0, ativo: true }, error: null }
+    ];
+
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: { plan: 'profissional', cupom: 'promo20' },
+      __testUser: { role: 'advogado', id: 'user-1', office_id: OFFICE_ID }
+    });
+
+    await checkoutHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    const body = res._getJSONData();
+    expect(body.cupom.codigo).toBe('PROMO20');
+    expect(body.cupom.preco_final).toBeCloseTo(39.99, 2); // 49,99 - 20%
+  });
+
+  test('cupom expirado retorna 400 sem abrir checkout', async () => {
+    global.__supabaseQueue = [
+      undefined,
+      { data: { id: 'cup-2', codigo: 'VELHO', tipo_desconto: 'fixo', valor_desconto: 10, validade: '2020-01-01', uso_maximo: 10, usos_realizados: 0, ativo: true }, error: null }
+    ];
+
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: { plan: 'profissional', cupom: 'VELHO' },
+      __testUser: { role: 'advogado', id: 'user-1', office_id: OFFICE_ID }
+    });
+
+    await checkoutHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(400);
+    expect(res._getJSONData().error).toContain('expirado');
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  test('cupom inexistente retorna 400', async () => {
+    global.__supabaseQueue = [undefined, { data: null, error: null }];
+
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: { plan: 'profissional', cupom: 'NAOEXISTE' },
+      __testUser: { role: 'advogado', id: 'user-1', office_id: OFFICE_ID }
+    });
+
+    await checkoutHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(400);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
 });
 
 describe('POST /api/webhooks/stripe', () => {
@@ -316,6 +370,34 @@ describe('POST /api/webhooks/stripe', () => {
 
     expect(res._getStatusCode()).toBe(200);
     expect(global.__supabaseInserts[0].plan).toBe('enterprise');
+  });
+
+  test('checkout.session.completed com cupom_id incrementa usos_realizados', async () => {
+    global.__supabaseQueue = [
+      { data: null, error: null },                 // subscriptions maybeSingle
+      { data: { id: 'sub-new' }, error: null },    // insert subscription
+      { data: [{ id: OFFICE_ID }], error: null },  // offices update
+      { data: { id: 'cup-1', usos_realizados: 5 }, error: null } // cupom select
+    ];
+
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: {
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            customer: 'cus_1',
+            subscription: 'sub_1',
+            metadata: { office_id: OFFICE_ID, plan: 'profissional', cupom_id: 'cup-1' }
+          }
+        }
+      }
+    });
+
+    await stripeWebhookHandler(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(global.__supabaseUpdates).toContainEqual({ usos_realizados: 6 });
   });
 
   test('evento nao mapeado retorna received sem erro', async () => {

@@ -1419,9 +1419,13 @@ export default function AdminMasterPanel() {
                       <td className="px-6 py-4 text-gray-400 whitespace-nowrap">{formatarData(c.validade)}</td>
                       <td className="px-6 py-4 text-gray-400 whitespace-nowrap">{c.usos_realizados || 0} / {c.uso_maximo}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${c.ativo ? 'bg-green-500/20 text-green-400' : 'bg-gray-700 text-gray-400'}`}>
-                          {c.ativo ? 'Ativo' : 'Inativo'}
-                        </span>
+                        {(() => {
+                          const expirado = c.validade && new Date(c.validade) < new Date();
+                          const esgotado = Number(c.uso_maximo) > 0 && Number(c.usos_realizados || 0) >= Number(c.uso_maximo);
+                          const label = !c.ativo ? 'Inativo' : expirado ? 'Expirado' : esgotado ? 'Esgotado' : 'Ativo';
+                          const cls = label === 'Ativo' ? 'bg-green-500/20 text-green-400' : label === 'Inativo' ? 'bg-gray-700 text-gray-400' : 'bg-red-500/15 text-red-300';
+                          return <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${cls}`}>{label}</span>;
+                        })()}
                       </td>
                       <td className="px-6 py-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-2">

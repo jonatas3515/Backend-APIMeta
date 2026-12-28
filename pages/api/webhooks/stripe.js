@@ -103,6 +103,26 @@ async function upsertFromCheckoutSession(session) {
       .update({ plan, status: 'active', billing_cycle: payload.billing_cycle, updated_at: new Date().toISOString() })
       .eq('id', officeId);
   }
+
+  // Registra uso do cupom aplicado no checkout (controle de limite de usos)
+  const cupomId = session.metadata?.cupom_id;
+  if (cupomId) {
+    try {
+      const { data: cupom } = await supabaseAdmin
+        .from('cupons_desconto')
+        .select('id, usos_realizados')
+        .eq('id', cupomId)
+        .maybeSingle();
+      if (cupom) {
+        await supabaseAdmin
+          .from('cupons_desconto')
+          .update({ usos_realizados: Number(cupom.usos_realizados || 0) + 1 })
+          .eq('id', cupomId);
+      }
+    } catch (err) {
+      logger('error', 'STRIPE_WEBHOOK_CUPOM_ERROR', { eventType: 'checkout.session.completed' });
+    }
+  }
 }
 
 async function updateFromSubscription(subscription, deleted = false) {
