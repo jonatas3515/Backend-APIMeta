@@ -263,7 +263,7 @@ describe('Webhook labor real path', () => {
     global.__testMessages = [{
       conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
       text: '🧾 Estimativa preliminar da rescisão\nTotal estimado: R$ 5.573,33',
-      sender_type: 'ai',
+      sender_type: 'bot',
       created_at: new Date().toISOString()
     }];
 
@@ -313,13 +313,13 @@ describe('Webhook labor real path', () => {
       {
         conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
         text: '🧾 Estimativa preliminar da rescisão',
-        sender_type: 'ai',
+        sender_type: 'bot',
         created_at: new Date(Date.now() - 3 * 60 * 1000).toISOString()
       },
       {
         conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
         text: 'O FGTS totalizaria aproximadamente R$ 2.800,00 e o total R$ 5.500,00 com 13º de R$ 1.100,00 e saldo de R$ 500,00.',
-        sender_type: 'ai',
+        sender_type: 'bot',
         created_at: new Date(Date.now() - 2 * 60 * 1000).toISOString()
       }
     ];
@@ -347,7 +347,7 @@ describe('Webhook labor real path', () => {
     global.__testMessages = [{
       conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
       text: 'Para estimar sua rescisão, preciso das seguintes informações: Qual era o salário mensal? Qual foi a data de admissão? Qual foi a data de desligamento?',
-      sender_type: 'ai',
+      sender_type: 'bot',
       created_at: new Date().toISOString()
     }];
 
@@ -388,7 +388,7 @@ describe('Webhook labor real path', () => {
     global.__testMessages = [{
       conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
       text: '🧾 Estimativa preliminar da rescisão',
-      sender_type: 'ai',
+      sender_type: 'bot',
       created_at: new Date().toISOString()
     }];
 
@@ -441,7 +441,7 @@ describe('Webhook labor real path', () => {
         {
           conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
           text: '🧾 Estimativa preliminar da rescisão\n➡️ Total estimado: R$ 5.573,33',
-          sender_type: 'ai',
+          sender_type: 'bot',
           created_at: new Date().toISOString()
         }
       ];
@@ -533,7 +533,7 @@ describe('Webhook labor real path', () => {
     global.__testMessages = [{
       conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
       text: '🧾 Estimativa preliminar da rescisão\n➡️ Total estimado: R$ 5.573,33',
-      sender_type: 'ai',
+      sender_type: 'bot',
       created_at: new Date().toISOString()
     }];
 
@@ -576,13 +576,13 @@ describe('Webhook labor real path', () => {
       {
         conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
         text: '🧾 Estimativa preliminar da rescisão\n➡️ Total estimado: R$ 5.573,33',
-        sender_type: 'ai',
+        sender_type: 'bot',
         created_at: new Date(Date.now() - 2 * 60 * 1000).toISOString()
       },
       {
         conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
         text: 'Claro. Qual assunto você gostaria de tratar?',
-        sender_type: 'ai',
+        sender_type: 'bot',
         created_at: resetAt
       }
     ];
@@ -622,7 +622,7 @@ describe('Webhook labor real path', () => {
         {
           conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
           text: 'Claro. Qual assunto você gostaria de tratar?',
-          sender_type: 'ai',
+          sender_type: 'bot',
           created_at: resetAt
         }
       ];
@@ -800,7 +800,7 @@ describe('Webhook labor real path', () => {
       {
         conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
         text: 'Olá! Seja bem-vindo(a)',
-        sender_type: 'ai',
+        sender_type: 'bot',
         created_at: new Date(Date.now() - 1 * 60 * 1000).toISOString()
       }
     ];
@@ -863,7 +863,7 @@ describe('Webhook labor real path', () => {
       {
         conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
         text: 'Claro. Qual assunto você gostaria de tratar?',
-        sender_type: 'ai',
+        sender_type: 'bot',
         created_at: new Date().toISOString()
       }
     ];

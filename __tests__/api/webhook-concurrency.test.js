@@ -219,7 +219,7 @@ describe('Concorrência, idempotência, LGPD e identidade', () => {
     };
     global.__testMessages = [
       { conversation_id: CONV_ID, sender_type: 'client', text: 'Oi', direction: 'inbound', wa_message_id: 'msg-oi-001', created_at: new Date(Date.now() - 60 * 1000).toISOString() },
-      { conversation_id: CONV_ID, sender_type: 'ai', text: 'Olá! Em conformidade com a LGPD... https://chatnevesecosta.vercel.app/politica-de-privacidade Como posso ajudar?', direction: 'outbound', created_at: new Date(Date.now() - 50 * 1000).toISOString() }
+      { conversation_id: CONV_ID, sender_type: 'bot', text: 'Olá! Em conformidade com a LGPD... https://chatnevesecosta.vercel.app/politica-de-privacidade Como posso ajudar?', direction: 'outbound', created_at: new Date(Date.now() - 50 * 1000).toISOString() }
     ];
 
     const { req, res } = createMocks({
@@ -391,7 +391,7 @@ describe('Concorrência, idempotência, LGPD e identidade', () => {
       intake_data: { identity_notice_sent_at: now, identity_image_sent_at: now }
     };
     global.__testMessages = [
-      { conversation_id: CONV_ID, sender_type: 'ai', text: 'Aviso importante: o escritório Neves & Costa não possui relação...', direction: 'outbound', created_at: new Date(Date.now() - 60 * 1000).toISOString() }
+      { conversation_id: CONV_ID, sender_type: 'bot', text: 'Aviso importante: o escritório Neves & Costa não possui relação...', direction: 'outbound', created_at: new Date(Date.now() - 60 * 1000).toISOString() }
     ];
 
     const { req, res } = createMocks({

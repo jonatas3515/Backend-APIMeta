@@ -291,7 +291,7 @@ describe('Cliente real buscando defesa vs confusão de identidade', () => {
     // Histórico: cliente relatou o caso e o assistente pediu o documento
     global.__testMessages = [
       seedMessage('client', 'text', 'Vim por indicação da Joana, estou com problema no consórcio Honda', 40000),
-      seedMessage('ai', 'text', 'Você pode nos enviar aqui a foto ou o PDF do documento de cobrança ou do contrato para que nossos advogados avaliem o caso?', 30000)
+      seedMessage('bot', 'text', 'Você pode nos enviar aqui a foto ou o PDF do documento de cobrança ou do contrato para que nossos advogados avaliem o caso?', 30000)
     ];
 
     const { req, res } = createMocks({ method: 'POST', body: buildImagePayload() });
@@ -346,7 +346,7 @@ describe('Anti-rajada de imagens (6 prints em 13s)', () => {
   test('2ª imagem em <20s após resposta a imagem é persistida mas NÃO dispara nova resposta', async () => {
     global.__testMessages = [
       seedMessage('client', 'image', '', 10000),
-      seedMessage('ai', 'text', 'Recebi o print da cobrança da Paschoalotto sobre o Consórcio Honda.', 8000)
+      seedMessage('bot', 'text', 'Recebi o print da cobrança da Paschoalotto sobre o Consórcio Honda.', 8000)
     ];
 
     const { req, res } = createMocks({ method: 'POST', body: buildImagePayload() });
@@ -367,7 +367,7 @@ describe('Anti-rajada de imagens (6 prints em 13s)', () => {
   test('3ª imagem da rajada também é suprimida enquanto dentro da janela', async () => {
     global.__testMessages = [
       seedMessage('client', 'image', '', 12000),
-      seedMessage('ai', 'text', 'Recebi o print da cobrança.', 11000),
+      seedMessage('bot', 'text', 'Recebi o print da cobrança.', 11000),
       seedMessage('client', 'image', '', 3000)
     ];
 
@@ -382,7 +382,7 @@ describe('Anti-rajada de imagens (6 prints em 13s)', () => {
   test('imagem após >20s volta a responder normalmente', async () => {
     global.__testMessages = [
       seedMessage('client', 'image', '', 35000),
-      seedMessage('ai', 'text', 'Recebi o print da cobrança.', 33000)
+      seedMessage('bot', 'text', 'Recebi o print da cobrança.', 33000)
     ];
 
     const { req, res } = createMocks({ method: 'POST', body: buildImagePayload() });
@@ -397,7 +397,7 @@ describe('Anti-rajada de imagens (6 prints em 13s)', () => {
   test('imagem dentro da janela responde quando a última resposta do bot foi a TEXTO', async () => {
     global.__testMessages = [
       seedMessage('client', 'text', 'Vim por indicação da Joana', 15000),
-      seedMessage('ai', 'text', 'Seja bem-vindo! Me conte o que aconteceu.', 12000)
+      seedMessage('bot', 'text', 'Seja bem-vindo! Me conte o que aconteceu.', 12000)
     ];
 
     const { req, res } = createMocks({ method: 'POST', body: buildImagePayload() });
@@ -410,7 +410,7 @@ describe('Anti-rajada de imagens (6 prints em 13s)', () => {
   test('imagem com legenda de pergunta dentro da janela responde normalmente', async () => {
     global.__testMessages = [
       seedMessage('client', 'image', '', 10000),
-      seedMessage('ai', 'text', 'Recebi o print da cobrança.', 8000)
+      seedMessage('bot', 'text', 'Recebi o print da cobrança.', 8000)
     ];
 
     const { req, res } = createMocks({ method: 'POST', body: buildImagePayload('o que significa essa ameaça?') });
@@ -465,7 +465,7 @@ describe('Desculpas curtas e deduplicação de boas-vindas', () => {
     // Mesma conversa do incidente: esclarecimento de identidade já foi dado
     global.__testMessages = [
       seedMessage('client', 'text', 'A sim entendi', 120000),
-      seedMessage('ai', 'text', 'Que bom que ficou claro! Se precisar de ajuda para avaliar alguma proposta de acordo, basta enviar aqui.', 110000)
+      seedMessage('bot', 'text', 'Que bom que ficou claro! Se precisar de ajuda para avaliar alguma proposta de acordo, basta enviar aqui.', 110000)
     ];
 
     const { req, res } = createMocks({ method: 'POST', body: buildTextPayload('Desculpa') });
@@ -631,7 +631,7 @@ describe('Despedidas repetidas e falha de visão', () => {
     // respondeu "...estamos por aqui" — a MESMA ideia de fechamento duas vezes.
     global.__testMessages = [
       seedMessage('client', 'text', 'Ok', 120000),
-      seedMessage('ai', 'text', 'Que ótimo que ficou claro! Se surgir qualquer questão jurídica, estou à disposição.', 110000)
+      seedMessage('bot', 'text', 'Que ótimo que ficou claro! Se surgir qualquer questão jurídica, estou à disposição.', 110000)
     ];
 
     const { req, res } = createMocks({ method: 'POST', body: buildTextPayload('Obrigado') });
@@ -647,7 +647,7 @@ describe('Despedidas repetidas e falha de visão', () => {
 
   test('"Desculpa" após despedida com oferta também evita repetir o fechamento', async () => {
     global.__testMessages = [
-      seedMessage('ai', 'text', 'Sem problemas! Qualquer coisa, é só chamar.', 90000)
+      seedMessage('bot', 'text', 'Sem problemas! Qualquer coisa, é só chamar.', 90000)
     ];
     const { req, res } = createMocks({ method: 'POST', body: buildTextPayload('desculpa') });
     await webhookHandler(req, res);
@@ -658,7 +658,7 @@ describe('Despedidas repetidas e falha de visão', () => {
   test('resposta do Gemini com despedida igual à anterior tem o fechamento removido', async () => {
     global.__testMessages = [
       seedMessage('client', 'text', 'Ok', 120000),
-      seedMessage('ai', 'text', 'Perfeito! Se surgir qualquer questão jurídica, estamos por aqui.', 110000)
+      seedMessage('bot', 'text', 'Perfeito! Se surgir qualquer questão jurídica, estamos por aqui.', 110000)
     ];
     // Consentimento já ativo: sem prepend LGPD, o texto medido é a resposta pura.
     global.__testConversation = { client_name: 'Cliente', intake_data: { consent_request_sent_at: '2026-12-20T00:00:00Z', consent_request_status: 'granted' } };

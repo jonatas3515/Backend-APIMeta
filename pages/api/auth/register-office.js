@@ -146,6 +146,25 @@ async function handler(req, res) {
       return res.status(500).json({ error: 'Erro ao criar escritório' });
     }
 
+    // 1.5. Semeia a configuração do assistente (generic_v1). Sem essa linha o
+    // resolver de perfil descarta silenciosamente as mensagens do escritório
+    // até que ele salve a configuração manualmente no painel.
+    const seedCity = address_city ? String(address_city).trim().slice(0, 120) : null;
+    const seedState = String(address_state || '').trim().toUpperCase().slice(0, 2);
+    const { error: assistantSeedError } = await supabaseAdmin
+      .from('office_assistant_settings')
+      .insert({
+        office_id: office.id,
+        assistant_name: 'Assistente',
+        office_display_name: String(office_name).trim().slice(0, 160),
+        profile_key: 'generic_v1',
+        city: seedCity && seedCity.length >= 2 ? seedCity : null,
+        state: /^[A-Z]{2}$/.test(seedState) ? seedState : null
+      });
+    if (assistantSeedError) {
+      logger('warn', 'REGISTER_ASSISTANT_SEED_ERROR', { officeId: office.id });
+    }
+
     // 2. Cria a assinatura
     const subPayload = {
       office_id: office.id,

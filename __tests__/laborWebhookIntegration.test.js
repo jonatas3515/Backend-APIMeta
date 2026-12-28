@@ -31,7 +31,7 @@ function clientMessage(text) {
 }
 
 function botMessage(text) {
-  return { text, sender_type: 'ai', created_at: new Date().toISOString() };
+  return { text, sender_type: 'bot', created_at: new Date().toISOString() };
 }
 
 const openingQuestion = 'Para estimar sua rescisão, preciso das seguintes informações: Qual era o salário mensal? Qual foi a data de admissão? Qual foi a data de desligamento? Qual foi o motivo do desligamento?';
@@ -221,7 +221,7 @@ describe('laborWebhookIntegration - fluxo completo e reconhecimento', () => {
   test('pergunta trabalhista com mais de 2h não força continuação', async () => {
     const oldDate = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
     const messages = [
-      { text: openingQuestion, sender_type: 'ai', created_at: oldDate }
+      { text: openingQuestion, sender_type: 'bot', created_at: oldDate }
     ];
     const result = await handleLaborSettlementWebhook(makeParams({
       textBody: 'Bom dia',

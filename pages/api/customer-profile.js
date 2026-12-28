@@ -383,7 +383,7 @@ async function handlePost(req, res) {
       .insert({
         conversation_id,
         direction: 'outbound',
-        sender_type: 'ai',
+        sender_type: 'bot',
         text: message,
         content_type: 'text',
         status: 'sent',

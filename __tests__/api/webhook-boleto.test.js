@@ -190,7 +190,7 @@ describe('Fluxo de boleto/cobrança no webhook', () => {
     const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
     global.__testMessages = [
       { conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', sender_type: 'client', text: 'Queria saber de um boleto', created_at: twoMinutesAgo },
-      { conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', sender_type: 'ai', text: 'Andreza, somos a Neves & Costa Advocacia (com &). Informamos que não emitimos boletos, e nem fazemos cobranças, além de não possuirmos CNPJ. Não temos relação nenhuma com a "Advocacia Neves Costa".', created_at: oneMinuteAgo },
+      { conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', sender_type: 'bot', text: 'Andreza, somos a Neves & Costa Advocacia (com &). Informamos que não emitimos boletos, e nem fazemos cobranças, além de não possuirmos CNPJ. Não temos relação nenhuma com a "Advocacia Neves Costa".', created_at: oneMinuteAgo },
       { conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', sender_type: 'client', text: 'Mais tem um boleto que tá o nome de vcs', created_at: now }
     ];
 
@@ -229,7 +229,7 @@ describe('Fluxo de boleto/cobrança no webhook', () => {
     const oneMinuteAgo = new Date(Date.now() - 60 * 1000).toISOString();
     global.__testMessages = [
       { conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', sender_type: 'client', text: 'Meu benefício foi negado', created_at: oneMinuteAgo },
-      { conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', sender_type: 'ai', text: 'Entendi. Qual benefício foi negado e quando você recebeu essa decisão?', created_at: now }
+      { conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', sender_type: 'bot', text: 'Entendi. Qual benefício foi negado e quando você recebeu essa decisão?', created_at: now }
     ];
 
     const { req, res } = createMocks({
@@ -273,7 +273,7 @@ describe('Fluxo de boleto/cobrança no webhook', () => {
     const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
     global.__testMessages = [
       { conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', sender_type: 'client', text: 'Queria saber de um boleto emitido no meu nome', created_at: twoMinutesAgo },
-      { conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', sender_type: 'ai', text: 'Andreza, somos a Neves & Costa Advocacia (com &). Informamos que não emitimos boletos, e nem fazemos cobranças, além de não possuirmos CNPJ. Não temos relação nenhuma com a "Advocacia Neves Costa".', created_at: oneMinuteAgo },
+      { conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', sender_type: 'bot', text: 'Andreza, somos a Neves & Costa Advocacia (com &). Informamos que não emitimos boletos, e nem fazemos cobranças, além de não possuirmos CNPJ. Não temos relação nenhuma com a "Advocacia Neves Costa".', created_at: oneMinuteAgo },
       { conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', sender_type: 'client', text: 'Mas tem um boleto que está no nome de vocês', created_at: now }
     ];
 

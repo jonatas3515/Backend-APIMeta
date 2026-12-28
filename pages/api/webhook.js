@@ -906,7 +906,7 @@ export default async function handler(req, res) {
       // Última resposta do assistente: usada para não repetir a mesma
       // despedida/oferta de ajuda em mensagens consecutivas.
       const lastAiText = (activeMessages || []).slice().reverse()
-        .find(m => m.sender_type === 'ai' && typeof m.text === 'string' && m.text.trim())?.text || '';
+        .find(m => m.sender_type === 'bot' && typeof m.text === 'string' && m.text.trim())?.text || '';
 
       // Agradecimento/desculpa sem reincidência de identidade: resposta calorosa curta.
       if ((isThanksOnly || isApologyOnly) && conversation) {
@@ -926,7 +926,7 @@ export default async function handler(req, res) {
 
       // ================= COLETA GUIADA DE INFORMAÇÕES =================
       if (conversation && messageType === 'text') {
-        const lastBotMessage = activeMessages.slice().reverse().find(m => m.sender_type === 'ai');
+        const lastBotMessage = activeMessages.slice().reverse().find(m => m.sender_type === 'bot');
         const lastReply = lastBotMessage ? lastBotMessage.text : '';
         log('intake_handler_invoked', { currentArea: conversation.legal_area || 'none', hasLastReply: !!lastReply });
         const intakeResult = await handleIntake(conversation, textBody, log, lastReply);
@@ -962,7 +962,7 @@ export default async function handler(req, res) {
         const msgs = activeMessages || [];
         for (let i = msgs.length - 1; i >= 0; i--) {
           const m = msgs[i];
-          if (!m || m.sender_type !== 'ai') continue;
+          if (!m || m.sender_type !== 'bot') continue;
           const repliedAt = new Date(m.created_at).getTime();
           if (!Number.isFinite(repliedAt) || (nowMs - repliedAt) >= IMAGE_BURST_WINDOW_MS) break;
           const prev = msgs[i - 1];
@@ -1096,7 +1096,7 @@ export default async function handler(req, res) {
       // ativo no perfil/sistema, JAMAIS reenvia o aviso.
       const hasActiveConsent = await hasClientActiveLgpdConsent(conversation, from, tenantContext.officeId);
       const lgpdAlreadySent = !!conversation?.intake_data?.consent_request_sent_at ||
-        (activeMessages || []).some(m => m.sender_type === 'ai' && typeof m.text === 'string' && m.text.includes('politica-de-privacidade'));
+        (activeMessages || []).some(m => m.sender_type === 'bot' && typeof m.text === 'string' && m.text.includes('politica-de-privacidade'));
       const consentDeclined = conversation?.intake_data?.consent_request_status === 'declined';
 
       if (hasActiveConsent) {

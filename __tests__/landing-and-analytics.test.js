@@ -145,6 +145,7 @@ describe('POST /api/auth/register-office', () => {
     global.__supabaseQueue = [
       { data: { tipo: 'basico', preco_mensal: 0, preco_anual: 0 }, error: null }, // validação do plano
       { data: { id: 'office-new', name: 'Silva Advogados', plan: 'basico', status: 'active', trial_ends_at: null }, error: null }, // offices insert
+      { data: { id: 'as-1' }, error: null }, // office_assistant_settings seed
       { data: { id: 'sub-1' }, error: null }, // subscriptions insert
       { data: { id: 'user-1' }, error: null } // users insert
     ];
@@ -168,11 +169,17 @@ describe('POST /api/auth/register-office', () => {
     expect(body.trial_days).toBe(0);
     expect(body.plan).toBe('basico');
 
-    const [officeInsert, subInsert, userInsert] = global.__supabaseInserts;
+    const [officeInsert, assistantInsert, subInsert, userInsert] = global.__supabaseInserts;
     expect(officeInsert.status).toBe('active');
     expect(officeInsert.plan).toBe('basico');
     expect(officeInsert.name).toBe('Silva Advogados');
     expect(officeInsert.trial_ends_at).toBeNull();
+
+    expect(assistantInsert).toMatchObject({
+      office_id: 'office-new',
+      profile_key: 'generic_v1',
+      office_display_name: 'Silva Advogados'
+    });
 
     expect(subInsert).toMatchObject({ office_id: 'office-new', plan: 'basico', status: 'active', current_period_end: null });
     expect(userInsert).toMatchObject({ email: 'ana@silva.adv.br', role: 'admin', office_id: 'office-new' });
@@ -259,6 +266,7 @@ describe('POST /api/auth/register-office', () => {
       global.__supabaseQueue = [
         { data: { tipo: 'basico', preco_mensal: 0, preco_anual: 0 }, error: null },
         { data: { id: 'office-new', name: 'Silva Advogados', plan: 'basico', status: 'active', trial_ends_at: null }, error: null },
+        { data: { id: 'as-1' }, error: null },
         { data: { id: 'sub-1' }, error: null },
         { data: { id: 'user-1' }, error: null }
       ];
@@ -272,6 +280,7 @@ describe('POST /api/auth/register-office', () => {
       global.__supabaseQueue = [
         { data: { tipo: 'basico', preco_mensal: 0, preco_anual: 0 }, error: null },
         { data: { id: 'office-new', name: 'Silva Advogados', plan: 'basico', status: 'active', trial_ends_at: null }, error: null },
+        { data: { id: 'as-1' }, error: null },
         { data: { id: 'sub-1' }, error: null },
         { data: { id: 'user-1' }, error: null }
       ];

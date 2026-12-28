@@ -753,7 +753,7 @@ describe('Conversa livre conduzida pelo Gemini (sem formulário rígido)', () =>
     global.__testMessages = [{
       conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
       text: 'Olá! Seja bem-vindo(a). Política de Privacidade: https://chatnevesecosta.vercel.app/politica-de-privacidade',
-      sender_type: 'ai',
+      sender_type: 'bot',
       created_at: new Date().toISOString()
     }];
     mockFetchWithText('Sobre o divórcio: é consensual ou litigioso?');
@@ -872,7 +872,7 @@ describe('Conversa livre conduzida pelo Gemini (sem formulário rígido)', () =>
       {
         conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
         text: 'Você pode me contar um pouco mais sobre o que aconteceu?',
-        sender_type: 'ai',
+        sender_type: 'bot',
         created_at: new Date(Date.now() - 1 * 60 * 1000).toISOString()
       }
     ];
@@ -916,7 +916,7 @@ describe('Conversa livre conduzida pelo Gemini (sem formulário rígido)', () =>
     global.__testMessages = [{
       conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
       text: 'Vou encaminhar sua solicitação para nossa equipe. Aguarde o retorno.',
-      sender_type: 'ai',
+      sender_type: 'bot',
       created_at: new Date(Date.now() - 5 * 60 * 1000).toISOString()
     }];
     mockFetchWithText('Claro, posso te ajudar com o divórcio. É consensual ou litigioso?');
@@ -983,7 +983,7 @@ describe('Contexto confiável ao Gemini e estimativa sem repetição', () => {
   const botMsg = (text, minutesAgo = 3) => ({
     conversation_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
     text,
-    sender_type: 'ai',
+    sender_type: 'bot',
     created_at: new Date(Date.now() - minutesAgo * 60 * 1000).toISOString()
   });
   const geminiPrompt = () => {
