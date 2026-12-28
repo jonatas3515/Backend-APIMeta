@@ -985,7 +985,7 @@ export default function LandingPage({ onOpenLogin }) {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-400 mb-1">Complemento / Sala</label>
+                    <label className="block text-xs text-gray-400 mb-1 whitespace-nowrap">Complemento / Sala</label>
                     <input
                       type="text"
                       placeholder="Sala 402"
