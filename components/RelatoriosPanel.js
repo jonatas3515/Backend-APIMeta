@@ -8,6 +8,8 @@ import CaseFeeReceiptModal from './CaseFeeReceiptModal';
 import { getCaseFeeFinancials, getCaseFeeInstallments, parseCaseFee } from '../lib/caseFeeHelper';
 import { addDaysDateOnly, compareDateOnly, formatDateOnlyBR, todayDateOnly } from '../lib/dateOnly';
 import useRefreshOnFocus from '../lib/useRefreshOnFocus';
+import useAreaFilter from '../hooks/useAreaFilter';
+import { getLegalAreaLabel, normalizeLegalArea } from '../lib/legalAreas';
 
 const brl = (v) => {
   const num = Number(v) || 0;
@@ -21,9 +23,9 @@ const brl = (v) => {
 
 export default function RelatoriosPanel() {
   const [activeTab, setActiveTab] = useState('dashboard');
+  const { selectedArea } = useAreaFilter();
   const [cases, setCases] = useState([]);
   const [conversations, setConversations] = useState([]);
-  const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [financeiroSearch, setFinanceiroSearch] = useState('');
   const [financeiroStatusFilter, setFinanceiroStatusFilter] = useState('todos'); // 'todos' | 'ativos' | 'vencidos' | 'prox7' | 'encerrados'
@@ -37,18 +39,14 @@ export default function RelatoriosPanel() {
     let mounted = true;
     async function loadData() {
       try {
-        const [casesR, metricsR, convsR] = await Promise.allSettled([
+        const [casesR, convsR] = await Promise.allSettled([
           apiJson('/api/cases'),
-          apiJson('/api/cases/metrics'),
           apiJson('/api/conversations')
         ]);
         if (!mounted) return;
-        let loadedCases = [];
         if (casesR.status === 'fulfilled' && Array.isArray(casesR.value)) {
-          loadedCases = casesR.value;
+          setCases(casesR.value);
         }
-        setCases(loadedCases);
-        if (metricsR.status === 'fulfilled' && metricsR.value && typeof metricsR.value === 'object') setMetrics(metricsR.value);
         if (convsR.status === 'fulfilled' && Array.isArray(convsR.value)) setConversations(convsR.value);
       } catch (err) {
         safeError('relatorios_load_error', err, { component: 'RelatoriosPanel' });
@@ -60,6 +58,13 @@ export default function RelatoriosPanel() {
     return () => { mounted = false; };
   }, [refreshKey]);
 
+  const filteredCases = useMemo(() => (
+    selectedArea ? filteredCases.filter((c) => normalizeLegalArea(c.legal_area) === selectedArea) : cases
+  ), [cases, selectedArea]);
+  const filteredConversations = useMemo(() => (
+    selectedArea ? conversations.filter((c) => normalizeLegalArea(c.legal_area) === selectedArea) : conversations
+  ), [conversations, selectedArea]);
+
   const abas = [
     { id: 'dashboard', nome: 'Dashboard', icon: 'chart', desc: 'Visão geral em gráficos' },
     { id: 'processos', nome: 'Processos', icon: 'folder', desc: 'Por tribunal, área e status' },
@@ -70,57 +75,57 @@ export default function RelatoriosPanel() {
   // Processos agrupados por tribunal
   const porTribunal = useMemo(() => {
     const map = {};
-    cases.forEach((c) => {
+    filteredCases.forEach((c) => {
       const t = c.court || 'Outros';
       map[t] = (map[t] || 0) + 1;
     });
     return map;
-  }, [cases]);
+  }, [filteredCases]);
 
   // Processos agrupados por area
   const porArea = useMemo(() => {
     const map = {};
-    cases.forEach((c) => {
-      const a = c.legal_area || 'Geral';
+    filteredCases.forEach((c) => {
+      const a = c.legal_area ? getLegalAreaLabel(c.legal_area) : 'Geral';
       map[a] = (map[a] || 0) + 1;
     });
     return map;
-  }, [cases]);
+  }, [filteredCases]);
 
   // Processos agrupados por status
   const porStatus = useMemo(() => {
     const map = {};
-    cases.forEach((c) => {
+    filteredCases.forEach((c) => {
       const s = c.status || 'ativo';
       map[s] = (map[s] || 0) + 1;
     });
     return map;
-  }, [cases]);
+  }, [filteredCases]);
 
   const totalPatrimonio = useMemo(() => {
-    return cases.reduce((acc, c) => acc + (Number(c.case_value) || 0), 0);
-  }, [cases]);
+    return filteredCases.reduce((acc, c) => acc + (Number(c.case_value) || 0), 0);
+  }, [filteredCases]);
 
-  const totalDeadlines = useMemo(() => cases.filter((c) => c.deadline_date).length, [cases]);
-  const overdueDeadlines = useMemo(() => cases.filter(
+  const totalDeadlines = useMemo(() => filteredCases.filter((c) => c.deadline_date).length, [filteredCases]);
+  const overdueDeadlines = useMemo(() => filteredCases.filter(
     (c) => c.deadline_date && compareDateOnly(c.deadline_date, todayDateOnly()) < 0 && c.status !== 'encerrado'
-  ).length, [cases]);
+  ).length, [filteredCases]);
   const deadlineEfficiency = useMemo(() => {
     if (totalDeadlines === 0) return 0;
     return Math.max(0, Math.round(((totalDeadlines - overdueDeadlines) / totalDeadlines) * 100));
   }, [totalDeadlines, overdueDeadlines]);
 
-  const totalConversations = useMemo(() => conversations.length, [conversations]);
-  const activeConversations = useMemo(() => conversations.filter(
+  const totalConversations = useMemo(() => filteredConversations.length, [filteredConversations]);
+  const activeConversations = useMemo(() => filteredConversations.filter(
     (c) => c.status !== 'closed' && c.client_status !== 'inativo'
-  ).length, [conversations]);
+  ).length, [filteredConversations]);
   const whatsappCoverage = useMemo(() => {
     if (totalConversations === 0) return 0;
     return Math.max(0, Math.round((activeConversations / totalConversations) * 100));
   }, [totalConversations, activeConversations]);
 
   const honorariosResumo = useMemo(() => {
-    return cases.reduce((acc, c) => {
+    return filteredCases.reduce((acc, c) => {
       const financials = getCaseFeeFinancials(c);
       acc.totalOpen += financials.combined.open;
       acc.totalReceived += financials.combined.received;
@@ -137,7 +142,7 @@ export default function RelatoriosPanel() {
       succumbencyOpen: 0,
       succumbencyReceived: 0
     });
-  }, [cases]);
+  }, [filteredCases]);
   const totalHonorariosAtivos = honorariosResumo.totalOpen;
   const totalHonorariosEncerrados = honorariosResumo.totalReceived;
 
@@ -153,7 +158,7 @@ export default function RelatoriosPanel() {
     let prox7 = 0;
     let prox7Total = 0;
 
-    cases.forEach((c) => {
+    filteredCases.forEach((c) => {
       const financials = getCaseFeeFinancials(c);
       const honorario = financials.contractual.open;
       const nextDueDate = financials.contractual.next_due_date;
@@ -174,7 +179,7 @@ export default function RelatoriosPanel() {
     });
 
     return { vencidos, vencidosTotal, hoje, hojeTotal, prox7, prox7Total };
-  }, [cases]);
+  }, [filteredCases]);
 
   // Ação rápida: registrar recebimento financeiro sem encerrar o processo.
   const handleMarcarRecebido = (caseItem, target = null) => {
@@ -287,7 +292,7 @@ export default function RelatoriosPanel() {
 
             {/* Tabela de Processos */}
             <div className="bg-[#1B1D1E] border border-gray-800 rounded-2xl p-5 shadow-lg overflow-x-auto">
-              <h3 className="font-bold text-sm text-white mb-3">Tabela Geral de Casos & Processos ({cases.length})</h3>
+              <h3 className="font-bold text-sm text-white mb-3">Tabela Geral de Casos & Processos ({filteredCases.length})</h3>
               <table className="w-full text-xs text-left">
                 <thead>
                   <tr className="border-b border-gray-800 text-gray-500">
@@ -301,12 +306,12 @@ export default function RelatoriosPanel() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-800">
-                  {cases.map((c) => (
+                  {filteredCases.map((c) => (
                     <tr key={c.id} className="hover:bg-gray-800/40 transition-colors">
                       <td className="py-2.5 px-3 font-semibold text-white">{c.title}</td>
                       <td className="py-2.5 px-3 text-gray-400">{c.client_name || '-'}</td>
                       <td className="py-2.5 px-3 font-bold">{c.court ? <CourtTag value={c.court} /> : '-'}</td>
-                      <td className="py-2.5 px-3 text-gray-400">{c.legal_area || '-'}</td>
+                      <td className="py-2.5 px-3 text-gray-400">{c.legal_area ? getLegalAreaLabel(c.legal_area) : '-'}</td>
                       <td className="py-2.5 px-3 text-gray-500">{c.procedural_step || '-'}</td>
                       <td className="py-2.5 px-3 text-emerald-400 font-bold">{c.case_value ? brl(Number(c.case_value)) : '-'}</td>
                       <td className="py-2.5 px-3 text-gray-500">{c.deadline_date ? formatDateOnlyBR(c.deadline_date) : '-'}</td>
@@ -339,7 +344,7 @@ export default function RelatoriosPanel() {
               <div className="bg-[#1E2022] border border-gray-800 rounded-xl p-4 text-center shadow-sm">
                 <p className="text-xs text-gray-500 mb-1">Volume da Causa (Patrimônio Total)</p>
                 <p className="text-xl md:text-2xl font-bold text-white">{brl(totalPatrimonio)}</p>
-                <p className="text-[10px] text-gray-400 mt-1">{cases.length} processos no acervo</p>
+                <p className="text-[10px] text-gray-400 mt-1">{filteredCases.length} processos no acervo</p>
               </div>
               <div className="bg-[#1E2022] border border-gray-800 rounded-xl p-4 text-center shadow-sm">
                 <p className="text-xs text-gray-500 mb-1">Honorários em Aberto</p>
@@ -666,24 +671,24 @@ export default function RelatoriosPanel() {
           <div className="space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
               <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl p-4 shadow-sm">
-                <div className="text-3xl font-bold text-white">{conversations.length}</div>
+                <div className="text-3xl font-bold text-white">{filteredConversations.length}</div>
                 <div className="text-xs text-gray-500 mt-1">Contatos / Leads</div>
               </div>
               <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl p-4 shadow-sm">
                 <div className="text-3xl font-bold text-white">
-                  {cases.filter((c) => c.status !== 'encerrado').length}
+                  {filteredCases.filter((c) => c.status !== 'encerrado').length}
                 </div>
                 <div className="text-xs text-gray-500 mt-1">Processos Ativos</div>
               </div>
               <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl p-4 shadow-sm">
                 <div className="text-3xl font-bold text-white">
-                  {conversations.length > 0 ? `${Math.round((cases.length / conversations.length) * 100)}%` : '0%'}
+                  {filteredConversations.length > 0 ? `${Math.round((filteredCases.length / filteredConversations.length) * 100)}%` : '0%'}
                 </div>
                 <div className="text-xs text-gray-500 mt-1">Taxa de Conversão</div>
               </div>
               <div className="bg-[#1B1D1E] border border-gray-800 rounded-xl p-4 shadow-sm">
                 <div className="text-3xl font-bold text-white">
-                  {cases.filter((c) => c.deadline_date && compareDateOnly(c.deadline_date, addDaysDateOnly(todayDateOnly(), 7)) <= 0).length}
+                  {filteredCases.filter((c) => c.deadline_date && compareDateOnly(c.deadline_date, addDaysDateOnly(todayDateOnly(), 7)) <= 0).length}
                 </div>
                 <div className="text-xs text-gray-500 mt-1">Prazos Próximos 7d</div>
               </div>
