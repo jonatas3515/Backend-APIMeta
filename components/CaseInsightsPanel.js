@@ -152,7 +152,7 @@ export default function CaseInsightsPanel({ conversationId, caseId, onClose, ini
         <div className="flex gap-2 flex-wrap">
           <button
             onClick={() => setActiveTab('list')}
-            disabled={activeTab !== 'list'}
+            disabled={activeTab === 'list'}
             className={`px-4 py-2 rounded font-medium transition ${
               activeTab === 'list'
                 ? 'bg-blue-600 text-white'
@@ -163,7 +163,7 @@ export default function CaseInsightsPanel({ conversationId, caseId, onClose, ini
           </button>
           <button
             onClick={() => setActiveTab('analytics')}
-            disabled={activeTab !== 'analytics'}
+            disabled={activeTab === 'analytics'}
             className={`px-4 py-2 rounded font-medium transition ${
               activeTab === 'analytics'
                 ? 'bg-blue-600 text-white'
@@ -176,7 +176,7 @@ export default function CaseInsightsPanel({ conversationId, caseId, onClose, ini
             <>
               <button
                 onClick={() => setActiveTab('similar')}
-                disabled={activeTab !== 'similar'}
+                disabled={activeTab === 'similar'}
                 className={`px-4 py-2 rounded font-medium transition ${
                   activeTab === 'similar'
                     ? 'bg-blue-600 text-white'
@@ -187,7 +187,7 @@ export default function CaseInsightsPanel({ conversationId, caseId, onClose, ini
               </button>
               <button
                 onClick={() => setActiveTab('create')}
-                disabled={activeTab !== 'create'}
+                disabled={activeTab === 'create'}
                 className={`px-4 py-2 rounded font-medium transition ${
                   activeTab === 'create'
                     ? 'bg-blue-600 text-white'
