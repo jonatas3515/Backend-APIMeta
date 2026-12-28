@@ -700,20 +700,14 @@ export default function LandingPage({ onOpenLogin }) {
                 <li><a href="#features" className="hover:text-white transition-colors">Recursos</a></li>
                 <li><a href="#pricing" className="hover:text-white transition-colors">Planos</a></li>
                 <li>
-                  <button
-                    onClick={() => setLegalModal('termos')}
-                    className="hover:text-white transition-colors text-left"
-                  >
+                  <a href="/termos-de-uso" className="hover:text-white transition-colors">
                     Termos de Uso
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button
-                    onClick={() => setLegalModal('privacidade')}
-                    className="hover:text-white transition-colors text-left"
-                  >
+                  <a href="/politica-de-privacidade" className="hover:text-white transition-colors">
                     Política de Privacidade
-                  </button>
+                  </a>
                 </li>
               </ul>
             </div>

@@ -32,7 +32,7 @@ export default function PoliticaDePrivacidade() {
           </Link>
           <h1 className="text-3xl font-extrabold mt-3 text-gray-900">📋 Política de Privacidade e Proteção de Dados</h1>
           <p className="text-sm text-gray-500 mt-1">
-            <strong>Última atualização:</strong> 25 de dezembro de 2026 | <strong>Versão:</strong> 3.2
+            <strong>Última atualização:</strong> 28 de dezembro de 2026 | <strong>Versão:</strong> 3.3
           </p>
           <p className="text-sm text-gray-600 mt-3 bg-gray-50 p-3 rounded-lg border border-gray-200">
             Você pode solicitar a exclusão de seus dados pessoais a qualquer momento. Envie um e-mail para{' '}
@@ -105,7 +105,21 @@ export default function PoliticaDePrivacidade() {
               <li><strong>Perfil básico (userinfo.email):</strong> identificação da conta conectada.</li>
             </ul>
             <p className="mt-2">
-              Os tokens de acesso são armazenados criptografados e podem ser revogados a qualquer momento pelo usuário, tanto na plataforma quanto nas configurações de segurança da conta Google. Dados obtidos das APIs do Google não são compartilhados com terceiros nem utilizados para publicidade.
+              <strong>Compartilhamento:</strong> dados obtidos das APIs do Google não são vendidos, transferidos nem compartilhados com terceiros para publicidade, corretores de dados ou revendedores de informação. O único processamento externo ocorre em nossa infraestrutura de hospedagem (Supabase — banco de dados, e Vercel — aplicação), estritamente para prover as funcionalidades acima. <strong>Nenhum dado de usuário obtido de APIs do Google (Google Workspace) é enviado a provedores de inteligência artificial</strong> nem utilizado para desenvolver, melhorar ou treinar modelos de IA/ML generalizados.
+            </p>
+            <p className="mt-2">
+              <strong>Armazenamento e proteção:</strong> os tokens de acesso OAuth são armazenados com criptografia em repouso (AES-256) no Supabase e o tráfego é protegido por TLS/HTTPS. O acesso interno é controlado por papéis (RBAC), e nenhum membro da equipe lê conteúdo de dados do Google sem autorização expressa do usuário.
+            </p>
+            <p className="mt-2">
+              <strong>Retenção e exclusão:</strong> os tokens e dados de integração são mantidos somente enquanto a conexão estiver ativa. Ao desconectar a conta Google em Configurações → Agenda, os tokens de acesso e atualização são removidos de nossos servidores na mesma hora. O usuário também pode revogar o acesso nas configurações de segurança da própria conta Google e solicitar a exclusão de quaisquer dados restantes pelo e-mail do Encarregado (DPO) indicado nesta política.
+            </p>
+            <p className="mt-2">
+              <strong>Limited Use:</strong> o uso de dados brutos ou derivados de usuários recebidos das APIs do Google Workspace adere à{' '}
+              <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-red-600 font-semibold hover:underline">
+                Política de Dados de Usuário dos Serviços de API do Google
+              </a>
+              , incluindo os requisitos de Uso Limitado (Limited Use).{' '}
+              <em>The use of raw or derived user data received from Workspace APIs will adhere to the Google User Data Policy, including the Limited Use requirements.</em>
             </p>
           </section>
 
