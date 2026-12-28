@@ -631,19 +631,19 @@ export default function LandingPage({ onOpenLogin }) {
             {/* Desenvolvidos por JNC Tecnologia - perfeitamente centralizado no centro das logos */}
             <div className="col-span-1 md:col-span-2">
               <div className="flex w-full max-w-full min-w-0 flex-col items-center justify-center">
-                <h4 className="text-lg font-semibold text-white mb-5 text-center">
+                <h4 className="text-xs font-medium text-neutral-500 uppercase tracking-widest mb-5 text-center">
                   {landingContent.footer_dev_title || 'Desenvolvidos por JNC Tecnologia.'}
                 </h4>
-                <div className="flex flex-wrap items-center justify-center gap-6 mb-4 relative">
+                <div className="flex flex-wrap items-center justify-center gap-7 mb-4 relative">
                   {/* Fast Cash Flow */}
                   <a
                     href="https://fastcashflow.vercel.app/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:opacity-80 transition-opacity"
+                    className="opacity-40 grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-300"
                     title="Fast Cash Flow"
                   >
-                    <Image src="/FastCashFlow-White.png" alt="Fast Cash Flow" width={60} height={24} className="h-6 w-auto" />
+                    <Image src="/FastCashFlow-White.png" alt="Fast Cash Flow" width={60} height={24} className="h-5 w-auto" />
                   </a>
 
                   {/* Jus JNC */}
@@ -651,10 +651,10 @@ export default function LandingPage({ onOpenLogin }) {
                     href="https://app.nevesecosta.com.br/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:opacity-80 transition-opacity"
+                    className="opacity-40 grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-300"
                     title="Jus JNC - Gerenciador de Escritórios"
                   >
-                    <Image src="/JusJNC_White.png" alt="Jus JNC" width={38} height={32} className="h-8 w-auto" />
+                    <Image src="/JusJNC_White.png" alt="Jus JNC" width={38} height={32} className="h-6 w-auto" />
                   </a>
 
                   {/* Neves & Costa */}
@@ -662,10 +662,10 @@ export default function LandingPage({ onOpenLogin }) {
                     href="https://www.nevesecosta.com.br/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:opacity-80 transition-opacity"
+                    className="opacity-40 grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-300"
                     title="Neves & Costa Advocacia"
                   >
-                    <Image src="/Logo transparente.png" alt="Neves & Costa" width={40} height={40} className="h-10 w-auto" />
+                    <Image src="/Logo transparente.png" alt="Neves & Costa" width={40} height={40} className="h-7 w-auto" />
                   </a>
 
                   {/* Animes JNC */}
@@ -673,10 +673,10 @@ export default function LandingPage({ onOpenLogin }) {
                     href="https://www.instagram.com/animesjnc/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:opacity-80 transition-opacity"
+                    className="opacity-40 grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-300"
                     title="Animes JNC"
                   >
-                    <Image src="/AnimesJNC.png" alt="Animes JNC" width={32} height={32} className="h-8 w-auto" />
+                    <Image src="/AnimesJNC.png" alt="Animes JNC" width={32} height={32} className="h-6 w-auto" />
                   </a>
 
                   {/* Fast Savorys */}
@@ -684,10 +684,10 @@ export default function LandingPage({ onOpenLogin }) {
                     href="https://fastsavorys.vercel.app/pages/fast.html"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:opacity-80 transition-opacity"
+                    className="opacity-40 grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-300"
                     title="Fast Savorys"
                   >
-                    <Image src="/FastSavorys.png" alt="Fast Savorys" width={52} height={32} className="h-8 w-auto" />
+                    <Image src="/FastSavorys.png" alt="Fast Savorys" width={52} height={32} className="h-6 w-auto" />
                   </a>
                 </div>
               </div>
