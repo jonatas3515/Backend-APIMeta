@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import NavIcon from './NavIcons';
 import { apiCall } from '../lib/apiClient';
+import { normalizeLegalArea } from '../lib/legalAreas';
 
 /**
  * Modal para vincular conversa a caso existente
@@ -48,7 +49,7 @@ export default function CaseLinkModal({ isOpen, onClose, conversationId, onSucce
     }
 
     if (filterArea) {
-      filtered = filtered.filter(c => c.legal_area === filterArea);
+      filtered = filtered.filter(c => normalizeLegalArea(c.legal_area) === normalizeLegalArea(filterArea));
     }
 
     setFilteredCases(filtered);

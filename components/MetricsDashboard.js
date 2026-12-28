@@ -5,6 +5,7 @@ import ExportButtons from './ExportButtons';
 import { useAuth } from '../lib/useAuth';
 import { exportMetricsPdf, exportMetricsExcel } from '../lib/export';
 import { normalizeFunnelStage, getFunnelStageLabel } from '../lib/funnelStages';
+import { normalizeLegalArea } from '../lib/legalAreas';
 import NavIcon from './NavIcons';
 
 export default function MetricsDashboard({ conversations }) {
@@ -26,7 +27,7 @@ export default function MetricsDashboard({ conversations }) {
   }, [conversations, selectedArea]);
 
   const filteredConversations = selectedArea
-    ? (conversations || []).filter((c) => c.legal_area === selectedArea)
+    ? (conversations || []).filter((c) => normalizeLegalArea(c.legal_area) === selectedArea)
     : (conversations || []);
 
   const calculateMetrics = () => {

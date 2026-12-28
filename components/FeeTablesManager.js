@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { validatePreview } from '../lib/feeTableValidation';
+import { normalizeLegalArea } from '../lib/legalAreas';
 import NavIcon from './NavIcons';
 const TABLE_TYPES = [
   { key: 'oab', label: 'Tabela da OAB' },
@@ -309,7 +310,7 @@ export default function FeeTablesManager({ viewMode = null }) {
               {(() => {
                 const uniqueAreas = [...new Set(referenceItems.map((item) => item.legal_area).filter(Boolean))];
                 const itemsForSelectedArea = referenceItems.filter((item) =>
-                  selectedArea ? item.legal_area === selectedArea : true
+                  selectedArea ? normalizeLegalArea(item.legal_area) === normalizeLegalArea(selectedArea) : true
                 );
                 return (
                   <>

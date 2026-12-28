@@ -3,6 +3,7 @@ import NavIcon from './NavIcons';
 import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabaseClient';
 import { apiJson } from '../lib/apiClient';
+import { normalizeLegalArea } from '../lib/legalAreas';
 
 const LEGAL_AREAS = [
   'Geral',
@@ -273,7 +274,7 @@ export default function DocumentTemplatesManager() {
       (t.legal_area || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (t.case_type || '').toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesArea = selectedArea === 'all' || t.legal_area === selectedArea;
+    const matchesArea = selectedArea === 'all' || normalizeLegalArea(t.legal_area) === normalizeLegalArea(selectedArea);
 
     return matchesSearch && matchesArea;
   });

@@ -12,6 +12,7 @@ import TasksQuickPanel from './TasksQuickPanel';
 import UserRoleBadge from './UserRoleBadge';
 import NavIcon from './NavIcons';
 import useAreaFilter from '../hooks/useAreaFilter';
+import { normalizeLegalArea } from '../lib/legalAreas';
 
 const STEP_LABELS = {
   conciliacao: 'Conciliação', instrucao: 'Instrução', sentenca: 'Sentença',
@@ -92,7 +93,7 @@ export default function ExecutiveDashboard({ onNavigateTab }) {
   const upcoming = urgentDeadlines.slice(0, 5);
   const convsThisMonth = useMemo(
     () => conversations
-      .filter((c) => !selectedArea || c.legal_area === selectedArea)
+      .filter((c) => !selectedArea || normalizeLegalArea(c.legal_area) === selectedArea)
       .filter((c) => { const now = new Date(); return c.updated_at && new Date(c.updated_at) >= new Date(now.getFullYear(), now.getMonth(), 1); }).length,
     [conversations, selectedArea]
   );

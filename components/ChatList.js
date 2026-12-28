@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { formatPhone, getFirstName } from '../lib/formatters';
 import { displayClientName } from '../lib/clientDisplay';
 import { FUNNEL_STAGES, getFunnelStageShortLabel, getFunnelStageLabel, normalizeFunnelStage } from '../lib/funnelStages';
+import { normalizeLegalArea } from '../lib/legalAreas';
 import NavIcon from './NavIcons';
 
 function getFilterCounts(conversations) {
@@ -66,7 +67,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
       return !conv.archived; // Tudo = ativas (não arquivadas)
     })
     .filter(conv => {
-      if (triageFilters.legal_area && conv.legal_area !== triageFilters.legal_area) return false;
+      if (triageFilters.legal_area && normalizeLegalArea(conv.legal_area) !== normalizeLegalArea(triageFilters.legal_area)) return false;
       if (triageFilters.municipality && conv.municipality !== triageFilters.municipality) return false;
       if (triageFilters.agency && conv.agency !== triageFilters.agency) return false;
       if (triageFilters.client_role && conv.client_role !== triageFilters.client_role) return false;

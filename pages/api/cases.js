@@ -7,6 +7,7 @@ import { getCache, setCache, clearCacheByPrefix } from '@/lib/cache';
 import { applyCaseVisibilityScope, getCaseVisibilityScope, isCaseVisibleToUser } from '@/lib/caseVisibility';
 import { getCaseFeeFinancials, mergeFeeManagementConfig, parseCaseFee, preserveCaseFeeReceiptMetadata } from '@/lib/caseFeeHelper';
 import { autoResyncSyncedEvents } from '@/lib/calendarSyncCore';
+import { normalizeLegalArea } from '@/lib/legalAreas';
 
 const ACTIVE_CLIENT_STATUSES = [
   'ativo',
@@ -333,7 +334,6 @@ async function handleGet(req, res) {
     if (conversation_id) query = query.eq('conversation_id', conversation_id);
     if (status) query = query.eq('status', status);
     if (priority) query = query.eq('priority', priority);
-    if (legal_area) query = query.eq('legal_area', legal_area);
     if (municipality) query = query.eq('municipality', municipality);
     if (process_number) query = query.ilike('process_number', `%${process_number}%`);
     if (court) query = query.eq('court', court);
@@ -345,7 +345,11 @@ async function handleGet(req, res) {
 
     if (error) throw error;
 
-    const result = data || [];
+    // legal_area é texto livre no cadastro — compara via normalizeLegalArea para casar variantes
+    const wantedArea = normalizeLegalArea(legal_area);
+    const result = wantedArea
+      ? (data || []).filter((row) => normalizeLegalArea(row.legal_area) === wantedArea)
+      : (data || []);
     setCache(listKey, result, CACHE_TTL_LIST);
     return res.status(200).json(result);
   } catch (error) {

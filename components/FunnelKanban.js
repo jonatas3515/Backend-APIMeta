@@ -3,7 +3,7 @@ import { apiJson } from '../lib/apiClient';
 import { safeLog, safeError } from '../lib/safeLogger';
 import { supabase } from '../lib/supabaseClient';
 import useAreaFilter from '../hooks/useAreaFilter';
-import { LEGAL_AREAS } from '../lib/legalAreas';
+import { LEGAL_AREAS, normalizeLegalArea } from '../lib/legalAreas';
 import ExportButtons from './ExportButtons';
 import { useAuth } from '../lib/useAuth';
 import { exportFunnelPdf, exportFunnelExcel } from '../lib/export';
@@ -169,7 +169,7 @@ export default function FunnelKanban({ conversations = [], onSelectConversation 
   }));
 
   const filteredConversations = normalizedConversations.filter(conv => {
-    if (filters.area && conv.legal_area !== filters.area) return false;
+    if (filters.area && normalizeLegalArea(conv.legal_area) !== normalizeLegalArea(filters.area)) return false;
     if (filters.search) {
       const term = filters.search.toLowerCase();
       return (

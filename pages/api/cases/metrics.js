@@ -2,6 +2,7 @@ import { withAuth, supabaseAdmin, getTenantOfficeId } from '@/lib/auth';
 import logger from '@/lib/logger';
 import { applyCaseVisibilityScope, getCaseVisibilityScope } from '@/lib/caseVisibility';
 import { getCourtByCode } from '@/lib/datajudCourts';
+import { normalizeLegalArea } from '@/lib/legalAreas';
 
 const COURTS = ['TRT', 'TRF', 'TJ', 'STJ', 'STF', 'Outro'];
 const BRANCH_TO_COURT = {
@@ -40,13 +41,12 @@ async function handler(req, res) {
 
   try {
     const visibilityScope = await getCaseVisibilityScope(supabaseAdmin, req.user, officeId);
-    const legalArea = typeof req.query.legal_area === 'string' ? req.query.legal_area.trim() : '';
+    const wantedArea = normalizeLegalArea(typeof req.query.legal_area === 'string' ? req.query.legal_area.trim() : '');
     let query = supabaseAdmin
       .from('cases')
-      .select('court, procedural_step, case_value, status')
+      .select('court, procedural_step, case_value, status, legal_area')
       .eq('office_id', officeId)
       .neq('status', 'encerrado');
-    if (legalArea) query = query.eq('legal_area', legalArea);
     query = applyCaseVisibilityScope(query, visibilityScope);
 
     const { data, error } = await query;
@@ -57,7 +57,11 @@ async function handler(req, res) {
     let valueTotal = 0;
     let valueCount = 0;
 
-    for (const row of data || []) {
+    const rows = wantedArea
+      ? (data || []).filter((row) => normalizeLegalArea(row.legal_area) === wantedArea)
+      : (data || []);
+
+    for (const row of rows) {
       const court = courtBucket(row.court);
       if (court) by_court[court] += 1;
 
@@ -71,9 +75,9 @@ async function handler(req, res) {
       }
     }
 
-    logger('info', 'CASES_METRICS_SUCCESS', { userId, httpStatus: 200, count: (data || []).length });
+    logger('info', 'CASES_METRICS_SUCCESS', { userId, httpStatus: 200, count: rows.length });
     return res.status(200).json({
-      total: (data || []).length,
+      total: rows.length,
       by_court,
       by_procedural_step,
       case_value: {
