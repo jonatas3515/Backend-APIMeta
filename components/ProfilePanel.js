@@ -77,7 +77,7 @@ export default function ProfilePanel() {
       for (const f of (existing?.totp || []).filter(f => f.status !== 'verified')) {
         await supabase.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});
       }
-      const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'JusJNC' });
+      const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'JusJNC', issuer: 'JusJNC' });
       if (error) throw error;
       setMfaEnroll({ factorId: data.id, qr: data.totp?.qr_code, secret: data.totp?.secret });
       setMfaCode('');

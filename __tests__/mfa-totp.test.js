@@ -91,7 +91,7 @@ describe('MFA TOTP — UI do Login', () => {
 describe('MFA TOTP — UI do ProfilePanel', () => {
   test('seção MFA com enroll (QR + secret) e confirmação por challenge+verify', () => {
     expect(profileSrc).toMatch(/data-testid="mfa-section"/);
-    expect(profileSrc).toMatch(/mfa\.enroll\(\{ factorType: 'totp'/);
+    expect(profileSrc).toMatch(/mfa\.enroll\(\{ factorType: 'totp', friendlyName: 'JusJNC', issuer: 'JusJNC' \}\)/);
     expect(profileSrc).toMatch(/mfa\.challenge\(\{ factorId: mfaEnroll\.factorId \}\)/);
     expect(profileSrc).toMatch(/mfa\.verify\(\{ factorId: mfaEnroll\.factorId, challengeId: challenge\.id/);
   });
