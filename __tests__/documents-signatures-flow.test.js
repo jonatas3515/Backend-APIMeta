@@ -142,6 +142,7 @@ describe('DocumentChecklist', () => {
     await waitFor(() => screen.getByText('RG'));
 
     fireEvent.click(screen.getByLabelText('Remover item'));
+    fireEvent.click(screen.getByText('Remover', { selector: 'button' }));
 
     await waitFor(() => {
       const call = mockApiJson.mock.calls.find(c => c[0] === '/api/document-checklists?id=item-1');

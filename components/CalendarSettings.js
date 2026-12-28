@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import NavIcon from './NavIcons';
 import { apiJson } from '../lib/apiClient';
+import { useToast } from '../lib/useToast';
+import ConfirmModal from './ConfirmModal';
 
 export default function CalendarSettings() {
+  const { addToast } = useToast();
+  const [confirmAction, setConfirmAction] = useState(null); // { kind: 'disconnect'|'ical', provider }
   const [integrations, setIntegrations] = useState([]);
   const [icalUrl, setIcalUrl] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -56,12 +60,12 @@ export default function CalendarSettings() {
 
         // Não marca como conectado; o usuário deve concluir o callback
         if (!popup) {
-          alert('Pop-up bloqueado. Por favor, permita pop-ups para conectar.');
+          addToast('Pop-up bloqueado. Por favor, permita pop-ups para conectar.', 'error');
         }
       }
     } catch (error) {
       console.error('Erro ao conectar:', error);
-      alert('Erro ao iniciar conexão. Verifique se as credenciais estão configuradas.');
+      addToast('Erro ao iniciar conexão. Verifique se as credenciais estão configuradas.', 'error');
     } finally {
       setConnecting(false);
     }
@@ -121,27 +125,27 @@ export default function CalendarSettings() {
     }
   };
 
-  const handleDisconnect = async (provider) => {
-    if (!confirm(`Deseja desconectar o ${provider === 'google' ? 'Google Calendar' : 'Outlook Calendar'}?`)) return;
+  const handleDisconnect = (provider) => setConfirmAction({ kind: 'disconnect', provider });
 
+  const doDisconnect = async (provider) => {
     try {
       await apiJson(`/api/calendar-integrations?provider=${provider}`, { method: 'DELETE' });
       fetchStatus();
     } catch (error) {
       console.error('Erro ao desconectar:', error);
-      alert('Erro ao desconectar');
+      addToast('Erro ao desconectar', 'error');
     }
   };
 
   const handleCopyIcal = () => {
     if (icalUrl) {
-      navigator.clipboard.writeText(icalUrl).then(() => alert('Link iCal copiado!'));
+      navigator.clipboard.writeText(icalUrl).then(() => addToast('Link iCal copiado!', 'success'));
     }
   };
 
-  const handleRegenerateIcal = async () => {
-    if (!confirm('Gerar novo link iCal? O link antigo será invalidado.')) return;
+  const handleRegenerateIcal = () => setConfirmAction({ kind: 'ical' });
 
+  const doRegenerateIcal = async () => {
     try {
       const data = await apiJson('/api/calendar-integrations/ical-token', {
         method: 'POST'
@@ -149,7 +153,7 @@ export default function CalendarSettings() {
       setIcalUrl((data && data.icalUrl) || '');
     } catch (error) {
       console.error('Erro ao gerar iCal:', error);
-      alert('Erro ao gerar novo link iCal');
+      addToast('Erro ao gerar novo link iCal', 'error');
     }
   };
 
@@ -321,6 +325,27 @@ export default function CalendarSettings() {
           </button>
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={!!confirmAction}
+        title={confirmAction?.kind === 'disconnect'
+          ? `Desconectar ${confirmAction?.provider === 'google' ? 'Google Calendar' : 'Outlook Calendar'}`
+          : 'Gerar novo link iCal'}
+        confirmText={confirmAction?.kind === 'disconnect' ? 'Desconectar' : 'Gerar novo link'}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          const action = confirmAction;
+          setConfirmAction(null);
+          if (action.kind === 'disconnect') doDisconnect(action.provider);
+          else doRegenerateIcal();
+        }}
+      >
+        {confirmAction?.kind === 'disconnect' ? (
+          <p>A sincronização automática com o {confirmAction?.provider === 'google' ? 'Google Calendar' : 'Outlook Calendar'} será interrompida.</p>
+        ) : (
+          <p>O link iCal atual será <strong>invalidado</strong>. Calendários que o utilizam precisarão ser atualizados com o novo link.</p>
+        )}
+      </ConfirmModal>
     </div>
   );
 }

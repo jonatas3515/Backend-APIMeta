@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { apiCall } from '../lib/apiClient';
+import ConfirmModal from './ConfirmModal';
 
 export default function CalendarTokenManager() {
+  const [confirmAction, setConfirmAction] = useState(null); // 'regenerate' | 'disable'
   const [token, setToken] = useState(null);
   const [icalUrl, setIcalUrl] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -31,11 +33,9 @@ export default function CalendarTokenManager() {
     }
   };
 
-  const handleRegenerate = async () => {
-    if (!confirm('Tem certeza? O token anterior deixará de funcionar.')) {
-      return;
-    }
+  const handleRegenerate = () => setConfirmAction('regenerate');
 
+  const doRegenerate = async () => {
     try {
       setRegenerating(true);
       
@@ -65,11 +65,9 @@ export default function CalendarTokenManager() {
     }
   };
 
-  const handleDisable = async () => {
-    if (!confirm('Tem certeza? Você não conseguirá acessar o calendário iCal até gerar um novo token.')) {
-      return;
-    }
+  const handleDisable = () => setConfirmAction('disable');
 
+  const doDisable = async () => {
     try {
       setLoading(true);
       
@@ -227,6 +225,23 @@ export default function CalendarTokenManager() {
           </button>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={!!confirmAction}
+        title={confirmAction === 'regenerate' ? 'Regenerar token' : 'Desabilitar token'}
+        confirmText={confirmAction === 'regenerate' ? 'Regenerar' : 'Desabilitar'}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          const action = confirmAction;
+          setConfirmAction(null);
+          if (action === 'regenerate') doRegenerate();
+          else doDisable();
+        }}
+      >
+        <p>{confirmAction === 'regenerate'
+          ? 'O token anterior deixará de funcionar. Calendários assinados precisarão do novo link.'
+          : 'Você não conseguirá acessar o calendário iCal até gerar um novo token.'}</p>
+      </ConfirmModal>
     </div>
   );
 }

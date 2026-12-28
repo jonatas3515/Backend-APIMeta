@@ -10,6 +10,8 @@ import { buildInternalUrl } from '../lib/router';
 import { validateInternalNotificationRoute } from '../lib/notificationHelpers';
 import ExportButtons from './ExportButtons';
 import { useAuth } from '../lib/useAuth';
+import { useToast } from '../lib/useToast';
+import ConfirmModal from './ConfirmModal';
 import { exportAgendaPdf, exportAgendaExcel } from '../lib/export';
 import CaseCalendarSync from './CaseCalendarSync';
 import CalendarConnectionNotice from './CalendarConnectionNotice';
@@ -17,7 +19,9 @@ import NavIcon from './NavIcons';
 
 export default function AgendaPanel() {
   const { office } = useAuth();
+  const { addToast } = useToast();
   const router = useRouter();
+  const [confirmRegenIcal, setConfirmRegenIcal] = useState(false);
   const [activeTab, setActiveTab] = useState('today');
   const [agenda, setAgenda] = useState({});
   const [summary, setSummary] = useState(null);
@@ -100,7 +104,7 @@ export default function AgendaPanel() {
       setSummary((data && data.summary) || '');
     } catch (error) {
       console.error('[AGENDA] Erro ao gerar resumo:', error);
-      alert('Erro ao gerar resumo');
+      addToast('Erro ao gerar resumo', 'error');
     } finally {
       setGeneratingSummary(false);
     }
@@ -109,7 +113,7 @@ export default function AgendaPanel() {
   const copyToClipboard = () => {
     if (summary) {
       navigator.clipboard.writeText(summary);
-      alert('Resumo copiado!');
+      addToast('Resumo copiado!', 'success');
     }
   };
 
@@ -132,7 +136,7 @@ export default function AgendaPanel() {
         body: JSON.stringify({ provider: 'google', days: 60 })
       });
       const failedNote = data.failedCount > 0 ? ` (${data.failedCount} falha(s))` : '';
-      alert(`${data.syncedCount || 0} prazo(s)/evento(s) sincronizados com o Google Calendar${failedNote}.`);
+      addToast(`${data.syncedCount || 0} prazo(s)/evento(s) sincronizados com o Google Calendar${failedNote}.`, data.failedCount > 0 ? 'error' : 'success');
     } catch (error) {
       console.error('[AGENDA] Erro na sincronização em lote:', error);
       setApiError('Erro na sincronização em lote. Verifique a conexão com o Google Calendar.');
@@ -152,13 +156,13 @@ export default function AgendaPanel() {
 
   const handleCopyIcal = () => {
     if (icalUrl) {
-      navigator.clipboard.writeText(icalUrl).then(() => alert('Link iCal copiado!'));
+      navigator.clipboard.writeText(icalUrl).then(() => addToast('Link iCal copiado!', 'success'));
     }
   };
 
-  const handleRegenerateIcal = async () => {
-    if (!confirm('Gerar novo link iCal? O link antigo será invalidado.')) return;
+  const handleRegenerateIcal = () => setConfirmRegenIcal(true);
 
+  const doRegenerateIcal = async () => {
     try {
       const data = await apiJson('/api/calendar-integrations/ical-token', {
         method: 'POST'
@@ -167,7 +171,7 @@ export default function AgendaPanel() {
       setIcalUrl((data && data.icalUrl) || '');
     } catch (error) {
       console.error('[AGENDA] Erro ao gerar iCal:', error);
-      alert('Erro ao gerar link iCal');
+      addToast('Erro ao gerar link iCal', 'error');
     }
   };
 
@@ -253,7 +257,7 @@ export default function AgendaPanel() {
       setApiError(`${success} sincronizado(s), ${failed} falha(s). Verifique a conexão com o Google Calendar.`);
     } else {
       setApiError(null);
-      alert(`${success} prazo(s) sincronizado(s) com sucesso.`);
+      addToast(`${success} prazo(s) sincronizado(s) com sucesso.`, 'success');
     }
   };
 
@@ -616,6 +620,16 @@ export default function AgendaPanel() {
           </p>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmRegenIcal}
+        title="Gerar novo link iCal"
+        confirmText="Gerar novo link"
+        onCancel={() => setConfirmRegenIcal(false)}
+        onConfirm={() => { setConfirmRegenIcal(false); doRegenerateIcal(); }}
+      >
+        <p>O link iCal atual será <strong>invalidado</strong>. Calendários que o utilizam precisarão ser atualizados com o novo link.</p>
+      </ConfirmModal>
     </div>
   );
 }

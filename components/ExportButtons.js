@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import NavIcon from './NavIcons';
+import { useToast } from '../lib/useToast';
 
 export default function ExportButtons({ onPdf, onExcel, disabled = false, className = '' }) {
+  const { addToast } = useToast();
   const [loading, setLoading] = useState(null);
 
   const handle = async (type, fn) => {
@@ -10,7 +12,7 @@ export default function ExportButtons({ onPdf, onExcel, disabled = false, classN
       await fn();
     } catch (err) {
       console.error(`[EXPORT] Erro ao gerar ${type}:`, err);
-      alert(`Não foi possível exportar. Tente novamente.\nErro: ${err.message || 'desconhecido'}`);
+      addToast(`Não foi possível exportar: ${err.message || 'erro desconhecido'}`, 'error');
     } finally {
       setLoading(null);
     }

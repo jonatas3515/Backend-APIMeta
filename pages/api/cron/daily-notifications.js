@@ -14,12 +14,13 @@ const supabase = SUPABASE_URL && SUPABASE_SERVICE_KEY
   : null;
 
 /**
- * Retorna componentes da data/hora atual no fuso horário do Brasil
+ * Retorna componentes da data/hora atual no fuso horário informado
+ * (default: fuso da Bahia — comportamento legado).
  */
-function getBrazilDateTime() {
+function getBrazilDateTime(timeZone = TIMEZONE) {
   const now = new Date();
   const formatter = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TIMEZONE,
+    timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -130,12 +131,13 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true, recipients: 0, message: 'Nenhum escritório com whatsapp_alerts_phone configurado' });
     }
 
-    // Nomes dos escritórios para as assinaturas das mensagens
+    // Nomes e fusos dos escritórios — datas locais por escritório
     const { data: offices } = await supabase
       .from('offices')
-      .select('id, name')
+      .select('id, name, notify_timezone')
       .in('id', recipients.map(r => r.office_id));
     const officeNames = Object.fromEntries((offices || []).map(o => [o.id, o.name]));
+    const officeTimezones = Object.fromEntries((offices || []).map(o => [o.id, o.notify_timezone || TIMEZONE]));
 
     const brazil = getBrazilDateTime();
     const results = {
@@ -161,12 +163,14 @@ export default async function handler(req, res) {
       const assistantForense = `_Assistente Forense ${officeName}_`;
       const eveSignature = `_Mensagem automática gerada pelo Assistente ${officeName} para preparação prévia._`;
       const logBase = { office: officeTag, phone: recipient.phone };
+      // Datas calculadas no fuso configurado do escritório
+      const local = getBrazilDateTime(officeTimezones[recipient.office_id]);
 
       // =========================================================================
       // 1. LEMBRETE DE VÉSPERA (D-1) — 12:00
       // =========================================================================
       if (shouldRunEve) {
-        const lockKey = `cron_eve:${brazil.tomorrowStr}`;
+        const lockKey = `cron_eve:${local.tomorrowStr}`;
         let canSend = true;
 
         if (!bypassLock) {
@@ -180,7 +184,7 @@ export default async function handler(req, res) {
 
           if (alreadySent && alreadySent.length > 0) {
             canSend = false;
-            results.actions.push({ routine: 'eve', status: 'skipped_already_sent', date: brazil.tomorrowStr, ...logBase });
+            results.actions.push({ routine: 'eve', status: 'skipped_already_sent', date: local.tomorrowStr, ...logBase });
           }
         }
 
@@ -189,7 +193,7 @@ export default async function handler(req, res) {
             .from('cases')
             .select('*')
             .eq('office_id', recipient.office_id)
-            .eq('deadline_date', brazil.tomorrowStr)
+            .eq('deadline_date', local.tomorrowStr)
             .neq('status', 'encerrado')
             .order('created_at', { ascending: true });
 
@@ -197,7 +201,7 @@ export default async function handler(req, res) {
 
           if (casesTomorrow && casesTomorrow.length > 0) {
             const itemsList = casesTomorrow.map((c, i) => formatCaseItem(c, i)).join('\n\n');
-            const messageText = `⚖️ *LEMBRETE DE VÉSPERA — Compromissos de Amanhã (${brazil.formattedTomorrow})*
+            const messageText = `⚖️ *LEMBRETE DE VÉSPERA — Compromissos de Amanhã (${local.formattedTomorrow})*
 
 Olá! Você possui *${casesTomorrow.length}* compromisso(s) previsto(s) para amanhã:
 
@@ -219,9 +223,9 @@ ${eveSignature}`;
               created_by: 'daily_cron'
             }]);
 
-            results.actions.push({ routine: 'eve', status: 'sent', count: casesTomorrow.length, date: brazil.tomorrowStr, ...logBase });
+            results.actions.push({ routine: 'eve', status: 'sent', count: casesTomorrow.length, date: local.tomorrowStr, ...logBase });
           } else {
-            results.actions.push({ routine: 'eve', status: 'no_events', date: brazil.tomorrowStr, ...logBase });
+            results.actions.push({ routine: 'eve', status: 'no_events', date: local.tomorrowStr, ...logBase });
           }
         }
       }
@@ -230,7 +234,7 @@ ${eveSignature}`;
       // 2. LEMBRETE DO DIA (D) — 07:00
       // =========================================================================
       if (shouldRunDay) {
-        const lockKey = `cron_day:${brazil.todayStr}`;
+        const lockKey = `cron_day:${local.todayStr}`;
         let canSend = true;
 
         if (!bypassLock) {
@@ -244,7 +248,7 @@ ${eveSignature}`;
 
           if (alreadySent && alreadySent.length > 0) {
             canSend = false;
-            results.actions.push({ routine: 'day', status: 'skipped_already_sent', date: brazil.todayStr, ...logBase });
+            results.actions.push({ routine: 'day', status: 'skipped_already_sent', date: local.todayStr, ...logBase });
           }
         }
 
@@ -253,7 +257,7 @@ ${eveSignature}`;
             .from('cases')
             .select('*')
             .eq('office_id', recipient.office_id)
-            .eq('deadline_date', brazil.todayStr)
+            .eq('deadline_date', local.todayStr)
             .neq('status', 'encerrado')
             .order('created_at', { ascending: true });
 
@@ -261,7 +265,7 @@ ${eveSignature}`;
 
           if (casesToday && casesToday.length > 0) {
             const itemsList = casesToday.map((c, i) => formatCaseItem(c, i)).join('\n\n');
-            const messageText = `⚖️ *BOM DIA! — Agenda de Hoje (${brazil.formattedToday})*
+            const messageText = `⚖️ *BOM DIA! — Agenda de Hoje (${local.formattedToday})*
 
 Seus compromissos forenses previstos para hoje:
 
@@ -284,9 +288,9 @@ ${assistantForense}`;
               created_by: 'daily_cron'
             }]);
 
-            results.actions.push({ routine: 'day', status: 'sent', count: casesToday.length, date: brazil.todayStr, ...logBase });
+            results.actions.push({ routine: 'day', status: 'sent', count: casesToday.length, date: local.todayStr, ...logBase });
           } else {
-            results.actions.push({ routine: 'day', status: 'no_events', date: brazil.todayStr, ...logBase });
+            results.actions.push({ routine: 'day', status: 'no_events', date: local.todayStr, ...logBase });
           }
         }
       }
@@ -295,7 +299,7 @@ ${assistantForense}`;
       // 3. LEMBRETE DE ANIVERSÁRIO DO DIA — 09:00
       // =========================================================================
       if (shouldRunBday) {
-        const lockKey = `cron_bday:${brazil.todayStr}`;
+        const lockKey = `cron_bday:${local.todayStr}`;
         let canSend = true;
 
         if (!bypassLock) {
@@ -309,7 +313,7 @@ ${assistantForense}`;
 
           if (alreadySent && alreadySent.length > 0) {
             canSend = false;
-            results.actions.push({ routine: 'bday', status: 'skipped_already_sent', date: brazil.todayStr, ...logBase });
+            results.actions.push({ routine: 'bday', status: 'skipped_already_sent', date: local.todayStr, ...logBase });
           }
         }
 
@@ -323,7 +327,7 @@ ${assistantForense}`;
 
           if (convErr) throw convErr;
 
-          const currentYear = parseInt(brazil.todayStr.slice(0, 4), 10);
+          const currentYear = parseInt(local.todayStr.slice(0, 4), 10);
           const bdayClients = [];
 
           (convs || []).forEach(c => {
@@ -332,7 +336,7 @@ ${assistantForense}`;
             const parts = rawDate.split('-');
             if (parts.length >= 3) {
               const clientMonthDay = `${parts[1]}-${parts[2]}`;
-              if (clientMonthDay === brazil.monthDay) {
+              if (clientMonthDay === local.monthDay) {
                 const birthYear = parseInt(parts[0], 10);
                 const age = birthYear && birthYear > 1900 ? currentYear - birthYear : null;
                 bdayClients.push({
@@ -351,7 +355,7 @@ ${assistantForense}`;
               return `${i + 1}. 👤 *${b.name}*${ageText}\n   📱 WhatsApp: ${b.phone}`;
             }).join('\n\n');
 
-            const messageText = `🎂 *LEMBRETE DE ANIVERSÁRIO — Hoje (${brazil.formattedToday})*
+            const messageText = `🎂 *LEMBRETE DE ANIVERSÁRIO — Hoje (${local.formattedToday})*
 
 Olá! Hoje temos *${bdayClients.length}* cliente(s) completando aniversário:
 
@@ -378,7 +382,7 @@ ${assistantSignature}`;
 
             results.actions.push({ routine: 'bday', status: 'sent', count: bdayClients.length, clients: bdayClients.map(c => c.name), ...logBase });
           } else {
-            results.actions.push({ routine: 'bday', status: 'no_birthdays_today', date: brazil.todayStr, ...logBase });
+            results.actions.push({ routine: 'bday', status: 'no_birthdays_today', date: local.todayStr, ...logBase });
           }
         }
       }

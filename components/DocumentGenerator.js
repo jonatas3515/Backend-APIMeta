@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { maskField, formatPhone } from '../lib/formatters';
+import { useToast } from '../lib/useToast';
 import NavIcon from './NavIcons';
 
 export default function DocumentGenerator({ conversation }) {
+  const { addToast } = useToast();
   const [templates, setTemplates] = useState([]);
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [formData, setFormData] = useState({});
@@ -46,7 +48,7 @@ export default function DocumentGenerator({ conversation }) {
       setDocument(data.document);
     } catch (error) {
       console.error('Erro ao gerar documento:', error);
-      alert(error.message || 'Erro ao gerar documento');
+      addToast(error.message || 'Erro ao gerar documento', 'error');
     } finally {
       setLoading(false);
     }
@@ -54,7 +56,7 @@ export default function DocumentGenerator({ conversation }) {
 
   const handleCopy = () => {
     navigator.clipboard.writeText(document);
-    alert('Documento copiado!');
+    addToast('Documento copiado!', 'success');
   };
 
   const selectedTemplateData = templates.find(t => t.id === selectedTemplate);

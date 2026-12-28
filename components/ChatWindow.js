@@ -21,6 +21,8 @@ import { FUNNEL_STAGES, normalizeFunnelStage } from '../lib/funnelStages';
 import { sortMessagesBySequence } from '../lib/messageMeta';
 import { resolveMediaKind, getFileExtension, normalizeWhatsAppMime, MEDIA_MAX_BYTES } from '../lib/mediaKind';
 import LinkifiedText, { collectUrlsFromMessages } from './LinkifiedText';
+import { useToast } from '../lib/useToast';
+import ConfirmModal from './ConfirmModal';
 
 function hashId(value) {
   let h = 0xdeadbeef;
@@ -54,6 +56,8 @@ function formatDateLabel(date) {
 }
 
 export default function ChatWindow({ conversation, onConversationUpdate, onBack }) {
+  const { addToast } = useToast();
+  const [confirmDeleteMsgs, setConfirmDeleteMsgs] = useState(false);
   const [activePanel, setActivePanel] = useState('');
   const topBarRef = useRef(null);
   const [messages, setMessages] = useState([]);
@@ -684,7 +688,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
       onConversationUpdate();
     } catch (error) {
       console.error('Erro ao pausar bot:', error);
-      alert('Erro ao pausar bot');
+      addToast('Erro ao pausar bot', 'error');
     }
   };
 
@@ -706,7 +710,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
       onConversationUpdate();
     } catch (error) {
       console.error('Erro ao reativar bot:', error);
-      alert('Erro ao reativar bot');
+      addToast('Erro ao reativar bot', 'error');
     }
   };
 
@@ -731,7 +735,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
       if (onConversationUpdate) onConversationUpdate();
     } catch (error) {
       console.error('Erro ao bloquear telemarketing:', error);
-      alert('Erro ao bloquear telemarketing');
+      addToast('Erro ao bloquear telemarketing', 'error');
     }
   };
 
@@ -753,7 +757,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
       if (onConversationUpdate) onConversationUpdate();
     } catch (error) {
       console.error('Erro ao desbloquear:', error);
-      alert('Erro ao desbloquear');
+      addToast('Erro ao desbloquear', 'error');
     }
   };
 
@@ -769,7 +773,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
       onConversationUpdate();
     } catch (error) {
       console.error('Erro ao alterar sigilo:', error);
-      alert('Erro ao alterar sigilo');
+      addToast('Erro ao alterar sigilo', 'error');
     } finally {
       setSavingConfidential(false);
     }
@@ -785,7 +789,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
       onConversationUpdate();
     } catch (error) {
       console.error('Erro ao salvar notas:', error);
-      alert('Erro ao salvar notas');
+      addToast('Erro ao salvar notas', 'error');
     } finally {
       setSavingNotes(false);
     }
@@ -879,10 +883,12 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
     });
   };
 
-  const deleteSelectedMessages = async () => {
+  const deleteSelectedMessages = () => {
     if (selectedMessages.size === 0) return;
-    if (!confirm(`Deseja excluir ${selectedMessages.size} mensagem(ns)?`)) return;
+    setConfirmDeleteMsgs(true);
+  };
 
+  const doDeleteSelectedMessages = async () => {
     try {
       const { error } = await supabase
         .from('messages')
@@ -896,7 +902,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
       setSelectionMode(false);
     } catch (err) {
       console.error('[CHAT] Erro ao excluir mensagens:', err);
-      alert('Erro ao excluir mensagens');
+      addToast('Erro ao excluir mensagens', 'error');
     }
   };
 
@@ -945,7 +951,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
       setIsRecording(true);
     } catch (error) {
       console.error('Erro ao iniciar gravação:', error);
-      alert('Erro ao acessar microfone. Verifique as permissões.');
+      addToast('Erro ao acessar microfone. Verifique as permissões.', 'error');
     }
   };
 
@@ -2059,6 +2065,16 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
         conversationId={conversation?.id}
         onSuccess={handleCaseLinked}
       />
+
+      <ConfirmModal
+        isOpen={confirmDeleteMsgs}
+        title="Excluir mensagens"
+        confirmText="Excluir"
+        onCancel={() => setConfirmDeleteMsgs(false)}
+        onConfirm={() => { setConfirmDeleteMsgs(false); doDeleteSelectedMessages(); }}
+      >
+        <p>Deseja excluir <strong>{selectedMessages.size}</strong> mensagem(ns) selecionada(s)? Esta ação não pode ser desfeita.</p>
+      </ConfirmModal>
     </div>
   );
 }

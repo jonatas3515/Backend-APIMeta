@@ -1,14 +1,9 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { useToast } from '../lib/useToast';
+import { LEGAL_AREAS, getLegalAreaLabel, normalizeLegalArea } from '../lib/legalAreas';
+import ConfirmModal from './ConfirmModal';
 import NavIcon from './NavIcons';
-
-const LEGAL_AREAS = [
-  'Direito Trabalhista',
-  'Direito Previdenciário',
-  'Direito Civil',
-  'Direito do Consumidor',
-  'Direito Administrativo'
-];
 
 const CASE_TYPES = [
   'Licença Prêmio',
@@ -31,7 +26,9 @@ const FUNNEL_STAGES = [
 ];
 
 export default function LegalRoutinesManager() {
+  const { addToast } = useToast();
   const [routines, setRoutines] = useState([]);
+  const [pendingDelete, setPendingDelete] = useState(null); // routine id
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -85,7 +82,7 @@ export default function LegalRoutinesManager() {
 
   const handleSaveRoutine = async () => {
     if (!formData.name || !formData.legal_area) {
-      alert('Nome e área jurídica são obrigatórios');
+      addToast('Nome e área jurídica são obrigatórios', 'error');
       return;
     }
 
@@ -120,19 +117,19 @@ export default function LegalRoutinesManager() {
       fetchRoutines();
     } catch (error) {
       console.error('[ROUTINES] Erro ao salvar:', error);
-      alert('Erro ao salvar rotina');
+      addToast('Erro ao salvar rotina', 'error');
     }
   };
 
   const handleEditRoutine = (routine) => {
     setEditingRoutine(routine);
-    setFormData(routine);
+    setFormData({ ...routine, legal_area: normalizeLegalArea(routine.legal_area) || routine.legal_area });
     setShowForm(true);
   };
 
-  const handleDeleteRoutine = async (id) => {
-    if (!confirm('Tem certeza que deseja deletar esta rotina?')) return;
+  const handleDeleteRoutine = (id) => setPendingDelete(id);
 
+  const doDeleteRoutine = async (id) => {
     try {
       const { error } = await supabase
         .from('legal_routines')
@@ -143,7 +140,7 @@ export default function LegalRoutinesManager() {
       fetchRoutines();
     } catch (error) {
       console.error('[ROUTINES] Erro ao deletar:', error);
-      alert('Erro ao deletar rotina');
+      addToast('Erro ao deletar rotina', 'error');
     }
   };
 
@@ -212,7 +209,7 @@ export default function LegalRoutinesManager() {
             >
               <option value="">Selecione a área jurídica</option>
               {LEGAL_AREAS.map(area => (
-                <option key={area} value={area}>{area}</option>
+                <option key={area.value} value={area.value}>{area.label}</option>
               ))}
             </select>
             <select
@@ -355,7 +352,7 @@ export default function LegalRoutinesManager() {
               <div className="flex gap-3 mb-3">
                 {routine.legal_area && (
                   <span className="text-xs px-2 py-1 nc-badge nc-badge-blue rounded">
-                    {routine.legal_area}
+                    {getLegalAreaLabel(routine.legal_area)}
                   </span>
                 )}
                 {routine.case_type && (
@@ -390,6 +387,16 @@ export default function LegalRoutinesManager() {
           ))}
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={!!pendingDelete}
+        title="Excluir rotina"
+        confirmText="Excluir"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => { const id = pendingDelete; setPendingDelete(null); doDeleteRoutine(id); }}
+      >
+        <p>Tem certeza que deseja deletar esta rotina? A rotina será desativada e deixará de aparecer nas listas.</p>
+      </ConfirmModal>
     </div>
   );
 }

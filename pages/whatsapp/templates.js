@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { apiJson } from '../../lib/apiClient';
+import ConfirmModal from '../../components/ConfirmModal';
 import WhatsAppTemplateList from '../../components/WhatsAppTemplateList';
 import WhatsAppTemplateForm from '../../components/WhatsAppTemplateForm';
 
 export default function WhatsAppTemplatesPage() {
   const [templates, setTemplates] = useState([]);
+  const [pendingDelete, setPendingDelete] = useState(null); // template id
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -26,8 +28,11 @@ export default function WhatsAppTemplatesPage() {
     fetchTemplates();
   }, []);
 
-  async function handleDelete(id) {
-    if (!confirm('Confirma exclusão do template?')) return;
+  function handleDelete(id) {
+    setPendingDelete(id);
+  }
+
+  async function doDelete(id) {
     try {
       await apiJson(`/api/whatsapp/templates/${id}`, { method: 'DELETE' });
       fetchTemplates();
@@ -72,6 +77,16 @@ export default function WhatsAppTemplatesPage() {
       ) : (
         <WhatsAppTemplateList templates={templates} onDelete={handleDelete} />
       )}
+
+      <ConfirmModal
+        isOpen={!!pendingDelete}
+        title="Excluir template"
+        confirmText="Excluir"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => { const id = pendingDelete; setPendingDelete(null); doDelete(id); }}
+      >
+        <p>Confirma a exclusão deste template de WhatsApp? Esta ação não pode ser desfeita.</p>
+      </ConfirmModal>
     </div>
   );
 }

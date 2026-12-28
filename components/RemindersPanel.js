@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { apiCall } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
+import { useToast } from '../lib/useToast';
+import ConfirmModal from './ConfirmModal';
 import NavIcon from './NavIcons';
 
 const REMINDER_TYPES = [
@@ -13,6 +15,8 @@ const REMINDER_TYPES = [
 ];
 
 export default function RemindersPanel({ conversation }) {
+  const { addToast } = useToast();
+  const [pendingDelete, setPendingDelete] = useState(null); // reminder id
   const [reminders, setReminders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -59,7 +63,7 @@ export default function RemindersPanel({ conversation }) {
       fetchReminders();
     } catch (error) {
       console.error('Erro ao criar lembrete:', error);
-      alert('Erro ao criar lembrete');
+      addToast('Erro ao criar lembrete', 'error');
     } finally {
       setLoading(false);
     }
@@ -72,16 +76,16 @@ export default function RemindersPanel({ conversation }) {
         body: JSON.stringify({ id, send_now: true })
       });
       fetchReminders();
-      alert('Mensagem enviada agora!');
+      addToast('Mensagem enviada agora!', 'success');
     } catch (error) {
       console.error('Erro ao enviar:', error);
-      alert('Erro ao enviar mensagem');
+      addToast('Erro ao enviar mensagem', 'error');
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('Deseja excluir este lembrete?')) return;
-    
+  const handleDelete = (id) => setPendingDelete(id);
+
+  const doDelete = async (id) => {
     try {
       await apiCall(`/api/reminders?id=${id}`, { method: 'DELETE' });
       fetchReminders();
@@ -203,6 +207,16 @@ export default function RemindersPanel({ conversation }) {
           )}
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={!!pendingDelete}
+        title="Excluir lembrete"
+        confirmText="Excluir"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => { const id = pendingDelete; setPendingDelete(null); doDelete(id); }}
+      >
+        <p>Deseja excluir este lembrete? Esta ação não pode ser desfeita.</p>
+      </ConfirmModal>
     </div>
   );
 }

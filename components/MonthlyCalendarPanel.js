@@ -8,19 +8,9 @@ import { normalizeLegalArea } from '../lib/legalAreas';
 import AgendaPanel from './AgendaPanel';
 import { parseDateOnlyLocal } from '../lib/dateOnly';
 import { buildBirthdayDefault } from '../lib/officeDefaults';
+import { namedHolidaysForYear } from '../lib/legalDeadlineCalendar';
 import NavIcon from './NavIcons';
 
-const FERIADOS = {
-  '01-01': 'Confraternização Universal',
-  '04-21': 'Tiradentes',
-  '05-01': 'Dia do Trabalhador',
-  '09-07': 'Independência do Brasil',
-  '10-12': 'Nossa Senhora Aparecida',
-  '11-02': 'Finados',
-  '11-15': 'Proclamação da República',
-  '11-20': 'Consciência Negra',
-  '12-25': 'Natal'
-};
 
 const MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const WEEK_DAYS = ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
@@ -199,16 +189,18 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
   const selectedDeadlines = deadlinesByDay[selectedKey] || [];
   const selectedBirthdays = birthdaysByDay[selectedBdayKey] || [];
 
+  const feriadosAno = useMemo(() => namedHolidaysForYear(year), [year]);
+
   const monthFeriados = useMemo(() => {
     const list = [];
-    Object.entries(FERIADOS).forEach(([mmdd, name]) => {
-      const [m, d] = mmdd.split('-').map(Number);
+    Object.entries(feriadosAno).forEach(([iso, name]) => {
+      const [, m, d] = iso.split('-').map(Number);
       if (m - 1 === month) {
         list.push({ day: d, name });
       }
     });
     return list.sort((a, b) => a.day - b.day);
-  }, [month]);
+  }, [feriadosAno, month]);
 
   const handleMarcarCumprido = async (caseItem) => {
     try {
@@ -325,7 +317,7 @@ export default function MonthlyCalendarPanel({ initialView = 'unificado' }) {
                     if (!day) return <div key={`e-${idx}`} className="min-h-[46px] sm:min-h-[85px] bg-gray-800/20 rounded-lg border border-transparent" />;
                     const key = `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`;
                     const bdayKey = `${day.getMonth()}-${day.getDate()}`;
-                    const feriado = FERIADOS[`${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`];
+                    const feriado = feriadosAno[`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`];
                     const dayCases = deadlinesByDay[key] || [];
                     const dayBdays = birthdaysByDay[bdayKey] || [];
                     const isToday = key === todayKey;

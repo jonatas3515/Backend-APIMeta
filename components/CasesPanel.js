@@ -26,6 +26,7 @@ import CaseInsightsPanel from './CaseInsightsPanel';
 import ConversationSelectorModal from './ConversationSelectorModal';
 import CaseDecisionExtractorModal from './CaseDecisionExtractorModal';
 import CaseFinalizeModal from './CaseFinalizeModal';
+import ConfirmModal from './ConfirmModal';
 import SubscriptionModal from './SubscriptionModal';
 import { canAccessFeature } from '../lib/plans';
 import { parseCaseFee, calculateFeeAmount, serializeFeeIntoNotes, stripFeeFromNotes, getCaseFeeInstallments, getCaseFeeFinancials } from '../lib/caseFeeHelper';
@@ -84,6 +85,7 @@ export default function CasesPanel({ notice }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null); // { kind: 'deleteCase'|'clearDeadline', id }
   const [linking, setLinking] = useState(false);
   const [unlinking, setUnlinking] = useState(false);
   const [actionMessage, setActionMessage] = useState(null);
@@ -597,7 +599,11 @@ export default function CasesPanel({ notice }) {
       return false;
     }
 
-    if (!confirm('Tem certeza que deseja excluir fisicamente este caso? Esta ação será registrada em auditoria.')) return false;
+    setConfirmAction({ kind: 'deleteCase', id });
+    return true;
+  };
+
+  const doDeleteCase = async (id) => {
     if (deleting) return false;
 
     setDeleting(id);
@@ -1367,7 +1373,7 @@ export default function CasesPanel({ notice }) {
           hasAiAccess={canUseAi}
           onOpenRequest={() => {
             if (!selectedCase.conversation_id) {
-              alert('Caso sem conversa vinculada. Vincule uma conversa antes de solicitar documentos.');
+              addToast('Caso sem conversa vinculada. Vincule uma conversa antes de solicitar documentos.', 'error');
               return;
             }
             setRequestCase(selectedCase);
@@ -1765,10 +1771,9 @@ export default function CasesPanel({ notice }) {
                               {canEdit && daysLeft !== null && daysLeft < 0 && (
                                 <button
                                   type="button"
-                                  onClick={async (e) => {
+                                  onClick={(e) => {
                                     e.stopPropagation();
-                                    if (!confirm(`Deseja marcar este prazo/audiência de "${caseItem.title}" como concluído e limpar a data? O processo continuará ativo.`)) return;
-                                    await handleClearDeadline(caseItem.id);
+                                    setConfirmAction({ kind: 'clearDeadline', id: caseItem.id, title: caseItem.title });
                                   }}
                                   className="mt-1 text-[11px] font-semibold nc-badge nc-badge-emerald hover:brightness-110 px-2 py-0.5 rounded block w-fit"
                                   title="Marcar audiência/prazo como realizado e limpar data"
@@ -1869,6 +1874,26 @@ export default function CasesPanel({ notice }) {
         open={showSubscription}
         onClose={() => setShowSubscription(false)}
       />
+
+      <ConfirmModal
+        isOpen={!!confirmAction}
+        title={confirmAction?.kind === 'deleteCase' ? 'Excluir caso permanentemente' : 'Concluir prazo/audiência'}
+        confirmText={confirmAction?.kind === 'deleteCase' ? 'Excluir definitivamente' : 'Marcar como concluído'}
+        loading={confirmAction?.kind === 'deleteCase' && !!deleting}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          const action = confirmAction;
+          setConfirmAction(null);
+          if (action.kind === 'deleteCase') doDeleteCase(action.id);
+          else handleClearDeadline(action.id);
+        }}
+      >
+        {confirmAction?.kind === 'deleteCase' ? (
+          <p>Tem certeza que deseja excluir fisicamente este caso? Todos os dados serão removidos e esta ação será <strong>registrada em auditoria</strong>.</p>
+        ) : (
+          <p>Deseja marcar o prazo/audiência de <strong>"{confirmAction?.title}"</strong> como concluído e limpar a data? O processo continuará ativo.</p>
+        )}
+      </ConfirmModal>
     </div>
   );
 }

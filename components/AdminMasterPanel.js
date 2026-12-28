@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/router';
 import { apiJson } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
+import ConfirmModal from './ConfirmModal';
 import { useThemeMode } from '../lib/themeMode';
 import NavIcon from './NavIcons';
 import { safeError } from '../lib/safeLogger';
@@ -68,6 +69,7 @@ export default function AdminMasterPanel() {
   const [modelos, setModelos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionMsg, setActionMsg] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null); // { kind: 'office'|'cupom'|'modelo', id, label }
 
   // Modais de Escritório
   const [modalOfficeForm, setModalOfficeForm] = useState(false);
@@ -194,8 +196,11 @@ export default function AdminMasterPanel() {
     }
   };
 
-  const handleDeleteOffice = async (id, name) => {
-    if (!confirm(`Deseja realmente excluir o escritório "${name}"? Esta ação é irreversível.`)) return;
+  const handleDeleteOffice = (id, name) => {
+    setPendingDelete({ kind: 'office', id, label: name });
+  };
+
+  const doDeleteOffice = async (id) => {
     try {
       await apiJson(`/api/admin/offices?id=${id}`, { method: 'DELETE' });
       showFeedback('success', 'Escritório excluído com sucesso!');
@@ -314,8 +319,11 @@ export default function AdminMasterPanel() {
     }
   };
 
-  const handleDeleteCupom = async (id) => {
-    if (!confirm('Deseja excluir este cupom?')) return;
+  const handleDeleteCupom = (id) => {
+    setPendingDelete({ kind: 'cupom', id });
+  };
+
+  const doDeleteCupom = async (id) => {
     try {
       await apiJson(`/api/admin/cupons?id=${id}`, { method: 'DELETE' });
       showFeedback('success', 'Cupom excluído!');
@@ -471,8 +479,11 @@ export default function AdminMasterPanel() {
     }
   };
 
-  const handleDeleteModelo = async (id) => {
-    if (!confirm('Deseja excluir este modelo?')) return;
+  const handleDeleteModelo = (id) => {
+    setPendingDelete({ kind: 'modelo', id });
+  };
+
+  const doDeleteModelo = async (id) => {
     try {
       await apiJson(`/api/admin/modelos?id=${id}`, { method: 'DELETE' });
       showFeedback('success', 'Modelo excluído com sucesso!');
@@ -2719,6 +2730,26 @@ export default function AdminMasterPanel() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={!!pendingDelete}
+        title={pendingDelete?.kind === 'office' ? 'Excluir escritório' : pendingDelete?.kind === 'cupom' ? 'Excluir cupom' : 'Excluir modelo'}
+        confirmText="Excluir"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          const { kind, id } = pendingDelete;
+          setPendingDelete(null);
+          if (kind === 'office') doDeleteOffice(id);
+          else if (kind === 'cupom') doDeleteCupom(id);
+          else doDeleteModelo(id);
+        }}
+      >
+        {pendingDelete?.kind === 'office' ? (
+          <p>Deseja realmente excluir o escritório <strong>"{pendingDelete?.label}"</strong>? Esta ação é <strong>irreversível</strong>.</p>
+        ) : (
+          <p>Deseja excluir {pendingDelete?.kind === 'cupom' ? 'este cupom' : 'este modelo'}? Esta ação não pode ser desfeita.</p>
+        )}
+      </ConfirmModal>
     </div>
   );
 }

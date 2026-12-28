@@ -1,11 +1,18 @@
 import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
+import { useAuth } from '../lib/useAuth';
+import { useToast } from '../lib/useToast';
+import ConfirmModal from './ConfirmModal';
 import NavIcon from './NavIcons';
 
 const DOC_TYPES = ['modelo_peca', 'clausula', 'tese', 'checklist', 'jurisprudencia'];
 
 export default function KnowledgeBaseManager() {
+  const { addToast } = useToast();
+  const { profile } = useAuth();
+  const canWrite = profile?.role === 'admin' || profile?.role === 'advogado' || profile?.role === 'master';
   const [documents, setDocuments] = useState([]);
+  const [pendingStatus, setPendingStatus] = useState(null); // { id, status }
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -34,7 +41,7 @@ export default function KnowledgeBaseManager() {
       setDocuments((data && data.documents) || (Array.isArray(data) ? data : []));
     } catch (error) {
       console.error('[KNOWLEDGE] Erro ao listar documentos:', error);
-      alert('Erro ao carregar documentos');
+      addToast('Erro ao carregar documentos', 'error');
     } finally {
       setLoading(false);
     }
@@ -71,7 +78,7 @@ export default function KnowledgeBaseManager() {
       setShowForm(true);
     } catch (error) {
       console.error('[KNOWLEDGE] Erro ao abrir documento:', error);
-      alert('Erro ao carregar documento para revisão');
+      addToast('Erro ao carregar documento para revisão', 'error');
     }
   };
 
@@ -82,7 +89,7 @@ export default function KnowledgeBaseManager() {
 
   const handleSave = async () => {
     if (!form.title || !form.type || !form.content) {
-      alert('Título, tipo e conteúdo são obrigatórios.');
+      addToast('Título, tipo e conteúdo são obrigatórios.', 'error');
       return;
     }
 
@@ -110,24 +117,19 @@ export default function KnowledgeBaseManager() {
       fetchDocuments();
     } catch (error) {
       console.error('[KNOWLEDGE] Erro ao salvar:', error);
-      alert(error.message || 'Erro ao salvar documento');
+      addToast(error.message || 'Erro ao salvar documento', 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleStatusChange = async (id, newStatus) => {
-    if (newStatus === 'aprovado') {
-      const ok = window.confirm(
-        'Aprovar este documento?\n\n' +
-        'Revise anonimização, artigos e jurisprudência antes de aprovar.\n' +
-        'Após a aprovação, ele passará a ser utilizado pelo Assistente IA.'
-      );
-      if (!ok) return;
-    } else {
-      const ok = window.confirm(`Alterar status para ${newStatus}?`);
-      if (!ok) return;
-    }
+  const handleStatusChange = (id, newStatus) => {
+    setPendingStatus({ id, status: newStatus });
+  };
+
+  const confirmStatusChange = async () => {
+    const { id, status: newStatus } = pendingStatus;
+    setPendingStatus(null);
     try {
       await apiJson('/api/knowledge/documents', {
         method: 'PATCH',
@@ -136,7 +138,7 @@ export default function KnowledgeBaseManager() {
       fetchDocuments();
     } catch (error) {
       console.error('[KNOWLEDGE] Erro ao alterar status:', error);
-      alert(error.message || 'Erro ao alterar status');
+      addToast(error.message || 'Erro ao alterar status', 'error');
     }
   };
 
@@ -187,12 +189,14 @@ export default function KnowledgeBaseManager() {
               <option value="revisado">Revisado</option>
               <option value="aprovado">Aprovado</option>
             </select>
-            <button
-              onClick={openCreate}
-              className="flex-1 sm:flex-none px-2.5 py-1.5 nc-btn-accent font-semibold rounded-md text-xs whitespace-nowrap transition inline-flex items-center gap-1"
-            >
-              <NavIcon name="plus" size={12} /> Novo
-            </button>
+            {canWrite && (
+              <button
+                onClick={openCreate}
+                className="flex-1 sm:flex-none px-2.5 py-1.5 nc-btn-accent font-semibold rounded-md text-xs whitespace-nowrap transition inline-flex items-center gap-1"
+              >
+                <NavIcon name="plus" size={12} /> Novo
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -294,38 +298,40 @@ export default function KnowledgeBaseManager() {
                     {doc.chunk_count !== undefined && <span>· {doc.chunk_count} chunks</span>}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5 mt-2 md:mt-0">
-                  {doc.status === 'rascunho' && (
+                {canWrite && (
+                  <div className="flex flex-wrap gap-1.5 mt-2 md:mt-0">
+                    {doc.status === 'rascunho' && (
+                      <button
+                        onClick={() => handleStatusChange(doc.id, 'revisado')}
+                        className="text-xs px-2.5 py-1.5 nc-btn rounded font-semibold inline-flex items-center gap-1"
+                      >
+                        <NavIcon name="check" size={11} /> Marcar revisado
+                      </button>
+                    )}
+                    {doc.status !== 'aprovado' && (
+                      <button
+                        onClick={() => handleStatusChange(doc.id, 'aprovado')}
+                        className="text-xs px-2.5 py-1.5 nc-btn-accent rounded font-semibold inline-flex items-center gap-1"
+                      >
+                        <NavIcon name="check" size={11} /> Aprovar
+                      </button>
+                    )}
+                    {doc.status !== 'rascunho' && (
+                      <button
+                        onClick={() => handleStatusChange(doc.id, 'rascunho')}
+                        className="text-xs px-2.5 py-1.5 nc-btn rounded font-semibold inline-flex items-center gap-1"
+                      >
+                        <NavIcon name="back" size={11} /> Voltar a rascunho
+                      </button>
+                    )}
                     <button
-                      onClick={() => handleStatusChange(doc.id, 'revisado')}
+                      onClick={() => openEdit(doc)}
                       className="text-xs px-2.5 py-1.5 nc-btn rounded font-semibold inline-flex items-center gap-1"
                     >
-                      <NavIcon name="check" size={11} /> Marcar revisado
+                      <NavIcon name="pencil" size={11} /> Editar
                     </button>
-                  )}
-                  {doc.status !== 'aprovado' && (
-                    <button
-                      onClick={() => handleStatusChange(doc.id, 'aprovado')}
-                      className="text-xs px-2.5 py-1.5 nc-btn-accent rounded font-semibold inline-flex items-center gap-1"
-                    >
-                      <NavIcon name="check" size={11} /> Aprovar
-                    </button>
-                  )}
-                  {doc.status !== 'rascunho' && (
-                    <button
-                      onClick={() => handleStatusChange(doc.id, 'rascunho')}
-                      className="text-xs px-2.5 py-1.5 nc-btn rounded font-semibold inline-flex items-center gap-1"
-                    >
-                      <NavIcon name="back" size={11} /> Voltar a rascunho
-                    </button>
-                  )}
-                  <button
-                    onClick={() => openEdit(doc)}
-                    className="text-xs px-2.5 py-1.5 nc-btn rounded font-semibold inline-flex items-center gap-1"
-                  >
-                    <NavIcon name="pencil" size={11} /> Editar
-                  </button>
-                </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-1 max-w-full overflow-hidden mb-2">
@@ -348,6 +354,23 @@ export default function KnowledgeBaseManager() {
           ))}
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={!!pendingStatus}
+        title={pendingStatus?.status === 'aprovado' ? 'Aprovar documento' : 'Alterar status'}
+        confirmText={pendingStatus?.status === 'aprovado' ? 'Aprovar' : 'Confirmar'}
+        onCancel={() => setPendingStatus(null)}
+        onConfirm={confirmStatusChange}
+      >
+        {pendingStatus?.status === 'aprovado' ? (
+          <>
+            <p>Aprovar este documento?</p>
+            <p className="text-xs text-gray-400">Revise anonimização, artigos e jurisprudência antes de aprovar. Após a aprovação, ele passará a ser utilizado pelo Assistente IA.</p>
+          </>
+        ) : (
+          <p>Alterar status para <strong className="text-white">{pendingStatus?.status}</strong>?</p>
+        )}
+      </ConfirmModal>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { getGoogleCalendarIntegration, invalidateCalendarIntegrationCache } from '../lib/calendarIntegrationStatus';
 import { safeError } from '../lib/safeLogger';
+import ConfirmModal from './ConfirmModal';
 import NavIcon from './NavIcons';
 
 export default function CaseCalendarSync({
@@ -14,6 +15,7 @@ export default function CaseCalendarSync({
   const [connected, setConnected] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [status, setStatus] = useState(null);
   const [message, setMessage] = useState(null);
   const [disconnectReason, setDisconnectReason] = useState(null);
@@ -119,9 +121,12 @@ export default function CaseCalendarSync({
     }
   };
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (!eventId || loading) return;
-    if (!confirm('Deseja remover este prazo/evento do Google Calendar? O evento interno não será apagado.')) return;
+    setConfirmDelete(true);
+  };
+
+  const doDelete = async () => {
     setLoading(true);
     setMessage(null);
     try {
@@ -316,6 +321,16 @@ export default function CaseCalendarSync({
           {message.text}
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmDelete}
+        title="Remover do Google Calendar"
+        confirmText="Remover"
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => { setConfirmDelete(false); doDelete(); }}
+      >
+        <p>Deseja remover este prazo/evento do Google Calendar? O evento interno <strong>não</strong> será apagado.</p>
+      </ConfirmModal>
     </div>
   );
 }

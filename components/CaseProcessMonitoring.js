@@ -4,6 +4,7 @@ import { apiJson } from '../lib/apiClient';
 import { DATAJUD_COURTS, getCourtByCode } from '../lib/datajudCourts';
 import CourtTag from '../lib/courtTag';
 import CaseDecisionExtractorModal from './CaseDecisionExtractorModal';
+import ConfirmModal from './ConfirmModal';
 
 const FREQUENCY_OPTIONS = [
   { value: 'manual', label: 'Manual' },
@@ -35,6 +36,7 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
   const [processes, setProcesses] = useState([]);
   const [movements, setMovements] = useState([]);
   const [selectedProcess, setSelectedProcess] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null); // process id
   const [loading, setLoading] = useState(false);
   const [querying, setQuerying] = useState(false);
   const [form, setForm] = useState({ process_number: '', court_code: '', client_role: 'outro', monitoring_frequency: 'manual', is_primary: false });
@@ -216,8 +218,9 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('Remover processo do monitoramento?')) return;
+  const handleDelete = (id) => setPendingDelete(id);
+
+  const doDelete = async (id) => {
     try {
       await apiJson(`/api/case-processes?id=${id}`, { method: 'DELETE' });
       setSelectedProcess(null);
@@ -507,6 +510,16 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
           }}
         />
       )}
+
+      <ConfirmModal
+        isOpen={!!pendingDelete}
+        title="Remover do monitoramento"
+        confirmText="Remover"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => { const id = pendingDelete; setPendingDelete(null); doDelete(id); }}
+      >
+        <p>Remover este processo do monitoramento? Novas movimentações não serão mais capturadas.</p>
+      </ConfirmModal>
     </div>
   );
 }

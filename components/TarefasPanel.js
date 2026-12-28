@@ -5,6 +5,7 @@ import { apiJson } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
 import useRefreshOnFocus from '../lib/useRefreshOnFocus';
 import { daysUntilDateOnly, formatDateOnlyBR } from '../lib/dateOnly';
+import ConfirmModal from './ConfirmModal';
 import NavIcon from './NavIcons';
 
 const PRIORITY_BADGE = {
@@ -48,6 +49,9 @@ export default function TarefasPanel() {
   const [page, setPage] = useState(1);
   const [modal, setModal] = useState(null); // { mode: 'new' | 'edit', form, id }
   const [saving, setSaving] = useState(false);
+  const [cancelPrompt, setCancelPrompt] = useState(null); // task pending cancel-justification
+  const [cancelReason, setCancelReason] = useState('');
+  const [deletePrompt, setDeletePrompt] = useState(null); // task pending physical delete
   const [msg, setMsg] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   useRefreshOnFocus(() => setRefreshKey((key) => key + 1));
@@ -80,13 +84,9 @@ export default function TarefasPanel() {
 
   const setStatus = async (task, status, cancellationReason = null) => {
     if (status === 'cancelada' && (!cancellationReason || !cancellationReason.trim())) {
-      const input = window.prompt('Informe a justificativa para cancelar esta tarefa:');
-      if (!input || !input.trim()) {
-        setMsg({ type: 'error', text: 'Cancelamento cancelado: justificativa obrigatória.' });
-        setTimeout(() => setMsg(null), 3000);
-        return;
-      }
-      cancellationReason = input.trim();
+      setCancelPrompt(task);
+      setCancelReason('');
+      return;
     }
     const isDone = status === 'concluida';
     const patch = {
@@ -111,7 +111,11 @@ export default function TarefasPanel() {
       setTimeout(() => setMsg(null), 4000);
       return;
     }
-    if (!window.confirm(`Tem certeza que deseja excluir fisicamente a tarefa "${task.title}"? (Esta ação será auditada)`)) return;
+    setDeletePrompt(task);
+  };
+
+  const confirmDeleteTask = async (task) => {
+    setDeletePrompt(null);
     const { error } = await supabase.from('tasks').delete().eq('id', task.id);
     if (error) {
       safeError('tarefas_delete_error', error, { component: 'TarefasPanel' });
@@ -194,7 +198,19 @@ export default function TarefasPanel() {
     });
   }, [tasks, filterStatus, filterPriority, filterClient, search]);
 
-  const pendentes = useMemo(() => filtered.filter((t) => statusOf(t) !== 'concluida' && statusOf(t) !== 'cancelada'), [filtered]);
+  const URGENCY_RANK = { atrasada: 0, hoje: 1, proximos: 2, outras: 3 };
+  const pendentes = useMemo(() => filtered
+    .filter((t) => statusOf(t) !== 'concluida' && statusOf(t) !== 'cancelada')
+    .slice()
+    .sort((a, b) => {
+      const rankDiff = URGENCY_RANK[classificar(a)] - URGENCY_RANK[classificar(b)];
+      if (rankDiff !== 0) return rankDiff;
+      // Mesmo grupo: mais antigo (ou mais urgente) primeiro; sem data vai ao fim
+      if (!a.due_date && !b.due_date) return 0;
+      if (!a.due_date) return 1;
+      if (!b.due_date) return -1;
+      return a.due_date < b.due_date ? -1 : a.due_date > b.due_date ? 1 : 0;
+    }), [filtered]);
   const fechadas = useMemo(() => filtered.filter((t) => statusOf(t) === 'concluida' || statusOf(t) === 'cancelada'), [filtered]);
   const atrasadasAll = useMemo(() => pendentes.filter((t) => classificar(t) === 'atrasada'), [pendentes]);
 
@@ -571,6 +587,43 @@ export default function TarefasPanel() {
             </button>
           </div>
         )}
+
+        <ConfirmModal
+          isOpen={!!cancelPrompt}
+          title="Cancelar tarefa"
+          confirmText="Cancelar tarefa"
+          disabled={!cancelReason.trim()}
+          onCancel={() => setCancelPrompt(null)}
+          onConfirm={() => {
+            const task = cancelPrompt;
+            const reason = cancelReason.trim();
+            setCancelPrompt(null);
+            setStatus(task, 'cancelada', reason);
+          }}
+        >
+          <p>Informe a justificativa para cancelar <strong className="text-white">"{cancelPrompt?.title}"</strong>:</p>
+          <textarea
+            autoFocus
+            rows={3}
+            maxLength={500}
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+            placeholder="Justificativa (obrigatória, será auditada)"
+            className="w-full mt-2 px-3 py-2 bg-[#111314] border border-gray-700 rounded-lg text-sm text-gray-100 placeholder-gray-500 focus:border-nc-yellow focus:outline-none resize-y"
+            data-testid="cancel-reason-input"
+          />
+        </ConfirmModal>
+
+        <ConfirmModal
+          isOpen={!!deletePrompt}
+          title="Excluir tarefa"
+          confirmText="Excluir definitivamente"
+          onCancel={() => setDeletePrompt(null)}
+          onConfirm={() => confirmDeleteTask(deletePrompt)}
+        >
+          <p>Tem certeza que deseja excluir fisicamente a tarefa <strong className="text-white">"{deletePrompt?.title}"</strong>?</p>
+          <p className="text-xs text-gray-400">Esta ação será auditada e não pode ser desfeita. Para preservar o histórico, use Cancelar com justificativa.</p>
+        </ConfirmModal>
 
         {/* Modal criar/editar */}
         {modal && (

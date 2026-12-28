@@ -33,6 +33,8 @@ import useAreaFilter from '../hooks/useAreaFilter';
 import { normalizeLegalArea } from '../lib/legalAreas';
 import Head from 'next/head';
 import Sidebar from '../components/Sidebar';
+import ConfirmModal from '../components/ConfirmModal';
+import { useToast } from '../lib/useToast';
 import AreaFilterSelector from '../components/AreaFilterSelector';
 import ActiveFilterBanner from '../components/ActiveFilterBanner';
 import NotificationPermissionPrompt from '../components/NotificationPermissionPrompt';
@@ -52,7 +54,9 @@ import SubscriptionModal from '../components/SubscriptionModal';
 import { DEFAULT_OFFICE_ID } from '../lib/officeContext';
 
 export default function Home() {
+  const { addToast } = useToast();
   const router = useRouter();
+  const [pendingDeleteConv, setPendingDeleteConv] = useState(null); // conversation
   const [conversations, setConversations] = useState([]);
   const [selectedConversation, setSelectedConversation] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -439,11 +443,9 @@ export default function Home() {
     await signOut();
   };
 
-  const handleDeleteConversation = async (conv) => {
-    if (!confirm('Tem certeza que deseja excluir esta conversa? Isso apagará todo o histórico.')) {
-      return;
-    }
+  const handleDeleteConversation = (conv) => setPendingDeleteConv(conv);
 
+  const doDeleteConversation = async (conv) => {
     setDeletingId(conv.id);
     try {
       // Deleta mensagens primeiro (CASCADE faz isso, mas por segurança)
@@ -464,7 +466,7 @@ export default function Home() {
       }
     } catch (error) {
       console.error('Erro ao excluir conversa:', error);
-      alert('Erro ao excluir conversa');
+      addToast('Erro ao excluir conversa', 'error');
     } finally {
       setDeletingId(null);
     }
@@ -557,7 +559,7 @@ export default function Home() {
       setActiveTab('chat');
     } catch (error) {
       console.error('Erro ao iniciar conversa:', error);
-      alert('Erro ao iniciar conversa: ' + error.message);
+      addToast('Erro ao iniciar conversa: ' + error.message, 'error');
     } finally {
       setStartingConversation(false);
     }
@@ -871,6 +873,21 @@ export default function Home() {
             </div>
           </div>
         )}
+
+        <ConfirmModal
+          isOpen={!!pendingDeleteConv}
+          title="Excluir conversa"
+          confirmText="Excluir"
+          loading={!!deletingId}
+          onCancel={() => setPendingDeleteConv(null)}
+          onConfirm={() => {
+            const conv = pendingDeleteConv;
+            setPendingDeleteConv(null);
+            doDeleteConversation(conv);
+          }}
+        >
+          <p>Tem certeza que deseja excluir esta conversa? <strong>Todo o histórico de mensagens será apagado</strong>. Esta ação não pode ser desfeita.</p>
+        </ConfirmModal>
       </div>
     </>
   );

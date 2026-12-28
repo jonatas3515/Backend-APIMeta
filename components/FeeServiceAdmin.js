@@ -3,6 +3,7 @@ import { apiJson } from '../lib/apiClient';
 import FeeTablesManager from './FeeTablesManager';
 import { todayDateOnly } from '../lib/dateOnly';
 import { LEGAL_AREAS, getLegalAreaLabel, normalizeLegalArea } from '../lib/legalAreas';
+import ConfirmModal from './ConfirmModal';
 import NavIcon from './NavIcons';
 
 const BILLING_MODELS = ['fixo', 'percentual', 'entrada_parcelas', 'por_etapa', 'sob_consulta'];
@@ -23,6 +24,7 @@ export default function FeeServiceAdmin({ viewMode = null }) {
   const [ruleForm, setRuleForm] = useState({
     rule_type: 'complexidade', rule_value: '', adjustment_kind: 'percentual', adjustment_value: ''
   });
+  const [pendingDelete, setPendingDelete] = useState(null); // { kind: 'service'|'rule', id }
 
   useEffect(() => {
     fetchServices();
@@ -104,8 +106,11 @@ export default function FeeServiceAdmin({ viewMode = null }) {
     }
   };
 
-  const handleDeleteService = async (id) => {
-    if (!confirm('Tem certeza?')) return;
+  const handleDeleteService = (id) => {
+    setPendingDelete({ kind: 'service', id });
+  };
+
+  const doDeleteService = async (id) => {
     try {
       await apiJson(`/api/fee-services?id=${id}`, { method: 'DELETE' });
       setMessage({ type: 'success', text: 'Serviço removido' });
@@ -141,8 +146,11 @@ export default function FeeServiceAdmin({ viewMode = null }) {
     }
   };
 
-  const handleDeleteRule = async (id) => {
-    if (!confirm('Tem certeza?')) return;
+  const handleDeleteRule = (id) => {
+    setPendingDelete({ kind: 'rule', id });
+  };
+
+  const doDeleteRule = async (id) => {
     try {
       await apiJson(`/api/fee-rules?id=${id}`, { method: 'DELETE' });
       fetchRules(selected.id);
@@ -263,6 +271,21 @@ export default function FeeServiceAdmin({ viewMode = null }) {
       </div>
 
       {!viewMode && <FeeTablesManager />}
+
+      <ConfirmModal
+        isOpen={!!pendingDelete}
+        title={pendingDelete?.kind === 'service' ? 'Remover serviço' : 'Remover regra'}
+        confirmText="Remover"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          const { kind, id } = pendingDelete;
+          setPendingDelete(null);
+          if (kind === 'service') doDeleteService(id);
+          else doDeleteRule(id);
+        }}
+      >
+        <p>Tem certeza que deseja remover {pendingDelete?.kind === 'service' ? 'este serviço' : 'esta regra de ajuste'}? Esta ação não pode ser desfeita.</p>
+      </ConfirmModal>
     </div>
   );
 }

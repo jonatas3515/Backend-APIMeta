@@ -4,10 +4,12 @@ import { apiCall } from '../lib/apiClient';
 import { supabase } from '../lib/supabaseClient';
 import ExportButtons from './ExportButtons';
 import { useAuth } from '../lib/useAuth';
+import { useToast } from '../lib/useToast';
 import { exportAuditPdf, exportAuditExcel } from '../lib/export';
 
 export default function CollaborationPanel({ conversationId, caseId }) {
   const { profile } = useAuth();
+  const { addToast } = useToast();
   const canAssign = Boolean(profile?.is_master || profile?.role === 'admin' || profile?.role === 'advogado');
   const [activeTab, setActiveTab] = useState('notes');
   const [notes, setNotes] = useState([]);
@@ -82,7 +84,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
       fetchData();
     } catch (error) {
       console.error('[COLLABORATION] Erro ao adicionar nota:', error);
-      alert('Erro ao adicionar nota');
+      addToast('Erro ao adicionar nota', 'error');
     }
   };
 
@@ -102,7 +104,7 @@ export default function CollaborationPanel({ conversationId, caseId }) {
       fetchData();
     } catch (error) {
       console.error('[COLLABORATION] Erro ao atribuir usuário:', error);
-      alert('Erro ao atribuir usuário');
+      addToast('Erro ao atribuir usuário', 'error');
     }
   };
 

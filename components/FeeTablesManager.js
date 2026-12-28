@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { validatePreview } from '../lib/feeTableValidation';
 import { normalizeLegalArea, getLegalAreaLabel } from '../lib/legalAreas';
+import ConfirmModal from './ConfirmModal';
 import NavIcon from './NavIcons';
 const TABLE_TYPES = [
   { key: 'oab', label: 'Tabela da OAB' },
@@ -21,6 +22,7 @@ export default function FeeTablesManager({ viewMode = null }) {
   const [filters, setFilters] = useState({ legal_area: '', case_type: '', service: '' });
   const [previewValidation, setPreviewValidation] = useState(null);
   const [selectedArea, setSelectedArea] = useState('');
+  const [pendingDelete, setPendingDelete] = useState(null); // table id
 
   useEffect(() => {
     fetchTables();
@@ -180,10 +182,10 @@ export default function FeeTablesManager({ viewMode = null }) {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('Tem certeza que deseja remover esta tabela?')) return;
+  const handleDelete = (id) => setPendingDelete(id);
+
+  const doDelete = async (id) => {
     try {
-      
       await apiJson(`/api/fee-tables?id=${id}`, { method: 'DELETE' });
       fetchTables();
     } catch (err) {
@@ -443,6 +445,16 @@ export default function FeeTablesManager({ viewMode = null }) {
           ))}
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={!!pendingDelete}
+        title="Remover tabela"
+        confirmText="Remover"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => { const id = pendingDelete; setPendingDelete(null); doDelete(id); }}
+      >
+        <p>Tem certeza que deseja remover esta tabela de referência? Esta ação não pode ser desfeita.</p>
+      </ConfirmModal>
     </div>
   );
 }

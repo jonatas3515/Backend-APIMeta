@@ -372,8 +372,29 @@ export default function OfficeSettingsPanel() {
             onChange={(e) => setForm({ ...form, notify_timezone: e.target.value })}
             className="px-2 py-2 bg-[#181A1B] border border-[#2A2D2F] rounded text-sm text-gray-100 focus:outline-none focus:border-nc-yellow"
           >
-            <option value="America/Bahia">America/Bahia</option>
-            <option value="America/Sao_Paulo">America/Sao_Paulo</option>
+            <optgroup label="UTC−2">
+              <option value="America/Noronha">Noronha</option>
+            </optgroup>
+            <optgroup label="UTC−3 (Horário de Brasília)">
+              <option value="America/Sao_Paulo">São Paulo</option>
+              <option value="America/Bahia">Bahia</option>
+              <option value="America/Fortaleza">Fortaleza</option>
+              <option value="America/Recife">Recife</option>
+              <option value="America/Maceio">Maceió</option>
+              <option value="America/Aracaju">Aracaju</option>
+              <option value="America/Belem">Belém</option>
+              <option value="America/Santarem">Santarém</option>
+            </optgroup>
+            <optgroup label="UTC−4">
+              <option value="America/Manaus">Manaus</option>
+              <option value="America/Cuiaba">Cuiabá</option>
+              <option value="America/Campo_Grande">Campo Grande</option>
+              <option value="America/Porto_Velho">Porto Velho</option>
+              <option value="America/Boa_Vista">Boa Vista</option>
+            </optgroup>
+            <optgroup label="UTC−5">
+              <option value="America/Rio_Branco">Rio Branco</option>
+            </optgroup>
           </select>
           <button onClick={() => save({ notify_hour: form.notify_hour, notify_timezone: form.notify_timezone }, 'tz')} disabled={saving === 'tz'} className="px-4 py-2 rounded nc-btn-accent text-sm font-bold transition">
             {saving === 'tz' ? 'Salvando...' : 'Salvar'}

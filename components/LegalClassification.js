@@ -2,9 +2,13 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import axios from 'axios';
 import { FUNNEL_STAGES, normalizeFunnelStage, getFunnelStageLabel } from '../lib/funnelStages';
+import { useToast } from '../lib/useToast';
+import ConfirmModal from './ConfirmModal';
 import NavIcon from './NavIcons';
 
 export default function LegalClassification({ conversation, onUpdate }) {
+  const { addToast } = useToast();
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
@@ -103,20 +107,18 @@ export default function LegalClassification({ conversation, onUpdate }) {
 
       setEditing(false);
       onUpdate();
-      alert('Classificação atualizada com sucesso!');
+      addToast('Classificação atualizada com sucesso!', 'success');
     } catch (error) {
       console.error('Erro ao salvar:', error);
-      alert('Erro ao salvar classificação');
+      addToast('Erro ao salvar classificação', 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleArchive = async () => {
-    if (!confirm('Deseja arquivar este caso? Ele ficará disponível para consulta mas não aparecerá na lista principal.')) {
-      return;
-    }
+  const handleArchive = () => setConfirmArchive(true);
 
+  const doArchive = async () => {
     try {
       // Verificar se possui caso vinculado ativo
       const { data: linkedCases } = await supabase
@@ -145,10 +147,10 @@ export default function LegalClassification({ conversation, onUpdate }) {
       if (error) throw error;
 
       onUpdate();
-      alert('Caso arquivado com sucesso!');
+      addToast('Caso arquivado com sucesso!', 'success');
     } catch (error) {
       console.error('Erro ao arquivar:', error);
-      alert('Erro ao arquivar caso');
+      addToast('Erro ao arquivar caso', 'error');
     }
   };
 
@@ -499,6 +501,16 @@ export default function LegalClassification({ conversation, onUpdate }) {
           {saving ? 'Salvando...' : <span className="inline-flex items-center gap-1.5"><NavIcon name="save" size={14} /> Salvar Classificação</span>}
         </button>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmArchive}
+        title="Arquivar caso"
+        confirmText="Arquivar"
+        onCancel={() => setConfirmArchive(false)}
+        onConfirm={() => { setConfirmArchive(false); doArchive(); }}
+      >
+        <p>Deseja arquivar este caso? Ele ficará disponível para consulta, mas não aparecerá na lista principal.</p>
+      </ConfirmModal>
     </div>
   );
 }

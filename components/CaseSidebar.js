@@ -5,9 +5,11 @@ import { apiJson } from '../lib/apiClient';
 import { formatDateOnlyBR, daysUntilDateOnly } from '../lib/dateOnly';
 import DocumentChecklist from './DocumentChecklist';
 import FeeSimulator from './FeeSimulator';
+import ConfirmModal from './ConfirmModal';
 
 export default function CaseSidebar({ conversationId, userRole }) {
   const [cases, setCases] = useState([]);
+  const [pendingDeleteCase, setPendingDeleteCase] = useState(null); // case id
   const [showForm, setShowForm] = useState(false);
   const [selectedCaseForChecklist, setSelectedCaseForChecklist] = useState(null);
   const [selectedCaseForFee, setSelectedCaseForFee] = useState(null);
@@ -109,13 +111,15 @@ export default function CaseSidebar({ conversationId, userRole }) {
     }
   };
 
-  const handleDeleteCase = async (caseId) => {
+  const handleDeleteCase = (caseId) => {
     if (!canEdit) {
       setMessage({ type: 'error', text: 'Você não tem permissão para excluir casos.' });
       return;
     }
-    if (!confirm('Tem certeza que deseja excluir este caso?')) return;
+    setPendingDeleteCase(caseId);
+  };
 
+  const doDeleteCase = async (caseId) => {
     try {
       const { error } = await supabase
         .from('cases')
@@ -355,6 +359,16 @@ export default function CaseSidebar({ conversationId, userRole }) {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={!!pendingDeleteCase}
+        title="Excluir caso"
+        confirmText="Excluir"
+        onCancel={() => setPendingDeleteCase(null)}
+        onConfirm={() => { const id = pendingDeleteCase; setPendingDeleteCase(null); doDeleteCase(id); }}
+      >
+        <p>Tem certeza que deseja excluir este caso? Esta ação não pode ser desfeita.</p>
+      </ConfirmModal>
     </div>
   );
 }

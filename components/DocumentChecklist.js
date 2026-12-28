@@ -2,13 +2,19 @@ import { useState, useEffect } from 'react';
 import NavIcon from './NavIcons';
 import { useAuth } from '../lib/useAuth';
 import { apiJson } from '../lib/apiClient';
+import { useToast } from '../lib/useToast';
+import ConfirmModal from './ConfirmModal';
 import { DOCUMENT_STATUS_LABELS, DOCUMENT_STATUS_COLORS } from '../lib/documentChecklists';
 
 const ALL_STATUSES = Object.keys(DOCUMENT_STATUS_LABELS);
 
 export default function DocumentChecklist({ caseItem, onClose }) {
   const { profile } = useAuth();
+  const { addToast } = useToast();
   const isPrivileged = profile?.role === 'admin' || profile?.role === 'advogado';
+
+  const [pendingDelete, setPendingDelete] = useState(null); // { kind: 'item'|'template', id }
+  const [obsPrompt, setObsPrompt] = useState(null); // { itemId, value }
 
   const [items, setItems] = useState([]);
   const [templates, setTemplates] = useState([]);
@@ -62,7 +68,7 @@ export default function DocumentChecklist({ caseItem, onClose }) {
       await fetchChecklist();
     } catch (error) {
       console.error('[DOCUMENT_CHECKLIST] Erro ao atualizar status:', error);
-      alert(error.message || 'Erro ao atualizar status');
+      addToast(error.message || 'Erro ao atualizar status', 'error');
     } finally {
       setSaving(prev => ({ ...prev, [itemId]: false }));
     }
@@ -100,7 +106,7 @@ export default function DocumentChecklist({ caseItem, onClose }) {
       await fetchChecklist();
     } catch (error) {
       console.error('[DOCUMENT_CHECKLIST] Erro ao adicionar template:', error);
-      alert('Erro ao adicionar template');
+      addToast('Erro ao adicionar template', 'error');
     }
   };
 
@@ -124,29 +130,31 @@ export default function DocumentChecklist({ caseItem, onClose }) {
       await fetchChecklist();
     } catch (error) {
       console.error('[DOCUMENT_CHECKLIST] Erro ao adicionar item:', error);
-      alert('Erro ao adicionar item');
+      addToast('Erro ao adicionar item', 'error');
     }
   };
 
-  const handleDeleteItem = async (itemId) => {
-    if (!confirm('Remover este item do checklist?')) return;
+  const handleDeleteItem = (itemId) => setPendingDelete({ kind: 'item', id: itemId });
+
+  const doDeleteItem = async (itemId) => {
     try {
       await apiJson(`/api/document-checklists?id=${itemId}`, { method: 'DELETE' });
       await fetchChecklist();
     } catch (error) {
       console.error('[DOCUMENT_CHECKLIST] Erro ao remover item:', error);
-      alert('Erro ao remover item');
+      addToast('Erro ao remover item', 'error');
     }
   };
 
-  const handleDeleteTemplate = async (templateId) => {
-    if (!confirm('Desativar este template?')) return;
+  const handleDeleteTemplate = (templateId) => setPendingDelete({ kind: 'template', id: templateId });
+
+  const doDeleteTemplate = async (templateId) => {
     try {
       await apiJson(`/api/document-checklist-templates?id=${templateId}`, { method: 'DELETE' });
       await fetchTemplates();
     } catch (error) {
       console.error('[DOCUMENT_CHECKLIST] Erro ao desativar template:', error);
-      alert('Erro ao desativar template');
+      addToast('Erro ao desativar template', 'error');
     }
   };
 
@@ -228,10 +236,7 @@ export default function DocumentChecklist({ caseItem, onClose }) {
 
                         {isPrivileged && (
                           <button
-                            onClick={() => {
-                              const obs = prompt('Observacao interna:', item.observacao || '');
-                              if (obs !== null) handleObservacaoChange(item.id, obs);
-                            }}
+                            onClick={() => setObsPrompt({ itemId: item.id, value: item.observacao || '' })}
                             className="text-blue-600 hover:text-blue-800 text-xs"
                           >
                             Obs
@@ -321,6 +326,42 @@ export default function DocumentChecklist({ caseItem, onClose }) {
           )}
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={!!pendingDelete}
+        title={pendingDelete?.kind === 'item' ? 'Remover item' : 'Desativar template'}
+        confirmText={pendingDelete?.kind === 'item' ? 'Remover' : 'Desativar'}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          const { kind, id } = pendingDelete;
+          setPendingDelete(null);
+          if (kind === 'item') doDeleteItem(id);
+          else doDeleteTemplate(id);
+        }}
+      >
+        <p>{pendingDelete?.kind === 'item'
+          ? 'Remover este item do checklist do caso?'
+          : 'Desativar este template? Novos casos não o receberão mais automaticamente.'}</p>
+      </ConfirmModal>
+
+      <ConfirmModal
+        isOpen={!!obsPrompt}
+        title="Observação interna"
+        confirmText="Salvar"
+        onCancel={() => setObsPrompt(null)}
+        onConfirm={() => {
+          handleObservacaoChange(obsPrompt.itemId, obsPrompt.value);
+          setObsPrompt(null);
+        }}
+      >
+        <textarea
+          value={obsPrompt?.value || ''}
+          onChange={(e) => setObsPrompt(prev => ({ ...prev, value: e.target.value }))}
+          rows={4}
+          placeholder="Anotação visível apenas para a equipe..."
+          className="w-full px-3 py-2 bg-[#1B1D1E] border border-[#2A2D2F] rounded text-sm text-gray-200 focus:outline-none focus:border-nc-yellow resize-none"
+        />
+      </ConfirmModal>
     </div>
   );
 }

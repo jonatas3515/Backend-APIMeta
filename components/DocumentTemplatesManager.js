@@ -3,17 +3,11 @@ import NavIcon from './NavIcons';
 import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabaseClient';
 import { apiJson } from '../lib/apiClient';
-import { normalizeLegalArea } from '../lib/legalAreas';
+import { normalizeLegalArea, getLegalAreaLabel, LEGAL_AREAS } from '../lib/legalAreas';
+import { useToast } from '../lib/useToast';
+import ConfirmModal from './ConfirmModal';
 
-const LEGAL_AREAS = [
-  'Geral',
-  'Direito do Consumidor',
-  'Direito Trabalhista',
-  'Direito Previdenciário',
-  'Direito Civil',
-  'Direito de Família e Sucessões',
-  'Direito Administrativo'
-];
+const AREA_OPTIONS = [{ value: 'geral', label: 'Geral' }, ...LEGAL_AREAS];
 
 const CASE_TYPES = [
   'Contrato de Honorários',
@@ -30,10 +24,12 @@ const CASE_TYPES = [
 
 export default function DocumentTemplatesManager() {
   const router = useRouter();
+  const { addToast } = useToast();
   const searchRef = useRef(null);
   const fileInputRef = useRef(null);
 
   const [templates, setTemplates] = useState([]);
+  const [pendingDelete, setPendingDelete] = useState(null); // template id
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedArea, setSelectedArea] = useState('all');
@@ -43,7 +39,7 @@ export default function DocumentTemplatesManager() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    legal_area: 'Geral',
+    legal_area: 'geral',
     case_type: 'Outro',
     template_text: '',
     placeholders: []
@@ -94,7 +90,7 @@ export default function DocumentTemplatesManager() {
 
   const handleSaveTemplate = async () => {
     if (!formData.name || !formData.template_text) {
-      alert('Nome e texto do template são obrigatórios');
+      addToast('Nome e texto do template são obrigatórios', 'error');
       return;
     }
 
@@ -128,7 +124,7 @@ export default function DocumentTemplatesManager() {
       setFormData({
         name: '',
         description: '',
-        legal_area: 'Geral',
+        legal_area: 'geral',
         case_type: 'Outro',
         template_text: '',
         placeholders: []
@@ -136,7 +132,7 @@ export default function DocumentTemplatesManager() {
       fetchTemplates();
     } catch (error) {
       console.error('[TEMPLATES] Erro ao salvar:', error);
-      alert('Erro ao salvar template');
+      addToast('Erro ao salvar template', 'error');
     }
   };
 
@@ -145,7 +141,7 @@ export default function DocumentTemplatesManager() {
     setFormData({
       name: template.name || '',
       description: template.description || '',
-      legal_area: template.legal_area || 'Geral',
+      legal_area: normalizeLegalArea(template.legal_area) || 'geral',
       case_type: template.case_type || 'Outro',
       template_text: template.template_text || '',
       placeholders: template.placeholders || []
@@ -154,9 +150,9 @@ export default function DocumentTemplatesManager() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDeleteTemplate = async (id) => {
-    if (!confirm('Tem certeza que deseja deletar este template?')) return;
+  const handleDeleteTemplate = (id) => setPendingDelete(id);
 
+  const doDeleteTemplate = async (id) => {
     try {
       const { error } = await supabase
         .from('document_templates')
@@ -167,7 +163,7 @@ export default function DocumentTemplatesManager() {
       fetchTemplates();
     } catch (error) {
       console.error('[TEMPLATES] Erro ao deletar:', error);
-      alert('Erro ao deletar template');
+      addToast('Erro ao deletar template', 'error');
     }
   };
 
@@ -246,7 +242,7 @@ export default function DocumentTemplatesManager() {
       setFormData({
         name: extracted.name || selectedFile?.name?.replace(/\.[^/.]+$/, '') || 'Novo Modelo Padronizado',
         description: extracted.description || 'Modelo padronizado automaticamente por IA.',
-        legal_area: extracted.legal_area || 'Geral',
+        legal_area: normalizeLegalArea(extracted.legal_area) || 'geral',
         case_type: extracted.case_type || 'Outro',
         template_text: extracted.template_text || '',
         placeholders: extracted.placeholders || []
@@ -299,8 +295,8 @@ export default function DocumentTemplatesManager() {
             className="px-3 py-2 bg-[#1B1D1E] border border-[#2A2D2F] rounded-lg text-sm text-gray-300 focus:outline-none focus:border-nc-yellow"
           >
             <option value="all">Todas as Áreas ({templates.length})</option>
-            {LEGAL_AREAS.map(a => (
-              <option key={a} value={a}>{a}</option>
+            {AREA_OPTIONS.map(a => (
+              <option key={a.value} value={a.value}>{a.label}</option>
             ))}
           </select>
         </div>
@@ -330,7 +326,7 @@ export default function DocumentTemplatesManager() {
               setFormData({
                 name: '',
                 description: '',
-                legal_area: 'Geral',
+                legal_area: 'geral',
                 case_type: 'Outro',
                 template_text: '',
                 placeholders: []
@@ -535,8 +531,8 @@ export default function DocumentTemplatesManager() {
                 onChange={(e) => setFormData({ ...formData, legal_area: e.target.value })}
                 className="w-full px-3 py-2 bg-[#1B1D1E] border border-[#2A2D2F] rounded text-sm text-gray-200 focus:outline-none focus:border-nc-yellow"
               >
-                {LEGAL_AREAS.map(area => (
-                  <option key={area} value={area}>{area}</option>
+                {AREA_OPTIONS.map(area => (
+                  <option key={area.value} value={area.value}>{area.label}</option>
                 ))}
               </select>
             </div>
@@ -646,7 +642,7 @@ export default function DocumentTemplatesManager() {
                   <div className="flex flex-wrap gap-2 mb-3">
                     {template.legal_area && (
                       <span className="text-[11px] px-2 py-0.5 nc-badge nc-badge-blue rounded-md font-medium">
-                        {template.legal_area}
+                        {getLegalAreaLabel(template.legal_area)}
                       </span>
                     )}
                     {template.case_type && (
@@ -695,6 +691,16 @@ export default function DocumentTemplatesManager() {
           })}
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={!!pendingDelete}
+        title="Excluir template"
+        confirmText="Excluir"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => { const id = pendingDelete; setPendingDelete(null); doDeleteTemplate(id); }}
+      >
+        <p>Tem certeza que deseja deletar este template? Ele será desativado e deixará de aparecer nas listas.</p>
+      </ConfirmModal>
     </div>
   );
 }

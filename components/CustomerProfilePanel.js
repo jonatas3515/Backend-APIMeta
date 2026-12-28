@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { useAuth } from '../lib/useAuth';
+import { useToast } from '../lib/useToast';
 import { formatPhone, formatDocument, formatLocation } from '../lib/formatters';
 import LgpdExportButton from './LgpdExportButton';
 import LgpdDeletionRequestButton from './LgpdDeletionRequestButton';
@@ -58,6 +59,7 @@ function shortDate(value) {
 }
 
 export default function CustomerProfilePanel({ conversation, isOpen, onClose, onConversationUpdate }) {
+  const { addToast } = useToast();
   const { office, profile } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -176,7 +178,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
       fetchProfile();
     } catch (err) {
       console.error('[CUSTOMER-PROFILE] Erro ao criar caso:', err);
-      alert('Erro ao criar caso');
+      addToast('Erro ao criar caso', 'error');
     } finally {
       setCreatingCase(false);
     }
@@ -206,7 +208,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
       if (onConversationUpdate) onConversationUpdate();
     } catch (err) {
       console.error('[CUSTOMER-PROFILE] Erro ao atualizar dados:', err);
-      alert(err?.message || 'Erro ao atualizar dados');
+      addToast(err?.message || 'Erro ao atualizar dados', 'error');
     } finally {
       setSavingEdit(false);
     }
@@ -495,7 +497,7 @@ export default function CustomerProfilePanel({ conversation, isOpen, onClose, on
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button
-              onClick={() => alert('Use o botão de arquivo no chat para enviar documentos.')}
+              onClick={() => addToast('Use o botão de arquivo no chat para enviar documentos.', 'info')}
               className="nc-btn px-2.5 py-1.5 text-xs font-medium rounded-md"
             >
               <NavIcon name="send" size={13} /> Enviar Documento
