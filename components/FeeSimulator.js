@@ -4,6 +4,7 @@ import { apiJson } from '../lib/apiClient';
 import { getErrorMessage } from '../lib/errorMessage';
 
 import { calculateRegionalSuggestion, calculateOabDiscount, calculateSuggestionRange, rankServiceMatches } from '../lib/feeSuggestion';
+import { getLegalAreaLabel } from '../lib/legalAreas';
 import NavIcon from './NavIcons';
 
 export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawyer = null, showTracking = false, hideForm = false }) {
@@ -348,7 +349,7 @@ export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawy
           <p className="text-xs">
             Verifique se há serviços cadastrados na aba <strong>Honorários</strong> e se estão marcados como <strong>Ativos</strong>.
             {caseData?.legal_area && (
-              <span> Área do caso: <strong>{caseData.legal_area}</strong>.</span>
+              <span> Área do caso: <strong>{getLegalAreaLabel(caseData.legal_area)}</strong>.</span>
             )}
           </p>
         </div>
@@ -441,7 +442,7 @@ export default function FeeSimulator({ caseId, caseData, userRole, isAdminOrLawy
                       <span className="flex-1">
                         <span className="block font-medium text-gray-100">{c.service}</span>
                         <span className="block text-gray-400">
-                          Área: {c.legal_area || '—'}
+                          Área: {c.legal_area ? getLegalAreaLabel(c.legal_area) : '—'}
                           {c.id ? ` | Código: ${c.id}` : ''}
                         </span>
                         <span className="block text-gray-300">

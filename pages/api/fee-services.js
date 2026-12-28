@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth, requireRole, getTenantOfficeId } from '@/lib/auth';
+import { normalizeLegalArea, normalizeText } from '@/lib/feeSuggestion';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
@@ -21,13 +22,20 @@ async function handler(req, res) {
     if (method === 'GET') {
       let query = supabaseAdmin.from('fee_service_catalog').select('*').eq('office_id', officeId);
       if (id) query = query.eq('id', id).single();
-      if (legal_area) query = query.ilike('legal_area', `%${legal_area}%`);
       if (case_type) query = query.ilike('case_type', `%${case_type}%`);
       if (active === 'true') query = query.eq('is_active', true);
 
       const { data, error } = await query.order('name', { ascending: true });
       if (error) throw error;
-      return res.status(200).json(data || []);
+      let rows = data || [];
+      if (legal_area) {
+        const areaKey = normalizeLegalArea(legal_area);
+        const norm = normalizeText(legal_area);
+        rows = areaKey
+          ? rows.filter((r) => normalizeLegalArea(r.legal_area) === areaKey)
+          : rows.filter((r) => normalizeText(r.legal_area).includes(norm));
+      }
+      return res.status(200).json(rows);
     }
 
     if (method === 'POST') {

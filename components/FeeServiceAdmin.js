@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
 import FeeTablesManager from './FeeTablesManager';
 import { todayDateOnly } from '../lib/dateOnly';
+import { LEGAL_AREAS, getLegalAreaLabel, normalizeLegalArea } from '../lib/legalAreas';
 import NavIcon from './NavIcons';
 
 const BILLING_MODELS = ['fixo', 'percentual', 'entrada_parcelas', 'por_etapa', 'sob_consulta'];
@@ -52,6 +53,7 @@ export default function FeeServiceAdmin({ viewMode = null }) {
     setSelected(svc);
     setForm({
       ...svc,
+      legal_area: normalizeLegalArea(svc.legal_area),
       base_amount: svc.base_amount,
       min_amount: svc.min_amount,
       max_amount: svc.max_amount,
@@ -181,7 +183,7 @@ export default function FeeServiceAdmin({ viewMode = null }) {
                 className={`p-2.5 rounded-lg cursor-pointer text-sm transition ${selected?.id === s.id ? 'bg-[#1E2022] border border-nc-yellow/80 ring-1 ring-nc-yellow/40 text-white' : 'bg-[#1B1D1E] border border-gray-800 hover:border-gray-700'}`}
               >
                 <p className="font-medium">{s.name}</p>
-                <p className="text-xs text-gray-400">{s.legal_area} {s.case_type ? `— ${s.case_type}` : ''}</p>
+                <p className="text-xs text-gray-400">{getLegalAreaLabel(s.legal_area)} {s.case_type ? `— ${s.case_type}` : ''}</p>
                 <p className="text-xs text-gray-400">R$ {Number(s.base_amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                 {!s.is_active && <span className="text-xs text-red-400 font-semibold">Inativo</span>}
               </div>
@@ -193,7 +195,10 @@ export default function FeeServiceAdmin({ viewMode = null }) {
           <h3 className="font-semibold text-sm text-white">{selected ? 'Editar serviço' : 'Novo serviço'}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input placeholder="Nome" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="bg-[#181A1B] border border-gray-800 text-gray-100 placeholder-gray-500 rounded-lg p-2 text-sm focus:border-nc-yellow focus:outline-none" />
-            <input placeholder="Área jurídica" value={form.legal_area} onChange={(e) => setForm({ ...form, legal_area: e.target.value })} className="bg-[#181A1B] border border-gray-800 text-gray-100 placeholder-gray-500 rounded-lg p-2 text-sm focus:border-nc-yellow focus:outline-none" />
+            <select value={form.legal_area} onChange={(e) => setForm({ ...form, legal_area: e.target.value })} className="bg-[#181A1B] border border-gray-800 text-gray-100 rounded-lg p-2 text-sm focus:border-nc-yellow focus:outline-none">
+              <option value="">Área jurídica...</option>
+              {LEGAL_AREAS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+            </select>
             <input placeholder="Tipo de caso (opcional)" value={form.case_type} onChange={(e) => setForm({ ...form, case_type: e.target.value })} className="bg-[#181A1B] border border-gray-800 text-gray-100 placeholder-gray-500 rounded-lg p-2 text-sm focus:border-nc-yellow focus:outline-none" />
             <select value={form.billing_model} onChange={(e) => setForm({ ...form, billing_model: e.target.value })} className="bg-[#181A1B] border border-gray-800 text-gray-100 rounded-lg p-2 text-sm focus:border-nc-yellow focus:outline-none">
               {BILLING_MODELS.map((m) => <option key={m} value={m}>{m}</option>)}

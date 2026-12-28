@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { apiJson } from '../lib/apiClient';
 import { validatePreview } from '../lib/feeTableValidation';
-import { normalizeLegalArea } from '../lib/legalAreas';
+import { normalizeLegalArea, getLegalAreaLabel } from '../lib/legalAreas';
 import NavIcon from './NavIcons';
 const TABLE_TYPES = [
   { key: 'oab', label: 'Tabela da OAB' },
@@ -18,7 +18,6 @@ export default function FeeTablesManager({ viewMode = null }) {
   const [name, setName] = useState('');
   const [preview, setPreview] = useState([]);
   const [uploading, setUploading] = useState(false);
-  const [isPdf, setIsPdf] = useState(false);
   const [filters, setFilters] = useState({ legal_area: '', case_type: '', service: '' });
   const [previewValidation, setPreviewValidation] = useState(null);
   const [selectedArea, setSelectedArea] = useState('');
@@ -104,7 +103,6 @@ export default function FeeTablesManager({ viewMode = null }) {
     const selectedFile = e.target.files[0];
     if (!selectedFile) return;
     const isPdfFile = selectedFile.type === 'application/pdf' || selectedFile.name.toLowerCase().endsWith('.pdf');
-    setIsPdf(isPdfFile);
     setMessage(null);
     setFile(selectedFile);
     if (!name) setName(selectedFile.name);
@@ -133,33 +131,6 @@ export default function FeeTablesManager({ viewMode = null }) {
       setPreview([]);
       setPreviewValidation(null);
     }
-  };
-
-  const uploadPdf = async (pdfFile) => {
-    
-    const { data: signedData } = await apiCall('/api/upload-file', {
-      fileName: pdfFile.name,
-      fileType: pdfFile.type || 'application/pdf',
-      conversationId: 'fee-tables'
-    });
-
-    const uploadResponse = await fetch(signedData.signedUrl, {
-      method: 'PUT',
-      body: pdfFile,
-      headers: {
-        'Content-Type': pdfFile.type || 'application/pdf'
-      }
-    });
-
-    if (!uploadResponse.ok) {
-      throw new Error(`Erro no upload: ${uploadResponse.statusText}`);
-    }
-
-    const { data: urlData } = supabase.storage
-      .from('chat-files')
-      .getPublicUrl(signedData.filePath);
-
-    return urlData.publicUrl;
   };
 
   const handleUpload = async () => {
@@ -202,7 +173,7 @@ export default function FeeTablesManager({ viewMode = null }) {
       setIsPdf(false);
       fetchTables();
     } catch (err) {
-      const raw = err.response?.data?.error || err.response?.data?.message || err.message || 'Erro ao processar tabela. Verifique o formato e as colunas.';
+      const raw = err.message || 'Erro ao processar tabela. Verifique o formato e as colunas.';
       setMessage({ type: 'error', text: String(raw) });
     } finally {
       setUploading(false);
@@ -325,7 +296,7 @@ export default function FeeTablesManager({ viewMode = null }) {
                               : 'bg-[#1E2022] text-gray-300 border-[#2A2D2F] hover:bg-[#2A2D2F]'
                           }`}
                         >
-                          {area}
+                          {getLegalAreaLabel(area)}
                         </button>
                       ))}
                       {selectedArea && (
@@ -352,7 +323,7 @@ export default function FeeTablesManager({ viewMode = null }) {
                       <tbody>
                         {itemsForSelectedArea.map((item, idx) => (
                           <tr key={idx} className="border-t border-gray-800">
-                            <td className="p-2 whitespace-nowrap">{item.legal_area}</td>
+                            <td className="p-2 whitespace-nowrap">{getLegalAreaLabel(item.legal_area)}</td>
                             <td className="p-2 whitespace-nowrap">{item.case_type}</td>
                             <td className="p-2 whitespace-nowrap">{item.service}</td>
                             <td className="p-2 whitespace-nowrap">R$ {Number(item.min_amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>

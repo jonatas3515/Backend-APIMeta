@@ -140,9 +140,6 @@ async function handler(req, res) {
         }
       }
 
-      console.log('[FEE-REFERENCE] Total referencias extraidas:', all.length);
-      console.log('[FEE-REFERENCE] Primeiras 3 referencias:', all.slice(0, 3).map(r => ({ area: r.legal_area, service: r.service })));
-      console.log('[FEE-REFERENCE] Filtros:', { legal_area, case_type, service });
 
       let filtered = all;
       if (legal_area) {
@@ -154,21 +151,17 @@ async function handler(req, res) {
           const norm = normalizeText(legal_area);
           filtered = filtered.filter((r) => normalizeText(r.legal_area).includes(norm));
         }
-        console.log('[FEE-REFERENCE] Apos filtro area (key=%s):', areaKey, filtered.length);
       }
       if (case_type) {
         const hasStructuredCaseType = all.some((r) => r.case_type && String(r.case_type).trim() !== '');
         if (hasStructuredCaseType) {
           const norm = normalizeText(case_type);
           filtered = filtered.filter((r) => normalizeText(r.case_type).includes(norm));
-          console.log('[FEE-REFERENCE] Apos filtro tipo:', filtered.length);
         } else {
-          console.log('[FEE-REFERENCE] Filtro case_type ignorado: referencias sem case_type estruturado');
         }
       }
       if (service) {
         filtered = rankServiceMatches(service, filtered);
-        console.log('[FEE-REFERENCE] Apos ranking por servico:', filtered.length, 'candidatos');
       }
 
       const withSuggestion = filtered.map((r) => ({
