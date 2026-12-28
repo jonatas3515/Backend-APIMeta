@@ -335,6 +335,8 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
 
     activeConversationIdRef.current = conversation.id;
     activeRequestIdRef.current = 0;
+    initialScrollDoneRef.current = false;
+    isAtBottomRef.current = true;
     setMessages([]);
     setLoading(true);
     chatLog('chat_conversation_selected', {
@@ -1754,7 +1756,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                 download
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-sm text-nc-black bg-gray-400-200 hover:bg-gray-400-300 px-3 py-1.5 rounded"
+                className="inline-flex items-center gap-1 text-sm text-nc-black bg-gray-200 hover:bg-gray-300 px-3 py-1.5 rounded"
                 onClick={(e) => e.stopPropagation()}
               >
                 <NavIcon name="download" size={13} /> Baixar

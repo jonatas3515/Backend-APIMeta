@@ -404,7 +404,9 @@ export default function Home() {
     try {
       const { data, error } = await supabase
         .from('conversations')
-        .select('*, messages(created_at, text)')
+        .select('*, last_msg:messages(created_at, text)')
+        .order('created_at', { referencedTable: 'last_msg', ascending: false })
+        .limit(1, { referencedTable: 'last_msg' })
         .order('unread', { ascending: false })
         .order('updated_at', { ascending: false });
 
@@ -656,6 +658,7 @@ export default function Home() {
                 title={themeMode === 'dark' ? 'Tema claro' : 'Tema escuro'}
                 aria-label={themeMode === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}
                 data-testid="theme-toggle"
+                suppressHydrationWarning
               >
                 <NavIcon name={themeMode === 'dark' ? 'sun' : 'moon'} size={16} />
               </button>

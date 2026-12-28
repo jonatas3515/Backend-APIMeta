@@ -541,6 +541,7 @@ export default function AdminMasterPanel() {
               title={themeMode === 'dark' ? 'Tema claro' : 'Tema escuro'}
               aria-label={themeMode === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}
               data-testid="admin-theme-toggle"
+              suppressHydrationWarning
             >
               <NavIcon name={themeMode === 'dark' ? 'sun' : 'moon'} size={16} />
             </button>

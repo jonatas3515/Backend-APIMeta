@@ -62,16 +62,23 @@ export default function ClientsList({ onSelectClient }) {
   useEffect(() => {
     fetchClients();
 
+    let debounceTimer = null;
     const subscription = supabase
       .channel('chat-clients-changes')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'conversations' },
-        () => fetchClients()
+        () => {
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(fetchClients, 800);
+        }
       )
       .subscribe();
 
-    return () => subscription.unsubscribe();
+    return () => {
+      clearTimeout(debounceTimer);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const fetchClients = async () => {

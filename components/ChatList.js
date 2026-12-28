@@ -272,7 +272,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
                     )}
                   </div>
                   <p className={`text-xs truncate mt-0.5 ${conv.unread ? 'text-gray-300 font-semibold' : 'text-gray-400'}`}>
-                    {conv.messages?.[conv.messages?.length - 1]?.text || 'Sem mensagens'}
+                    {conv.last_msg?.[0]?.text || 'Sem mensagens'}
                   </p>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
