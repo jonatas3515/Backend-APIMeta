@@ -398,6 +398,42 @@ describe('laborWebhookIntegration - troca de assunto', () => {
     expect(result.calculation).toBeFalsy();
   });
 
+  test('primeiro contato pelo formulário do site ("*Assunto:* Outro") NÃO dispara troca de assunto', async () => {
+    const siteFormText = 'Olá! Vim do site e gostaria de falar sobre:\n\n*Nome:* Fulano de Tal\n*Email:* fulano@example.com\n*Telefone:* 84999990000\n*Assunto:* Outro\n\n*Mensagem:*\nquero negociar';
+    const result = await handleLaborSettlementWebhook(makeParams({
+      textBody: siteFormText,
+      messages: [clientMessage(siteFormText)]
+    }));
+    expect(result.reset).toBeFalsy();
+    expect(result.flow).not.toBe('topic_reset');
+    expect(result.reply).not.toBe(RESET_REPLY_TEXT);
+  });
+
+  test('troca de assunto exige resposta anterior do assistente no histórico', async () => {
+    const result = await handleLaborSettlementWebhook(makeParams({
+      textBody: 'É outro assunto',
+      messages: [clientMessage('oi'), clientMessage('É outro assunto')]
+    }));
+    expect(result.reset).toBeFalsy();
+    expect(result.flow).not.toBe('topic_reset');
+    expect(result.reply).not.toBe(RESET_REPLY_TEXT);
+  });
+
+  test('formulário do site reenviado no meio da conversa também não dispara reset', async () => {
+    const siteFormText = 'Olá! Vim do site e gostaria de falar sobre:\n*Assunto:* Outro\n*Mensagem:* quero negociar';
+    const result = await handleLaborSettlementWebhook(makeParams({
+      textBody: siteFormText,
+      messages: [
+        clientMessage('oi'),
+        botMessage('Boa tarde! Como posso ajudar?'),
+        clientMessage(siteFormText)
+      ]
+    }));
+    expect(result.reset).toBeFalsy();
+    expect(result.flow).not.toBe('topic_reset');
+    expect(result.reply).not.toBe(RESET_REPLY_TEXT);
+  });
+
   test('após reset, cálculo antigo não é carregado', () => {
     const intake = buildLaborContextReset({
       laborCalculation: { totalEstimated: 1234 },

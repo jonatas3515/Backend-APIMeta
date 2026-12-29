@@ -1989,23 +1989,23 @@ function getSpecialReply(text, clientName, history = '', log = () => {}) {
     const name = getClientGreeting(clientName);
     const asksOurCnpj = /\bcnpj\b/i.test(text) && /\b(qual|quais|vcs|vc|voces|voce|seu|sua|escritorio|neves|passa|manda|envia|enviar|tem|esse)\b/i.test(text);
     if (asksOurCnpj) {
-      return `${name}, atuamos por meio de advogados inscritos na OAB e não possuímos CNPJ, nem emitimos boletos de cobrança. Se o documento ou boleto que você recebeu possui um CNPJ, ele não pertence ao nosso escritório.`;
+      return `${name}, não possuímos CNPJ e não fazemos nenhum tipo de cobrança. Se o documento ou boleto que você recebeu tem um CNPJ, ele é de outra empresa — os dados de contato dela constam no próprio documento.`;
     }
     const providedThirdPartyCnpj = (/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/.test(text) || /(?<!\d)\d{14}(?!\d)/.test(text));
     if (providedThirdPartyCnpj) {
-      return `${name}, esse CNPJ pertence à empresa "Advocacia Neves Costa" (sem o &), com a qual não temos qualquer relação. Nós não emitimos boletos nem fazemos cobranças.`;
+      return `${name}, esse CNPJ não é do nosso escritório — não possuímos CNPJ e não fazemos nenhum tipo de cobrança. Os dados da empresa responsável constam no próprio documento que você recebeu.`;
     }
     if (isNevesCostaConfusion(text)) {
-      return `${name}, nosso escritório é a Neves & Costa Advocacia (com "&", na Bahia). Não temos relação com a "Advocacia Neves Costa" (sem o &) e não emitimos boletos nem realizamos cobranças.`;
+      return `${name}, somos a Neves & Costa Advocacia (com "&", na Bahia) e não fazemos nenhum tipo de cobrança — a cobrança que você recebeu é de outra empresa com nome parecido.`;
     }
     const isAskingWhatToDo = /\b(o que (eu )?(fa[cç]o|fazer)|como (eu )?(fa[cç]o|resolvo|proceder)|e agora|o que devo fazer)\b/i.test(text);
     if (isAskingWhatToDo) {
-      return `${name}, como esse boleto não é nosso, não temos acesso a ele. Para sua segurança: não efetue o pagamento e conteste a cobrança diretamente no aplicativo do seu banco (DDA).`;
+      return `${name}, como esse documento não é do nosso escritório, não temos acesso a ele. Se você não tem pendência com banco ou financeira, pode desconsiderar; se tiver, confira os dados no próprio documento e fale direto com a empresa cobradora informada nele.`;
     }
     if (alreadySaid) {
-      return `${name}, como enviado no aviso anterior, nosso escritório é a Neves & Costa Advocacia (com "&", na Bahia) e não tem ligação com a empresa "Neves Costa". Não realizamos cobranças nem emitimos boletos.`;
+      return `${name}, como enviado no aviso anterior, somos a Neves & Costa Advocacia (com "&", na Bahia) e não temos relação com a empresa que emitiu a cobrança — é outra empresa de nome parecido. Não realizamos cobranças nem emitimos boletos.`;
     }
-    return `${name}, não emitimos boletos nem realizamos cobranças, e não possuímos vínculo com a empresa "Neves Costa". Por segurança, não efetue o pagamento e verifique as pendências diretamente no aplicativo do seu banco (DDA).`;
+    return `${name}, não emitimos boletos e não fazemos nenhum tipo de cobrança — essa cobrança é de outra empresa com nome parecido. Se você não tem pendência com banco ou financeira, pode desconsiderar; se tiver, verifique a origem no aplicativo do seu banco (DDA) ou no próprio documento, pois pode ser real.`;
   }
 
   return null;
