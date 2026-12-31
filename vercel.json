@@ -13,10 +13,6 @@
       "schedule": "0 12 * * *"
     },
     {
-      "path": "/api/cron/window-keepalive",
-      "schedule": "*/10 * * * *"
-    },
-    {
       "path": "/api/cron/notify-birthdays",
       "schedule": "0 12 * * *"
     },

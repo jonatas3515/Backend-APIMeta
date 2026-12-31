@@ -36,8 +36,20 @@ export function decideKeepalive({ lastInboundId, lastInboundAt, keepaliveFor, no
 }
 
 export default async function handler(req, res) {
-  const authHeader = req.headers.authorization;
-  if (!CRON_SECRET || authHeader !== `Bearer ${CRON_SECRET}`) {
+  // Autorizacao: Bearer CRON_SECRET (Vercel cron/manual) OU o token gerado na
+  // tabela _internal_secrets (chamador pg_cron do Supabase — Hobby nao permite
+  // cron < 1x/dia na Vercel).
+  const authHeader = req.headers.authorization || '';
+  let authorized = !!CRON_SECRET && authHeader === `Bearer ${CRON_SECRET}`;
+  if (!authorized && supabase && authHeader.startsWith('Bearer ')) {
+    const { data: sec } = await supabase
+      .from('_internal_secrets')
+      .select('value')
+      .eq('name', 'window_keepalive')
+      .maybeSingle();
+    authorized = !!sec?.value && authHeader === `Bearer ${sec.value}`;
+  }
+  if (!authorized) {
     return res.status(401).json({ error: 'Não autorizado' });
   }
   if (req.method !== 'GET' && req.method !== 'POST') {
