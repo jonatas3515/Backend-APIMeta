@@ -103,16 +103,27 @@ function validateUpdates(body, existing) {
     updates.whatsapp_alerts_phone = digits || null;
   }
   if (body.djen_oab_number !== undefined) {
-    const digits = String(body.djen_oab_number || '').replace(/\D/g, '');
-    if (digits && (digits.length < 3 || digits.length > 8)) {
-      throw new Error('djen_oab_number deve ter entre 3 e 8 dígitos (número da OAB, sem UF)');
+    const parts = String(body.djen_oab_number || '')
+      .split(/[,;]+/)
+      .map((p) => p.replace(/\D/g, ''))
+      .filter(Boolean);
+    if (parts.length > 10) throw new Error('djen_oab_number aceita no máximo 10 inscrições OAB');
+    for (const p of parts) {
+      if (p.length < 3 || p.length > 8) {
+        throw new Error('Cada número OAB deve ter entre 3 e 8 dígitos (sem UF); separe vários por vírgula');
+      }
     }
-    updates.djen_oab_number = digits || null;
+    updates.djen_oab_number = parts.join(',') || null;
   }
   if (body.djen_oab_uf !== undefined) {
-    const uf = cleanConfigText(body.djen_oab_uf, { maxLength: 2, allowEmpty: true }).toUpperCase();
-    if (uf && !/^[A-Z]{2}$/.test(uf)) throw new Error('djen_oab_uf deve ser uma UF com duas letras (ex.: BA)');
-    updates.djen_oab_uf = uf || null;
+    const ufs = String(body.djen_oab_uf || '')
+      .split(/[,;]+/)
+      .map((u) => u.trim().toUpperCase())
+      .filter(Boolean);
+    if (ufs.length > 10 || ufs.some((u) => !/^[A-Z]{2}$/.test(u))) {
+      throw new Error('djen_oab_uf deve conter UFs de duas letras separadas por vírgula (ex.: BA)');
+    }
+    updates.djen_oab_uf = ufs.join(',') || null;
   }
   if (body.website_url !== undefined) updates.website_url = validateHttpsUrl(body.website_url, 'website_url');
   if (body.privacy_policy_url !== undefined) updates.privacy_policy_url = validateHttpsUrl(body.privacy_policy_url, 'privacy_policy_url');

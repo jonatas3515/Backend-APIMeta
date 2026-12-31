@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { fetchComunicacoes } from '@/lib/djenClient';
+import { fetchComunicacoes, parseOabList } from '@/lib/djenClient';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
 import { safeLog, safeError } from '@/lib/safeLogger';
 
@@ -43,33 +43,43 @@ export default async function handler(req, res) {
     const dataFim = dateOnlyBR(0);
 
     for (const office of offices || []) {
-      const oab = String(office.djen_oab_number || '').replace(/\D/g, '');
-      if (!oab) continue;
+      const oabs = parseOabList(office.djen_oab_number, office.djen_oab_uf);
+      if (!oabs.length) continue;
 
-      const page1 = await fetchComunicacoes({
-        numeroOab: oab,
-        ufOab: office.djen_oab_uf || undefined,
-        dataInicio,
-        dataFim,
-        itensPorPagina: 100,
-        pagina: 1
-      });
-
-      if (page1.status !== 'success') {
-        results.push({ office: office.office_id, status: page1.status, error: page1.error });
-        continue;
-      }
-
-      let items = page1.items;
-      // Paginação: até 3 páginas (300 comunicações/dia por OAB é muito acima do real)
-      for (let p = 2; p <= 3 && page1.count > items.length; p++) {
-        const next = await fetchComunicacoes({
-          numeroOab: oab, ufOab: office.djen_oab_uf || undefined,
-          dataInicio, dataFim, itensPorPagina: 100, pagina: p
+      // Uma busca por OAB cadastrada — comunicações que citam mais de uma
+      // caem no dedupe por comunicacao_id.
+      let items = [];
+      for (const oab of oabs) {
+        const page1 = await fetchComunicacoes({
+          numeroOab: oab.numero,
+          ufOab: oab.uf || undefined,
+          dataInicio,
+          dataFim,
+          itensPorPagina: 100,
+          pagina: 1
         });
-        if (next.status !== 'success') break;
-        items = items.concat(next.items);
+
+        if (page1.status !== 'success') {
+          results.push({ office: office.office_id, oab: oab.numero, status: page1.status, error: page1.error });
+          continue;
+        }
+
+        let oabItems = page1.items;
+        // Paginação: até 3 páginas (300 comunicações/dia por OAB é muito acima do real)
+        for (let p = 2; p <= 3 && page1.count > oabItems.length; p++) {
+          const next = await fetchComunicacoes({
+            numeroOab: oab.numero, ufOab: oab.uf || undefined,
+            dataInicio, dataFim, itensPorPagina: 100, pagina: p
+          });
+          if (next.status !== 'success') break;
+          oabItems = oabItems.concat(next.items);
+        }
+        items = items.concat(oabItems);
       }
+
+      // Deduplicação pré-insert entre OABs do mesmo escritório
+      const seen = new Set();
+      items = items.filter((i) => (seen.has(i.comunicacao_id) ? false : (seen.add(i.comunicacao_id), true)));
 
       // Match com processos monitorados/casos do escritório
       const procNumbers = [...new Set(items.map((i) => i.numero_processo_normalized).filter(Boolean))];

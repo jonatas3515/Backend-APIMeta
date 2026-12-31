@@ -3,7 +3,33 @@ jest.mock('@/lib/safeLogger', () => ({
   safeError: jest.fn()
 }));
 
-import { fetchComunicacoes } from '@/lib/djenClient';
+import { fetchComunicacoes, parseOabList } from '@/lib/djenClient';
+
+describe('djenClient.parseOabList', () => {
+  it('uma OAB + UF', () => {
+    expect(parseOabList('69148', 'BA')).toEqual([{ numero: '69148', uf: 'BA' }]);
+  });
+  it('duas OABs com uma UF única', () => {
+    expect(parseOabList('69148,58799', 'BA')).toEqual([
+      { numero: '69148', uf: 'BA' },
+      { numero: '58799', uf: 'BA' }
+    ]);
+  });
+  it('UFs posicionais por OAB', () => {
+    expect(parseOabList('69148,58799', 'BA,SP')).toEqual([
+      { numero: '69148', uf: 'BA' },
+      { numero: '58799', uf: 'SP' }
+    ]);
+  });
+  it('aceita formato com pontos e ignora entradas inválidas', () => {
+    expect(parseOabList('69.148 ; 58.799', 'ba')).toEqual([
+      { numero: '69148', uf: 'BA' },
+      { numero: '58799', uf: 'BA' }
+    ]);
+    expect(parseOabList('12,abc', null)).toEqual([]);
+    expect(parseOabList('', 'BA')).toEqual([]);
+  });
+});
 
 describe('djenClient.fetchComunicacoes', () => {
   const item = {
