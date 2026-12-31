@@ -30,7 +30,10 @@ const EMPTY_SETTINGS = {
   feature_document_intake: true,
   feature_handoff_human: true,
   feature_email_deadline_reminder: false,
-  feature_email_doc_signed: false
+  feature_email_doc_signed: false,
+  djen_sync_enabled: false,
+  djen_oab_number: '',
+  djen_oab_uf: ''
 };
 
 const EMPTY_CHANNEL = {
@@ -52,7 +55,8 @@ const FLAG_LABELS = {
   feature_document_intake: 'Recebimento documental',
   feature_handoff_human: 'Encaminhamento humano',
   feature_email_deadline_reminder: 'E-mail de lembrete de prazo ao cliente (Gmail)',
-  feature_email_doc_signed: 'E-mail de documento assinado aos signatários (Gmail)'
+  feature_email_doc_signed: 'E-mail de documento assinado aos signatários (Gmail)',
+  djen_sync_enabled: 'Intimações do DJE por OAB (monitoramento diário)'
 };
 
 function SecretState({ label, state }) {
@@ -349,6 +353,8 @@ export default function AssistantSettingsPanel() {
               <label><span className={labelClass}>UF</span><input className={`${inputClass} mt-1 uppercase`} maxLength={2} value={form.state} disabled={readOnly} onChange={(e) => updateForm('state', e.target.value.toUpperCase())} /></label>
               <label className="sm:col-span-2"><span className={labelClass}>Área de atendimento</span><input className={`${inputClass} mt-1`} value={form.service_area} disabled={readOnly} placeholder="Ex.: Direito Trabalhista e Previdenciário" onChange={(e) => updateForm('service_area', e.target.value)} /></label>
               <label><span className={labelClass}>WhatsApp de alertas (prazos/agenda)</span><input className={`${inputClass} mt-1`} value={form.whatsapp_alerts_phone || ''} disabled={readOnly} placeholder="Ex.: 5573999887766" onChange={(e) => updateForm('whatsapp_alerts_phone', e.target.value)} /></label>
+              <label><span className={labelClass}>OAB (intimações do DJE)</span><input className={`${inputClass} mt-1`} value={form.djen_oab_number || ''} disabled={readOnly} placeholder="Ex.: 12345" onChange={(e) => updateForm('djen_oab_number', e.target.value)} /></label>
+              <label><span className={labelClass}>UF da OAB</span><input className={`${inputClass} mt-1 uppercase`} maxLength={2} value={form.djen_oab_uf || ''} disabled={readOnly} placeholder="Ex.: BA" onChange={(e) => updateForm('djen_oab_uf', e.target.value.toUpperCase())} /></label>
               <label><span className={labelClass}>Site HTTPS</span><input className={`${inputClass} mt-1`} value={form.website_url || ''} disabled={readOnly} placeholder="https://..." onChange={(e) => updateForm('website_url', e.target.value)} /></label>
               <label><span className={labelClass}>Política de privacidade HTTPS</span><input className={`${inputClass} mt-1`} value={form.privacy_policy_url || ''} disabled={readOnly} placeholder="https://..." onChange={(e) => updateForm('privacy_policy_url', e.target.value)} /></label>
               <label className="sm:col-span-2"><span className={labelClass}>Imagem institucional segura</span><input className={`${inputClass} mt-1`} value={form.identity_notice_image_path || ''} disabled={readOnly} placeholder="/Aviso.jpg" onChange={(e) => updateForm('identity_notice_image_path', e.target.value)} /></label>

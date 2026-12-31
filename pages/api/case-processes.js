@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth } from '@/lib/auth';
 import { validateAndNormalizeCNJ, resolveDataJudAlias } from '@/lib/datajudClient';
-import { getCourtByCode } from '@/lib/datajudCourts';
+import { getCourtByCode, inferCourtCodeFromCNJ } from '@/lib/datajudCourts';
 import { safeLog, safeError } from '@/lib/safeLogger';
 import { verifyCaseAccess, resolveCaseIdForProcess } from '@/lib/caseAuth';
 
@@ -107,8 +107,8 @@ async function handlePost(req, res) {
     observation
   } = req.body;
 
-  if (!case_id || !process_number || !court_code) {
-    return res.status(400).json({ error: 'case_id, process_number e court_code são obrigatórios' });
+  if (!case_id || !process_number) {
+    return res.status(400).json({ error: 'case_id e process_number são obrigatórios' });
   }
 
   const { allowed } = await verifyCaseAccess({ supabase, caseId: case_id, user: req.user });
@@ -121,19 +121,25 @@ async function handlePost(req, res) {
     return res.status(400).json({ error: validation.error });
   }
 
-  const aliasRes = resolveDataJudAlias(court_code);
+  // Tribunal ausente: deriva do próprio número CNJ (segmentos .J.TR.)
+  const effectiveCourtCode = (court_code || inferCourtCodeFromCNJ(validation.normalized) || '').toLowerCase();
+  if (!effectiveCourtCode) {
+    return res.status(400).json({ error: 'Não foi possível identificar o tribunal pelo número do processo. Selecione o tribunal manualmente.' });
+  }
+
+  const aliasRes = resolveDataJudAlias(effectiveCourtCode);
   if (!aliasRes.ok) {
     return res.status(400).json({ error: aliasRes.error });
   }
 
-  const court = getCourtByCode(court_code);
+  const court = getCourtByCode(effectiveCourtCode);
 
   try {
     const insertData = {
       case_id,
       process_number: validation.formatted,
       process_number_normalized: validation.normalized,
-      court_code: (court_code || '').toLowerCase(),
+      court_code: effectiveCourtCode,
       court_name: court_name || court?.name || null,
       branch: branch || court?.branch || null,
       datajud_alias: aliasRes.alias,
@@ -146,7 +152,7 @@ async function handlePost(req, res) {
       monitoring_status: monitoring_status || 'ativo',
       monitoring_frequency: monitoring_frequency || 'manual',
       public_consultation_url: public_consultation_url || null,
-      next_check_at: null,
+      next_check_at: computeNextCheck(monitoring_frequency),
       created_by: req.user.id
     };
 
@@ -190,6 +196,11 @@ async function handlePatch(req, res) {
   const update = {};
   for (const key of allowedFields) {
     if (req.body[key] !== undefined) update[key] = req.body[key];
+  }
+
+  // Mudou a frequência: reagenda (ou desativa) o próximo check do cron
+  if (update.monitoring_frequency !== undefined && update.next_check_at === undefined) {
+    update.next_check_at = computeNextCheck(update.monitoring_frequency);
   }
 
   if (update.court_code !== undefined && update.court_code !== null) {
@@ -270,6 +281,16 @@ async function handleDelete(req, res) {
     });
     return res.status(500).json({ error: 'Erro ao remover processo' });
   }
+}
+
+function computeNextCheck(frequency) {
+  const now = new Date();
+  if (frequency === 'diaria') now.setDate(now.getDate() + 1);
+  else if (frequency === 'semanal') now.setDate(now.getDate() + 7);
+  else if (frequency === 'quinzenal') now.setDate(now.getDate() + 15);
+  else if (frequency === 'mensal') now.setMonth(now.getMonth() + 1);
+  else return null;
+  return now.toISOString();
 }
 
 function stripAlias(row) {

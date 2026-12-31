@@ -55,6 +55,8 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
     source: 'Projudi TJBA'
   });
   const [savingManual, setSavingManual] = useState(false);
+  const [djenItems, setDjenItems] = useState([]);
+  const [djenLoading, setDjenLoading] = useState(false);
 
   const isAdmin = userRole === 'admin';
   const isLawyer = userRole === 'admin' || userRole === 'advogado';
@@ -76,7 +78,7 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
   }, [courtSearch]);
 
   useEffect(() => {
-    if (caseId) fetchProcesses();
+    if (caseId) { fetchProcesses(); fetchDjen(); }
   }, [caseId]);
 
   useEffect(() => {
@@ -215,6 +217,18 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
       setError(e.message || 'Erro ao salvar movimentação manual.');
     } finally {
       setSavingManual(false);
+    }
+  };
+
+  const fetchDjen = async () => {
+    setDjenLoading(true);
+    try {
+      const data = await apiJson(`/api/djen/comunicacoes?case_id=${caseId}&days=365&limit=50`, { method: 'GET' });
+      setDjenItems((data && data.items) || []);
+    } catch (e) {
+      setDjenItems([]);
+    } finally {
+      setDjenLoading(false);
     }
   };
 
@@ -501,6 +515,39 @@ export default function CaseProcessMonitoring({ caseId, userRole }) {
           )}
         </div>
       )}
+
+      <div className="mt-6 border-t border-gray-800 pt-4">
+        <h4 className="font-semibold mb-2 inline-flex items-center gap-1.5">
+          <NavIcon name="file" size={15} /> Intimações publicadas no DJE
+        </h4>
+        <p className="text-xs text-gray-500 mb-3">
+          Publicações oficiais do Diário de Justiça Eletrônico Nacional vinculadas aos processos deste caso (coletadas diariamente via API CNJ).
+        </p>
+        {djenLoading ? <p className="text-sm text-gray-500">Carregando intimações...</p> : (
+          djenItems.length === 0
+            ? <p className="text-sm text-gray-500">Nenhuma intimação encontrada para este caso.</p>
+            : (
+              <div className="space-y-2 max-h-80 overflow-y-auto">
+                {djenItems.map((c) => (
+                  <div key={c.id} className={`p-3 rounded-xl border ${c.review_status === 'nova' ? 'bg-yellow-50 border-yellow-300' : 'bg-[#181A1B] border-gray-800'}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                      <span className="text-xs font-semibold text-yellow-500">{c.tipo_comunicacao || 'Comunicação'} <span className="text-gray-400 font-normal">— {c.sigla_tribunal}</span></span>
+                      <span className="text-xs text-gray-500">{c.data_disponibilizacao ? c.data_disponibilizacao.split('-').reverse().join('/') : '—'}</span>
+                    </div>
+                    <div className="text-sm mt-1 text-gray-200 font-mono break-all">{c.numero_processo}</div>
+                    {c.nome_orgao && <div className="text-xs text-gray-500 mt-0.5">{c.nome_orgao}</div>}
+                    {c.texto && <div className="text-sm mt-1 text-gray-300 whitespace-pre-wrap">{c.texto.length > 400 ? `${c.texto.slice(0, 400)}…` : c.texto}</div>}
+                    {c.link && (
+                      <a href={c.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300 underline">
+                        <NavIcon name="link" size={11} /> Inteiro teor no DJE
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )
+        )}
+      </div>
       {showExtractorModal && (
         <CaseDecisionExtractorModal
           caseItem={{ id: caseId, process_number: selectedProcess?.process_number }}

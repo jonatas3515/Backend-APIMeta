@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { queryDataJud } from '@/lib/datajudClient';
+import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import { safeError } from '@/lib/safeLogger';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -12,7 +14,7 @@ const supabase = SUPABASE_URL && SUPABASE_SERVICE_KEY
 const BATCH_LIMIT = 20;
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
+  if (req.method !== 'POST' && req.method !== 'GET') {
     return res.status(405).json({ error: 'Método não permitido' });
   }
 
@@ -100,6 +102,7 @@ export default async function handler(req, res) {
           }));
 
           await supabase.from('process_movements').insert(rows);
+          await notifyOfficeNewMovements(supabase, proc, newMovements);
         }
 
         const lastMovement = result.lastMovement;
@@ -134,6 +137,29 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error('[CRON/PROCESS-MONITORING] Erro:', error);
     return res.status(500).json({ error: 'Erro interno no cron' });
+  }
+}
+
+// Alerta o escritorio no WhatsApp quando o cron detecta movimentações novas.
+async function notifyOfficeNewMovements(supabase, proc, newMovements) {
+  try {
+    const { data: settings } = await supabase
+      .from('office_assistant_settings')
+      .select('whatsapp_alerts_phone')
+      .eq('office_id', proc.office_id)
+      .maybeSingle();
+    const phone = String(settings?.whatsapp_alerts_phone || '').replace(/\D/g, '');
+    if (!phone) return;
+
+    const list = newMovements.slice(0, 5).map((m) => {
+      const d = m.date ? new Date(m.date).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '';
+      return `• ${d ? d + ' — ' : ''}${String(m.text || '').slice(0, 120)}`;
+    }).join('\n');
+    const extra = newMovements.length > 5 ? `\n…e mais ${newMovements.length - 5} movimentações.` : '';
+    const text = `📋 *Nova movimentação processual*\n\nProcesso: ${proc.process_number}\nTribunal: ${(proc.court_name || proc.court_code || '').toUpperCase()}\n\n${list}${extra}\n\nRevise em Casos → Processos no painel.`;
+    await sendWhatsAppMessage(phone, text);
+  } catch (e) {
+    safeError('process_monitoring_notify_error', e, { officeId: proc.office_id });
   }
 }
 

@@ -33,13 +33,16 @@ const BOOLEAN_FIELDS = [
   'feature_document_intake',
   'feature_handoff_human',
   'feature_email_deadline_reminder',
-  'feature_email_doc_signed'
+  'feature_email_doc_signed',
+  'djen_sync_enabled'
 ];
 const EDITABLE_FIELDS = new Set([
   ...Object.keys(TEXT_FIELDS),
   ...BOOLEAN_FIELDS,
   'state',
   'whatsapp_alerts_phone',
+  'djen_oab_number',
+  'djen_oab_uf',
   'website_url',
   'privacy_policy_url',
   'identity_notice_image_path',
@@ -98,6 +101,18 @@ function validateUpdates(body, existing) {
       throw new Error('whatsapp_alerts_phone deve ter entre 10 e 15 dígitos com DDI (ex: 5573999887766)');
     }
     updates.whatsapp_alerts_phone = digits || null;
+  }
+  if (body.djen_oab_number !== undefined) {
+    const digits = String(body.djen_oab_number || '').replace(/\D/g, '');
+    if (digits && (digits.length < 3 || digits.length > 8)) {
+      throw new Error('djen_oab_number deve ter entre 3 e 8 dígitos (número da OAB, sem UF)');
+    }
+    updates.djen_oab_number = digits || null;
+  }
+  if (body.djen_oab_uf !== undefined) {
+    const uf = cleanConfigText(body.djen_oab_uf, { maxLength: 2, allowEmpty: true }).toUpperCase();
+    if (uf && !/^[A-Z]{2}$/.test(uf)) throw new Error('djen_oab_uf deve ser uma UF com duas letras (ex.: BA)');
+    updates.djen_oab_uf = uf || null;
   }
   if (body.website_url !== undefined) updates.website_url = validateHttpsUrl(body.website_url, 'website_url');
   if (body.privacy_policy_url !== undefined) updates.privacy_policy_url = validateHttpsUrl(body.privacy_policy_url, 'privacy_policy_url');

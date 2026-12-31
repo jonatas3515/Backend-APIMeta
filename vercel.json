@@ -13,6 +13,14 @@
       "schedule": "0 12 * * *"
     },
     {
+      "path": "/api/cron/process-monitoring",
+      "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/cron/djen-sync",
+      "schedule": "30 12 * * *"
+    },
+    {
       "path": "/api/cron/notify-birthdays",
       "schedule": "0 12 * * *"
     },

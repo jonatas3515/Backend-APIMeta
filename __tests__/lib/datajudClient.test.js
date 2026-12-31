@@ -74,11 +74,10 @@ describe('DataJud Client', () => {
   });
 
   test('retorna erro 401 sem expor detalhes', async () => {
-    global.fetch.mockResolvedValueOnce({
-      status: 401,
-      ok: false,
-      json: jest.fn(),
-    });
+    global.fetch
+      .mockResolvedValueOnce({ status: 401, ok: false, json: jest.fn() })
+      // wiki sem chave válida → refresh falha → não retenta
+      .mockResolvedValueOnce({ ok: true, text: async () => '<html>sem chave</html>' });
 
     const result = await queryDataJud({
       processNumber: VALID_CNJ,
@@ -88,9 +87,29 @@ describe('DataJud Client', () => {
 
     expect(result.status).toBe('error');
     expect(result.error).toContain('Autenticação');
-    expect(global.fetch).toHaveBeenCalledTimes(1);
     const [, options] = global.fetch.mock.calls[0];
     expect(options.headers.Authorization).toBeTruthy();
+  });
+
+  test('auto-recupera de chave rotacionada: 401 → wiki → retenta com chave nova', async () => {
+    global.fetch
+      .mockResolvedValueOnce({ status: 401, ok: false, json: jest.fn() })
+      .mockResolvedValueOnce({ ok: true, text: async () => 'Authorization: APIKey <strong>QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVoxMjM0NTY=</strong>' })
+      .mockResolvedValueOnce({
+        status: 200, ok: true,
+        json: async () => ({ hits: { hits: [{ _source: { tribunal: 'TJSP', movimentos: [] } }] } })
+      });
+
+    const result = await queryDataJud({
+      processNumber: VALID_CNJ,
+      tribunalCode: VALID_COURT,
+      timeoutMs: 25000,
+    });
+
+    expect(result.status).toBe('success');
+    // 3ª chamada = retry com a chave nova
+    const retryOpts = global.fetch.mock.calls[2][1];
+    expect(retryOpts.headers.Authorization).toBe('APIKey QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVoxMjM0NTY=');
   });
 
   test('retorna erro 403 sem expor detalhes', async () => {
