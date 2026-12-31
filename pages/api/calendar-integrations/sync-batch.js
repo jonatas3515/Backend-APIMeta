@@ -1,7 +1,7 @@
 import { withAuth } from '@/lib/auth';
 import { createClient } from '@supabase/supabase-js';
 import { getValidAccessToken, createGoogleEvent, updateGoogleEvent } from '@/lib/googleCalendar';
-import { buildEventTitle, buildEventDescription } from './sync-event';
+import { buildEventTitle, buildEventDescription, instantToSpEventParts } from '@/lib/calendarSyncCore';
 import { addDaysDateOnly, todayDateOnly, utcEndForBrazilDateOnly } from '@/lib/dateOnly';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -43,6 +43,17 @@ async function syncOneItem({ userId, item, table, syncedMap }) {
     const parts = reminderToEventParts(item.scheduled_for);
     event.event_date = parts.event_date;
     event.event_time = parts.event_time;
+  }
+
+  if (table === 'appointments') {
+    // Atendimento: intervalo real (starts_at/ends_at) em America/Sao_Paulo
+    const start = instantToSpEventParts(item.starts_at);
+    const end = instantToSpEventParts(item.ends_at);
+    event.event_date = start.event_date;
+    event.event_time = start.event_time;
+    event.event_end_date = end.event_date;
+    event.event_end_time = end.event_time;
+    event.timezone = 'America/Sao_Paulo';
   }
 
   const key = `${table}:${item.id}`;
@@ -179,10 +190,18 @@ export async function syncUserCalendarBatch({ userId, daysAhead = 30 } = {}) {
   const endDateStr = addDaysDateOnly(today, daysAhead);
   const nowIso = new Date().toISOString();
 
+  const { data: userRow } = await supabaseAdmin
+    .from('users')
+    .select('office_id')
+    .eq('id', userId)
+    .single();
+  const officeId = userRow?.office_id || null;
+
     const [
       { data: cases, error: casesError },
       { data: caseEvents, error: eventsError },
       { data: reminders, error: remindersError },
+      { data: appointments, error: appointmentsError },
       { data: synced, error: syncedError }
     ] = await Promise.all([
       supabaseAdmin
@@ -206,6 +225,16 @@ export async function syncUserCalendarBatch({ userId, daysAhead = 30 } = {}) {
         .gte('scheduled_for', nowIso)
         .lte('scheduled_for', utcEndForBrazilDateOnly(endDateStr))
         .limit(BATCH_LIMIT),
+      officeId
+        ? supabaseAdmin
+            .from('appointments')
+            .select('id, client_name, client_phone, starts_at, ends_at, status, origin, notes')
+            .eq('office_id', officeId)
+            .eq('status', 'confirmed')
+            .gte('starts_at', nowIso)
+            .lte('starts_at', utcEndForBrazilDateOnly(endDateStr))
+            .limit(BATCH_LIMIT)
+        : Promise.resolve({ data: [], error: null }),
       supabaseAdmin
         .from('calendar_synced_events')
         .select('internal_event_id, internal_table, external_event_id, meet_enabled, meet_link')
@@ -213,7 +242,7 @@ export async function syncUserCalendarBatch({ userId, daysAhead = 30 } = {}) {
         .eq('user_id', userId)
     ]);
 
-    const queryError = casesError || eventsError || remindersError || syncedError;
+    const queryError = casesError || eventsError || remindersError || appointmentsError || syncedError;
     if (queryError) throw queryError;
 
     const syncedMap = new Map(
@@ -223,7 +252,8 @@ export async function syncUserCalendarBatch({ userId, daysAhead = 30 } = {}) {
     const items = [
       ...(cases || []).map(item => ({ item, table: 'cases' })),
       ...(caseEvents || []).map(item => ({ item, table: 'case_events' })),
-      ...(reminders || []).map(item => ({ item, table: 'chat_reminders' }))
+      ...(reminders || []).map(item => ({ item, table: 'chat_reminders' })),
+      ...(appointments || []).map(item => ({ item, table: 'appointments' }))
     ];
 
     let syncedCount = 0;

@@ -53,6 +53,7 @@ async function enrichAgendaItems(items, startDate, endDate) {
   const caseIds = new Set();
   const reminderIds = new Set();
   const eventCaseIds = new Set();
+  const appointmentIds = new Set();
 
   items.forEach((item) => {
     if (item.item_type === 'case_deadline' && item.case_id) {
@@ -61,10 +62,12 @@ async function enrichAgendaItems(items, startDate, endDate) {
       reminderIds.add(item.reminder_id);
     } else if (item.item_type === 'case_event' && item.case_id) {
       eventCaseIds.add(item.case_id);
+    } else if (item.item_type === 'appointment' && item.appointment_id) {
+      appointmentIds.add(item.appointment_id);
     }
   });
 
-  const [caseResult, reminderResult, eventResult] = await Promise.allSettled([
+  const [caseResult, reminderResult, eventResult, appointmentResult] = await Promise.allSettled([
     caseIds.size
       ? supabase.from('cases').select('id, updated_at').in('id', Array.from(caseIds))
       : { data: [] },
@@ -78,6 +81,12 @@ async function enrichAgendaItems(items, startDate, endDate) {
           .gte('event_date', startDate)
           .lte('event_date', endDate)
           .in('case_id', Array.from(eventCaseIds))
+      : { data: [] },
+    appointmentIds.size
+      ? supabase
+          .from('appointments')
+          .select('id, updated_at, starts_at, ends_at, status, client_name, client_phone')
+          .in('id', Array.from(appointmentIds))
       : { data: [] }
   ]);
 
@@ -100,6 +109,11 @@ async function enrichAgendaItems(items, startDate, endDate) {
     }
   });
 
+  const appointmentMap = new Map();
+  (appointmentResult.value?.data || []).forEach((row) => {
+    appointmentMap.set(row.id, row);
+  });
+
   items.forEach((item) => {
     let internalUpdatedAt = null;
     let internalId = null;
@@ -116,10 +130,21 @@ async function enrichAgendaItems(items, startDate, endDate) {
         internalUpdatedAt = event.updated_at;
         internalId = event.id;
       }
+    } else if (item.item_type === 'appointment' && item.appointment_id) {
+      const appt = appointmentMap.get(item.appointment_id);
+      if (appt) {
+        internalUpdatedAt = appt.updated_at;
+        internalId = appt.id;
+        // Dados extras para a UI exibir horario/status reais do atendimento
+        item.appointment_starts_at = appt.starts_at;
+        item.appointment_ends_at = appt.ends_at;
+        item.appointment_status = appt.status;
+        item.appointment_client_phone = appt.client_phone;
+      }
     }
 
     item.internal_updated_at = internalUpdatedAt;
-    item.internal_id = internalId || item.case_id;
+    item.internal_id = internalId || item.case_id || item.appointment_id || null;
   });
 }
 
@@ -228,7 +253,13 @@ async function handleGet(req, res) {
         event_time: item.event_time || null,
         case_id: item.case_id || null,
         reminder_id: item.reminder_id || null,
+        appointment_id: item.appointment_id || null,
         conversation_id: item.conversation_id || null,
+        status: item.status || null,
+        appointment_starts_at: item.appointment_starts_at || null,
+        appointment_ends_at: item.appointment_ends_at || null,
+        appointment_status: item.appointment_status || null,
+        appointment_client_phone: item.appointment_client_phone || null,
         internal_id: item.internal_id || item.case_id || null,
         internal_updated_at: item.internal_updated_at || null
       });
