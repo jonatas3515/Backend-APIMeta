@@ -605,7 +605,8 @@ export default async function handler(req, res) {
             supabase,
             officeId: tenantContext.officeId,
             clientName,
-            normalizedPhone: normalizePhoneForMatch(from)
+            normalizedPhone: normalizePhoneForMatch(from),
+            suppressScheduling: isBoletoOrIdentityConfusion(textBody)
           });
           if (schedResult && schedResult.state !== undefined) {
             const nextIntake = { ...(conversation.intake_data || {}) };

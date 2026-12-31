@@ -227,6 +227,41 @@ describe('schedulingAssistant — handleSchedulingTurn', () => {
     expect(r.reply).toContain('Sem problemas');
   });
 
+  test('suppressScheduling limpa oferta em andamento e solta pro pipeline', async () => {
+    const sb = makeSupabase();
+    const r = await handleSchedulingTurn({
+      conversation: convo({ step: 'offer', slots: SLOTS }),
+      textBody: 'recebi um boleto no nome de vocês', supabase: sb,
+      officeId: OFFICE, clientName: 'Ana', normalizedPhone: '5573',
+      suppressScheduling: true
+    });
+    expect(r.handled).toBe(false);
+    expect(r.state).toBeNull();
+  });
+
+  test('aviso institucional recente (<30d) bloqueia nova oferta', async () => {
+    const sb = makeSupabase({ availability: ENABLED_CFG });
+    const convoWithNotice = convo();
+    convoWithNotice.intake_data.identity_notice_sent_at = new Date().toISOString();
+    const r = await handleSchedulingTurn({
+      conversation: convoWithNotice, textBody: 'quero agendar um horário', supabase: sb,
+      officeId: OFFICE, clientName: 'Ana', normalizedPhone: '5573'
+    });
+    expect(r.handled).toBe(false);
+  });
+
+  test('aviso institucional antigo (>30d) permite oferta', async () => {
+    const sb = makeSupabase({ availability: ENABLED_CFG });
+    const convoOld = convo();
+    convoOld.intake_data.identity_notice_sent_at = new Date(Date.now() - 45 * 24 * 3600 * 1000).toISOString();
+    const r = await handleSchedulingTurn({
+      conversation: convoOld, textBody: 'quero agendar um horário', supabase: sb,
+      officeId: OFFICE, clientName: 'Ana', normalizedPhone: '5573'
+    });
+    expect(r.handled).toBe(true);
+    expect(r.state?.step).toBe('offer');
+  });
+
   test('entrada confusa reoferece 1x; na 2a solta pro pipeline', async () => {
     const sb = makeSupabase();
     const first = await handleSchedulingTurn({

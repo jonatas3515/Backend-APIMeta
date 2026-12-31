@@ -150,10 +150,10 @@ export default async function handler(req, res) {
     // 1. Se especificado ?trigger=eve|day|bday|all, força aquela rotina
     // 2. Senão, executa baseado no horário atual no Brasil:
     //    - 12h (meio-dia) -> Véspera (eve)
-    //    - 7h da manhã   -> Dia (day)
+    //    - 9h da manhã   -> Dia (day)
     //    - 9h da manhã   -> Aniversários (bday)
     const shouldRunEve = trigger === 'eve' || trigger === 'all' || (!trigger && brazil.hour === 12);
-    const shouldRunDay = trigger === 'day' || trigger === 'all' || (!trigger && brazil.hour === 7);
+    const shouldRunDay = trigger === 'day' || trigger === 'all' || (!trigger && brazil.hour === 9);
     const shouldRunBday = trigger === 'bday' || trigger === 'all' || (!trigger && brazil.hour === 9);
 
     for (const recipient of recipients) {
