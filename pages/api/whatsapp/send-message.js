@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { withAuth, getTenantOfficeId } from '@/lib/auth';
 import { waitUntil } from '@vercel/functions';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import { resolveWhatsAppChannelCredentials } from '@/lib/officeWhatsAppChannels';
 import { applyTemplate } from '@/lib/whatsapp-templates';
 import { evaluateFunnelAutomation, registerFunnelEvent } from '@/lib/funnel-whatsapp';
 import logger from '@/lib/logger';
@@ -96,7 +97,11 @@ async function handler(req, res) {
       action = 'send_template_message';
     }
 
-    const waMessageId = await sendWhatsAppMessage(phone, messageText);
+    const waChannel = await resolveWhatsAppChannelCredentials({ officeId: getTenantOfficeId(req) });
+    if (!waChannel.ok) {
+      return res.status(422).json({ error: 'WhatsApp (Meta) não configurado para este escritório.', code: 'WHATSAPP_NOT_CONFIGURED' });
+    }
+    const waMessageId = await sendWhatsAppMessage(phone, messageText, waChannel.credentials || {});
 
     const { data: inserted, error: msgError } = await supabase
       .from('messages')

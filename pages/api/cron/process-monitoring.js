@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { queryDataJud } from '@/lib/datajudClient';
-import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import { sendOfficeNotification } from '@/lib/officeNotify';
 import { safeError } from '@/lib/safeLogger';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -157,7 +157,7 @@ async function notifyOfficeNewMovements(supabase, proc, newMovements) {
     }).join('\n');
     const extra = newMovements.length > 5 ? `\n…e mais ${newMovements.length - 5} movimentações.` : '';
     const text = `📋 *Nova movimentação processual*\n\nProcesso: ${proc.process_number}\nTribunal: ${(proc.court_name || proc.court_code || '').toUpperCase()}\n\n${list}${extra}\n\nRevise em Casos → Processos no painel.`;
-    await sendWhatsAppMessage(phone, text);
+    await sendOfficeNotification({ officeId: proc.office_id, phone, text });
   } catch (e) {
     safeError('process_monitoring_notify_error', e, { officeId: proc.office_id });
   }

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth } from '@/lib/auth';
-import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import { sendOfficeNotification } from '@/lib/officeNotify';
 import { safeError } from '@/lib/safeLogger';
 import { verifyCaseAccess } from '@/lib/caseAuth';
 import { formatDateOnlyBR } from '@/lib/dateOnly';
@@ -77,8 +77,15 @@ async function handler(req, res) {
 _Notificação gerada pelo sistema JusJNC para acompanhamento forense._`;
     }
 
-    // Dispara via WhatsApp Cloud API do número do escritório
-    await sendWhatsAppMessage(destinationPhone, messageText);
+    // Dispara via WhatsApp Cloud API do número do escritório (fail-closed:
+    // sem canal Meta do escritório, não usa o número da matriz)
+    const notify = await sendOfficeNotification({ officeId: caseItem.office_id, phone: destinationPhone, text: messageText });
+    if (!notify.sent) {
+      return res.status(422).json({
+        error: 'WhatsApp (Meta) não configurado para este escritório. Conecte o canal em Configurações → Assistente IA.',
+        code: 'WHATSAPP_NOT_CONFIGURED'
+      });
+    }
 
     return res.status(200).json({
       success: true,

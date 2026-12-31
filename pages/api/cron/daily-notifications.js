@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import { sendOfficeNotification } from '@/lib/officeNotify';
 import { safeLog, safeError } from '@/lib/safeLogger';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -209,8 +209,11 @@ ${itemsList}
 
 ${eveSignature}`;
 
-            await sendWhatsAppMessage(recipient.phone, messageText);
+            const notify = await sendOfficeNotification({ officeId: recipient.office_id, phone: recipient.phone, text: messageText });
 
+            if (!notify.sent) {
+              results.actions.push({ routine: 'eve', status: 'skipped_no_channel', date: local.tomorrowStr, ...logBase });
+            } else {
             // Registra na chat_reminders para idempotência
             await supabase.from('chat_reminders').insert([{
               client_phone: recipient.phone,
@@ -224,6 +227,7 @@ ${eveSignature}`;
             }]);
 
             results.actions.push({ routine: 'eve', status: 'sent', count: casesTomorrow.length, date: local.tomorrowStr, ...logBase });
+            }
           } else {
             results.actions.push({ routine: 'eve', status: 'no_events', date: local.tomorrowStr, ...logBase });
           }
@@ -274,8 +278,11 @@ ${itemsList}
 Desejamos um excelente e produtivo dia de trabalho!
 ${assistantForense}`;
 
-            await sendWhatsAppMessage(recipient.phone, messageText);
+            const notifyDay = await sendOfficeNotification({ officeId: recipient.office_id, phone: recipient.phone, text: messageText });
 
+            if (!notifyDay.sent) {
+              results.actions.push({ routine: 'day', status: 'skipped_no_channel', date: local.todayStr, ...logBase });
+            } else {
             // Registra na chat_reminders para idempotência
             await supabase.from('chat_reminders').insert([{
               client_phone: recipient.phone,
@@ -289,6 +296,7 @@ ${assistantForense}`;
             }]);
 
             results.actions.push({ routine: 'day', status: 'sent', count: casesToday.length, date: local.todayStr, ...logBase });
+            }
           } else {
             results.actions.push({ routine: 'day', status: 'no_events', date: local.todayStr, ...logBase });
           }
@@ -366,8 +374,11 @@ ${listText}
 
 ${assistantSignature}`;
 
-            await sendWhatsAppMessage(recipient.phone, messageText);
+            const notifyBday = await sendOfficeNotification({ officeId: recipient.office_id, phone: recipient.phone, text: messageText });
 
+            if (!notifyBday.sent) {
+              results.actions.push({ routine: 'bday', status: 'skipped_no_channel', date: local.todayStr, ...logBase });
+            } else {
             // Registra na chat_reminders para idempotência
             await supabase.from('chat_reminders').insert([{
               client_phone: recipient.phone,
@@ -381,6 +392,7 @@ ${assistantSignature}`;
             }]);
 
             results.actions.push({ routine: 'bday', status: 'sent', count: bdayClients.length, clients: bdayClients.map(c => c.name), ...logBase });
+            }
           } else {
             results.actions.push({ routine: 'bday', status: 'no_birthdays_today', date: local.todayStr, ...logBase });
           }

@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import { sendOfficeNotification } from '@/lib/officeNotify';
 import { safeLog, safeError } from '@/lib/safeLogger';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -113,7 +113,13 @@ export default async function handler(req, res) {
       let waMessageId = null;
       let sendOk = false;
       try {
-        waMessageId = await sendWhatsAppMessage(phone, REMINDER_TEXT);
+        const notify = await sendOfficeNotification({ officeId: row.office_id, phone, text: REMINDER_TEXT });
+        if (!notify.sent) {
+          results.skipped++;
+          results.details.push({ office: row.office_id, status: 'no_channel' });
+          continue;
+        }
+        waMessageId = notify.result;
         sendOk = !!waMessageId;
       } catch (sendErr) {
         // Janela provavelmente ja fechada — a Meta rejeita. Nao e fatal.

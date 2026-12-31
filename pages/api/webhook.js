@@ -17,6 +17,7 @@ import { semanticSearch } from '../../lib/knowledge-embeddings.js';
 import { detectNeedsHuman, notifyAdminHandoff, EXPRESS_HUMAN_KEYWORDS } from '../../lib/needsHuman.js';
 import { getDefaultOfficeId } from '../../lib/officeContext.js';
 import { resolveTenantContextFromWebhookValue, logTenantResolution } from '../../lib/tenantResolver.js';
+import { resolveWhatsAppChannelCredentials } from '../../lib/officeWhatsAppChannels.js';
 import { resolveAssistantProfileForOffice } from '../../lib/assistantProfileResolver.js';
 import {
   buildMatrixLegacyProfile,
@@ -157,6 +158,18 @@ export default async function handler(req, res) {
       if (!tenantContext.ok) {
         return ack();
       }
+
+      // Canal de ENVIO do escritório (fail-closed): matriz usa as envs legadas;
+      // demais escritórios respondem pelo proprio canal Meta. Sem canal -> sem
+      // resposta possivel, ack para a Meta nao reentregar.
+      const waChannel = await resolveWhatsAppChannelCredentials({ officeId: tenantContext.officeId });
+      if (!waChannel.ok) {
+        log.warn('whatsapp_channel_not_configured', {
+          officeHash: hashIdentifier(tenantContext.officeId)
+        });
+        return ack();
+      }
+      const waSendCredentials = waChannel.credentials || {};
 
       let assistantProfile = null;
       try {
@@ -507,11 +520,11 @@ export default async function handler(req, res) {
 
         // Verifica pedido de privacidade ou aceite de LGPD
         if (conversation && messageType === 'text') {
-          const { handled: privacyHandled } = await handlePrivacyRequest(conversation, textBody, from, req, outMeta(), assistantProfile.privacyReplyText);
+          const { handled: privacyHandled } = await handlePrivacyRequest(conversation, textBody, from, req, outMeta(), assistantProfile.privacyReplyText, waSendCredentials);
           if (privacyHandled) {
             return res.status(200).json({ success: true, privacy: true });
           }
-          const { handled } = await handleConsent(conversation, textBody, from, req, outMeta(), assistantProfile.privacyReplyText);
+          const { handled } = await handleConsent(conversation, textBody, from, req, outMeta(), assistantProfile.privacyReplyText, waSendCredentials);
           if (handled) {
             return res.status(200).json({ success: true, consent: true });
           }
@@ -560,11 +573,11 @@ export default async function handler(req, res) {
           await supabase.from('conversations').update({ mode: 'human', intake_data: clearedIntake }).eq('id', conversation.id);
           const handoffText = assistantProfile.handoffReplyText;
           const savedHandoff = await saveMessage(conversation.id, handoffText, 'ai', 'text', '', '', outMeta());
-          const handoffWaId = await sendWhatsAppMessage(from, handoffText);
+          const handoffWaId = await sendWhatsAppMessage(from, handoffText, waSendCredentials);
           if (savedHandoff && handoffWaId) {
             await supabase.from('messages').update({ wa_message_id: handoffWaId, status: 'sent' }).eq('id', savedHandoff.id);
           }
-          await notifyAdminHandoff({ clientName, from, textBody, log });
+          await notifyAdminHandoff({ clientName, from, textBody, log, officeId: tenantContext.officeId });
           return res.status(200).json({ success: true, handoff: true });
         }
         if (escape === 'cancel') {
@@ -578,7 +591,7 @@ export default async function handler(req, res) {
             await supabase.from('conversations').update({ intake_data: clearedIntake }).eq('id', conversation.id);
             const cancelText = assistantProfile.cancelReplyText;
             const savedCancel = await saveMessage(conversation.id, cancelText, 'ai', 'text', '', '', outMeta());
-            const cancelWaId = await sendWhatsAppMessage(from, cancelText);
+            const cancelWaId = await sendWhatsAppMessage(from, cancelText, waSendCredentials);
             if (savedCancel && cancelWaId) {
               await supabase.from('messages').update({ wa_message_id: cancelWaId, status: 'sent' }).eq('id', savedCancel.id);
             }
@@ -586,10 +599,10 @@ export default async function handler(req, res) {
             return res.status(200).json({ success: true, cancel: true });
           }
         }
-        const { handled: privacyHandled } = await handlePrivacyRequest(conversation, textBody, from, req, outMeta(), assistantProfile.privacyReplyText);
+        const { handled: privacyHandled } = await handlePrivacyRequest(conversation, textBody, from, req, outMeta(), assistantProfile.privacyReplyText, waSendCredentials);
         if (privacyHandled) return res.status(200).json({ success: true, privacy: true });
 
-        const { handled } = await handleConsent(conversation, textBody, from, req, outMeta(), assistantProfile.privacyReplyText);
+        const { handled } = await handleConsent(conversation, textBody, from, req, outMeta(), assistantProfile.privacyReplyText, waSendCredentials);
         if (handled) return res.status(200).json({ success: true, consent: true });
       }
 
@@ -624,7 +637,7 @@ export default async function handler(req, res) {
           }
           if (schedResult && schedResult.handled && schedResult.reply) {
             const savedSched = await saveMessage(conversation.id, schedResult.reply, 'ai', 'text', '', '', outMeta());
-            const schedWaId = await sendWhatsAppMessage(from, schedResult.reply);
+            const schedWaId = await sendWhatsAppMessage(from, schedResult.reply, waSendCredentials);
             if (savedSched && schedWaId) {
               await supabase.from('messages').update({ wa_message_id: schedWaId, status: 'sent' }).eq('id', savedSched.id);
             }
@@ -633,7 +646,7 @@ export default async function handler(req, res) {
                 supabase,
                 officeId: tenantContext.officeId,
                 booking: schedResult.notifyOffice,
-                sendWhatsAppMessage,
+                sendWhatsAppMessage: (to, text) => sendWhatsAppMessage(to, text, waSendCredentials),
                 log
               }).catch(() => {});
               autoResyncSyncedEvents({ supabaseAdmin: supabase, eventId: schedResult.booked.id, internalTable: 'appointments' })
@@ -742,7 +755,7 @@ export default async function handler(req, res) {
             log('labor_estimate_injection_blocked', { reason: 'topic_reset' });
             const resetReply = laborIntegration.RESET_REPLY_TEXT;
             const savedReset = await saveMessage(conversation.id, resetReply, 'ai', 'text', '', '', outMeta());
-            const resetWaId = await sendWhatsAppMessage(from, resetReply);
+            const resetWaId = await sendWhatsAppMessage(from, resetReply, waSendCredentials);
             if (savedReset && resetWaId) {
               await supabase.from('messages').update({ wa_message_id: resetWaId, status: 'sent' }).eq('id', savedReset.id);
             }
@@ -789,7 +802,7 @@ export default async function handler(req, res) {
         if (laborResult && laborResult.handled && laborResult.reply) {
           try {
             const savedLaborMsg = await saveMessage(conversation.id, laborResult.reply, 'ai', 'text', '', '', outMeta());
-            const laborWaMessageId = await sendWhatsAppMessage(from, laborResult.reply);
+            const laborWaMessageId = await sendWhatsAppMessage(from, laborResult.reply, waSendCredentials);
             if (savedLaborMsg && laborWaMessageId) {
               await supabase.from('messages').update({ wa_message_id: laborWaMessageId, status: 'sent' }).eq('id', savedLaborMsg.id);
             }
@@ -891,7 +904,7 @@ export default async function handler(req, res) {
         if (!assistantProfile.legacyMatrix) {
           const genericReply = genericIdentityReply(name);
           const savedGenericIdentity = await saveMessage(conversation.id, genericReply, 'ai', 'text', '', '', outMeta());
-          const genericIdentityWaId = await sendWhatsAppMessage(from, genericReply);
+          const genericIdentityWaId = await sendWhatsAppMessage(from, genericReply, waSendCredentials);
           if (savedGenericIdentity && genericIdentityWaId) {
             await supabase.from('messages').update({ wa_message_id: genericIdentityWaId, status: 'sent' }).eq('id', savedGenericIdentity.id);
           }
@@ -915,7 +928,7 @@ export default async function handler(req, res) {
           const protocol = req.headers['x-forwarded-proto'] || 'https';
           const defaultHost = req.headers.host || 'app.nevesecosta.com.br';
           const imageUrl = `${protocol}://${defaultHost}${assistantProfile.identityNoticeImagePath || '/Aviso.jpg'}`;
-          await sendNevesCostaImage(from, conversation.id, imageUrl, outMeta());
+          await sendNevesCostaImage(from, conversation.id, imageUrl, outMeta(), waSendCredentials);
 
           const stampedIntake = {
             ...(conversation.intake_data || {}),
@@ -939,7 +952,7 @@ export default async function handler(req, res) {
           const contextualReply = legacyIdentityFirstReply(name, identityClassification);
 
           const savedContextMsg = await saveMessage(conversation.id, contextualReply, 'ai', 'text', '', '', outMeta());
-          const contextWaId = await sendWhatsAppMessage(from, contextualReply);
+          const contextWaId = await sendWhatsAppMessage(from, contextualReply, waSendCredentials);
           if (savedContextMsg && contextWaId) {
             await supabase.from('messages').update({ wa_message_id: contextWaId, status: 'sent' }).eq('id', savedContextMsg.id);
           }
@@ -955,7 +968,7 @@ export default async function handler(req, res) {
         const repeatReply = legacyIdentityRepeatReply(name, identityClassification);
 
         const savedMsg = await saveMessage(conversation.id, repeatReply, 'ai', 'text', '', '', outMeta());
-        const waMessageId = await sendWhatsAppMessage(from, repeatReply);
+        const waMessageId = await sendWhatsAppMessage(from, repeatReply, waSendCredentials);
         if (savedMsg && waMessageId) {
           await supabase.from('messages').update({ wa_message_id: waMessageId, status: 'sent' }).eq('id', savedMsg.id);
         }
@@ -974,7 +987,7 @@ export default async function handler(req, res) {
       if ((isThanksOnly || isApologyOnly) && conversation) {
         const thanksReply = isApologyOnly ? getApologyReply(lastAiText) : getThanksReply(lastAiText);
         const savedThanks = await saveMessage(conversation.id, thanksReply, 'ai', 'text', '', '', outMeta());
-        const thanksWaId = await sendWhatsAppMessage(from, thanksReply);
+        const thanksWaId = await sendWhatsAppMessage(from, thanksReply, waSendCredentials);
         if (savedThanks && thanksWaId) {
           await supabase.from('messages').update({ wa_message_id: thanksWaId, status: 'sent' }).eq('id', savedThanks.id);
         }
@@ -995,7 +1008,7 @@ export default async function handler(req, res) {
         if (intakeResult && intakeResult.reply) {
           // Enviar próxima pergunta do intake
           const savedMsg = await saveMessage(conversation.id, intakeResult.reply, 'ai', 'text', '', '', outMeta());
-          const waMessageId = await sendWhatsAppMessage(from, intakeResult.reply);
+          const waMessageId = await sendWhatsAppMessage(from, intakeResult.reply, waSendCredentials);
           // Atualizar mensagem com wa_message_id e status
           if (savedMsg && waMessageId) {
             await supabase.from('messages').update({ wa_message_id: waMessageId, status: 'sent' }).eq('id', savedMsg.id);
@@ -1211,7 +1224,7 @@ export default async function handler(req, res) {
       }
 
       // Enviar resposta via WhatsApp ANTES de travar o canal para humano/notificar admin
-      const aiWaMessageId = await sendWhatsAppMessage(from, aiReply);
+      const aiWaMessageId = await sendWhatsAppMessage(from, aiReply, waSendCredentials);
       // Atualizar mensagem com wa_message_id e status
       if (savedAiMsg && aiWaMessageId) {
         await supabase.from('messages').update({ wa_message_id: aiWaMessageId, status: 'sent' }).eq('id', savedAiMsg.id);
@@ -1223,7 +1236,7 @@ export default async function handler(req, res) {
       // aqui — um handoff automático não deve silenciar mensagens posteriores
       // sem confirmação de que um humano assumiu a conversa.
       if (needsHuman && conversation?.id) {
-        await notifyAdminHandoff({ clientName, from, textBody, log });
+        await notifyAdminHandoff({ clientName, from, textBody, log, officeId: tenantContext.officeId });
       }
       
       // Retorna sucesso após processar tudo
@@ -1665,7 +1678,7 @@ function isPrivacyIntent(text) {
   return PRIVACY_INTENT.some(k => normalized.includes(k));
 }
 
-async function handlePrivacyRequest(conversation, textBody, from, req, extraData = {}, privacyReply = PRIVACY_REPLY) {
+async function handlePrivacyRequest(conversation, textBody, from, req, extraData = {}, privacyReply = PRIVACY_REPLY, waCredentials = {}) {
   if (!conversation?.intake_data || !isPrivacyIntent(textBody)) {
     return { handled: false };
   }
@@ -1702,7 +1715,7 @@ async function handlePrivacyRequest(conversation, textBody, from, req, extraData
   }
 
   const saved = await saveMessage(conversation.id, privacyReply, 'ai', 'text', '', '', extraData);
-  const waId = await sendWhatsAppMessage(from, privacyReply);
+  const waId = await sendWhatsAppMessage(from, privacyReply, waCredentials);
   if (saved && waId) {
     await supabase.from('messages').update({ wa_message_id: waId, status: 'sent' }).eq('id', saved.id);
   }
@@ -1779,7 +1792,7 @@ async function hasClientActiveLgpdConsent(conversation, phoneNumber, officeId = 
   return false;
 }
 
-async function handleConsent(conversation, textBody, from, req, extraData = {}, privacyReply = PRIVACY_REPLY) {
+async function handleConsent(conversation, textBody, from, req, extraData = {}, privacyReply = PRIVACY_REPLY, waCredentials = {}) {
   if (!conversation?.intake_data) {
     return { handled: false };
   }
@@ -1822,7 +1835,7 @@ async function handleConsent(conversation, textBody, from, req, extraData = {}, 
     }
 
     const saved = await saveMessage(conversation.id, privacyReply, 'ai', 'text', '', '', extraData);
-    const waId = await sendWhatsAppMessage(from, privacyReply);
+    const waId = await sendWhatsAppMessage(from, privacyReply, waCredentials);
     if (saved && waId) {
       await supabase.from('messages').update({ wa_message_id: waId, status: 'sent' }).eq('id', saved.id);
     }
@@ -1933,7 +1946,7 @@ function isBankContractConfusion(text) {
   return selfIdentifiedRep || treatsAsCounterparty;
 }
 
-async function sendNevesCostaImage(to, conversationId, imageUrl = NEVES_COSTA_IMAGE_URL, extraData = {}) {
+async function sendNevesCostaImage(to, conversationId, imageUrl = NEVES_COSTA_IMAGE_URL, extraData = {}, waCredentials = {}) {
   try {
     if (!imageUrl) {
       console.warn('[WEBHOOK] URL da imagem Neves Costa não configurada');
@@ -1947,11 +1960,11 @@ async function sendNevesCostaImage(to, conversationId, imageUrl = NEVES_COSTA_IM
     const arrayBuffer = await imageRes.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const mediaId = await uploadMediaToWhatsApp(buffer, 'image/jpeg');
+    const mediaId = await uploadMediaToWhatsApp(buffer, 'image/jpeg', waCredentials);
     if (!mediaId) throw new Error('Media ID não retornado');
 
     // Envia a imagem isolada, sem legenda ou frase embaixo
-    const waMessageId = await sendWhatsAppMediaMessage(to, mediaId, 'image', '');
+    const waMessageId = await sendWhatsAppMediaMessage(to, mediaId, 'image', '', '', waCredentials);
 
     await saveMessage(conversationId, '[Aviso Institucional - Imagem]', 'ai', 'image', imageUrl, '', { ...extraData, media_type: 'image/jpeg', status: 'sent' }, waMessageId);
 
@@ -2473,16 +2486,19 @@ async function askGemini(prompt, conversationHistory = '', conversation = null, 
   }
 }
 
-async function sendWhatsAppMessage(to, text) {
+async function sendWhatsAppMessage(to, text, credentials = {}) {
   try {
+    const apiUrl = credentials.phoneNumberId
+      ? `https://graph.facebook.com/v20.0/${credentials.phoneNumberId}/messages`
+      : WHATSAPP_API_URL;
+    const token = credentials.accessToken || WHATSAPP_TOKEN;
     console.log('[WHATSAPP] Enviando mensagem de texto');
-    console.log(`[WHATSAPP] URL: ${WHATSAPP_API_URL}`);
-    console.log(`[WHATSAPP] Token: ${WHATSAPP_TOKEN ? '***' : 'NÃO CONFIGURADO'}`);
+    console.log(`[WHATSAPP] Token: ${token ? '***' : 'NÃO CONFIGURADO'}`);
 
-    const response = await fetch(WHATSAPP_API_URL, {
+    const response = await fetch(apiUrl, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
+        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
@@ -2734,8 +2750,14 @@ async function transcribeAudioAsync(conversationId, mediaUrl, mediaType, message
 
     // Envia resposta via WhatsApp ANTES de qualquer retorno por modo humano
     const { sendWhatsAppMessage } = await import('../../lib/whatsapp.js');
+    const waChannel = await resolveWhatsAppChannelCredentials({ officeId: conversation.office_id || getDefaultOfficeId() });
+    if (!waChannel.ok) {
+      console.warn('[WEBHOOK] Canal WhatsApp não configurado para o escritório — resposta de áudio não enviada');
+      await setAudioStatus('failed');
+      return;
+    }
     try {
-      const replyWaId = await sendWhatsAppMessage(conversation.client_phone, aiReply, { deadline: sendDeadline });
+      const replyWaId = await sendWhatsAppMessage(conversation.client_phone, aiReply, { deadline: sendDeadline, ...(waChannel.credentials || {}) });
       if (savedReply?.id) {
         // Meta confirmou o envio (response.ok); wa_message_id vincula callbacks
         await supabase
@@ -2785,7 +2807,8 @@ async function transcribeAudioAsync(conversationId, mediaUrl, mediaType, message
           clientName: conversation.client_name,
           from: conversation.client_phone,
           textBody: transcript,
-          log: console
+          log: console,
+          officeId: conversation.office_id || getDefaultOfficeId()
         });
       }
     }

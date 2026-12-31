@@ -49,7 +49,8 @@ jest.mock('@supabase/supabase-js', () => {
 });
 
 jest.mock('../lib/officeWhatsAppChannels', () => ({
-  readMaskedOfficeWhatsAppChannelByPhoneNumberId: jest.fn()
+  readMaskedOfficeWhatsAppChannelByPhoneNumberId: jest.fn(),
+  resolveWhatsAppChannelCredentials: jest.fn(async () => ({ ok: true, credentials: null }))
 }));
 
 jest.mock('@vercel/functions', () => ({

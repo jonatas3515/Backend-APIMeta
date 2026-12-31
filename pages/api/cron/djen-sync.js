@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { fetchComunicacoes, parseOabList } from '@/lib/djenClient';
-import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import { sendOfficeNotification } from '@/lib/officeNotify';
 import { safeLog, safeError } from '@/lib/safeLogger';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -152,7 +152,7 @@ async function notifyOffice(supabase, office, saved) {
     }).join('\n\n');
     const extra = saved.length > 6 ? `\n\n…e mais ${saved.length - 6} publicações.` : '';
     const text = `⚖️ *Intimações publicadas no DJE*\n\n${list}${extra}\n\nVeja a lista completa no painel (Casos → Intimações DJE).`;
-    await sendWhatsAppMessage(phone, text);
+    await sendOfficeNotification({ officeId: office.office_id, phone, text });
   } catch (e) {
     safeError('djen_sync_notify_error', e, { officeId: office.office_id });
   }

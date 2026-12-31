@@ -83,6 +83,10 @@ jest.mock('../../lib/whatsapp', () => ({
   sendWhatsAppMessage: jest.fn().mockResolvedValue('wamid-cron-1')
 }));
 
+jest.mock('../../lib/officeWhatsAppChannels', () => ({
+  resolveWhatsAppChannelCredentials: jest.fn(async () => ({ ok: true, credentials: null }))
+}));
+
 jest.mock('../../lib/needsHuman.js', () => ({
   detectNeedsHuman: jest.fn().mockReturnValue(false),
   notifyAdminHandoff: jest.fn()

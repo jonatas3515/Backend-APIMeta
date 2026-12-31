@@ -4,6 +4,7 @@ import { sanitizeError } from '../../lib/webhookLog';
 import { askGemini } from '../../lib/ai';
 import { sendWhatsAppMessage } from '../../lib/whatsapp';
 import { detectNeedsHuman, notifyAdminHandoff } from '../../lib/needsHuman.js';
+import { resolveWhatsAppChannelCredentials } from '../../lib/officeWhatsAppChannels.js';
 import { buildMessageMeta } from '../../lib/messageMeta';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -336,9 +337,18 @@ async function replyToClient(message, transcript, summary) {
     }
 
     // Envia resposta via WhatsApp ANTES de qualquer retorno por modo humano
+    // Canal resolvido pelo escritório da conversa (fail-closed: sem canal = sem envio)
     console.log('[MEDIA_PROCESS] Enviando resposta automática');
     try {
-      const waId = await sendWhatsAppMessage(clientPhone, aiReply);
+      const waChannel = await resolveWhatsAppChannelCredentials({ officeId: conversation.office_id });
+      if (!waChannel.ok) {
+        console.warn('[MEDIA_PROCESS] Canal WhatsApp não configurado para o escritório — resposta não enviada');
+        if (savedReply?.id) {
+          await supabase.from('messages').update({ status: 'failed' }).eq('id', savedReply.id);
+        }
+        return;
+      }
+      const waId = await sendWhatsAppMessage(clientPhone, aiReply, waChannel.credentials || {});
       if (savedReply?.id) {
         await supabase
           .from('messages')
@@ -366,7 +376,8 @@ async function replyToClient(message, transcript, summary) {
           clientName: conversation.client_name,
           from: clientPhone,
           textBody: transcript,
-          log: console
+          log: console,
+          officeId: conversation.office_id
         });
       }
     }

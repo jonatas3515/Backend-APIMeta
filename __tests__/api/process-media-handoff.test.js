@@ -103,6 +103,10 @@ jest.mock('../../lib/whatsapp', () => ({
   })
 }));
 
+jest.mock('../../lib/officeWhatsAppChannels', () => ({
+  resolveWhatsAppChannelCredentials: jest.fn(async () => ({ ok: true, credentials: null }))
+}));
+
 jest.mock('../../lib/needsHuman.js', () => ({
   detectNeedsHuman: jest.fn().mockReturnValue(true),
   notifyAdminHandoff: jest.fn()
@@ -135,7 +139,8 @@ describe('POST /api/process-media - ordem de envio e handoff', () => {
 
     expect(sendWhatsAppMessage).toHaveBeenCalledWith(
       CONVERSATION.client_phone,
-      'Vou encaminhar para nossa equipe. Aguarde o retorno.'
+      'Vou encaminhar para nossa equipe. Aguarde o retorno.',
+      {}
     );
 
     expect(detectNeedsHuman).toHaveBeenCalledWith('Preciso falar com advogado');

@@ -1,12 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
+import { sendOfficeNotification } from '@/lib/officeNotify';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
-const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID || 'your_whatsapp_phone_number_id_here';
 const CRON_SECRET = process.env.CRON_SECRET;
-
-const WHATSAPP_API_URL = `https://graph.facebook.com/v20.0/${PHONE_NUMBER_ID}/messages`;
 
 const supabase = SUPABASE_URL && SUPABASE_SERVICE_KEY 
   ? createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY)
@@ -43,7 +40,12 @@ export default async function handler(req, res) {
 
     for (const reminder of reminders || []) {
       try {
-        await sendWhatsAppMessage(reminder.client_phone, reminder.message);
+        const notify = await sendOfficeNotification({
+          officeId: reminder.office_id,
+          phone: reminder.client_phone,
+          text: reminder.message
+        });
+        if (!notify.sent) throw new Error(notify.reason || 'WhatsApp não configurado para este escritório');
 
         await supabase
           .from('chat_reminders')
@@ -80,30 +82,5 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error('[CRON] Erro geral:', error);
     return res.status(500).json({ error: error.message });
-  }
-}
-
-async function sendWhatsAppMessage(to, text) {
-  if (!WHATSAPP_TOKEN) {
-    throw new Error('Token do WhatsApp não configurado');
-  }
-
-  const response = await fetch(WHATSAPP_API_URL, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      messaging_product: 'whatsapp',
-      to,
-      type: 'text',
-      text: { body: text }
-    })
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData?.error?.message || 'Erro ao enviar mensagem');
   }
 }

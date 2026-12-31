@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth } from '@/lib/auth';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import { resolveWhatsAppChannelCredentials } from '@/lib/officeWhatsAppChannels';
 import { splitMunicipalityState } from '@/lib/formatters';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -358,7 +359,11 @@ async function handlePost(req, res) {
     const policyUrl = `${baseUrl}/politica-de-privacidade`;
     const message = `${officeName} - LGPD\n\nPara prosseguir com o atendimento e armazenar seus dados com segurança, precisamos do seu consentimento conforme a LGPD.\n\nLeia nossa política de privacidade: ${policyUrl}\n\nSe concorda com o tratamento dos seus dados pessoais, responda apenas: *1* (ou diga ACEITO/CONCORDO).\n\nSe não concorda, responda: *2* (ou diga NÃO ACEITO/RECUSO).`;
 
-    const waMessageId = await sendWhatsAppMessage(conversation.client_phone, message);
+    const waChannel = await resolveWhatsAppChannelCredentials({ officeId: sessionOfficeId });
+    if (!waChannel.ok) {
+      return res.status(422).json({ error: 'WhatsApp (Meta) não configurado para este escritório.', code: 'WHATSAPP_NOT_CONFIGURED' });
+    }
+    const waMessageId = await sendWhatsAppMessage(conversation.client_phone, message, waChannel.credentials || {});
 
     const now = new Date().toISOString();
     const updatedIntake = {

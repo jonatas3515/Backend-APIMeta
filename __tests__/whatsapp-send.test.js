@@ -24,6 +24,10 @@ jest.mock('@/lib/whatsapp', () => ({
   sendWhatsAppMessage: jest.fn().mockResolvedValue('wa-msg-1')
 }));
 
+jest.mock('@/lib/officeWhatsAppChannels', () => ({
+  resolveWhatsAppChannelCredentials: jest.fn(async () => ({ ok: true, credentials: null }))
+}));
+
 jest.mock('../lib/auth', () => ({
   withAuth: (fn) => (req, res) => {
     req.user = req.__testUser || { role: 'admin', id: 'user-1' };

@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { withAuth } from '@/lib/auth';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import { resolveWhatsAppChannelCredentials } from '@/lib/officeWhatsAppChannels';
 import { buildDocumentRequestMessage } from '@/lib/documentChecklists';
 import logger from '@/lib/logger';
 import { incrementMetric } from '@/lib/metrics';
@@ -217,7 +218,11 @@ async function handleSend(req, res, user, action) {
 
     const message = req.body.message || buildDocumentRequestMessage(itemDetails || []).message;
 
-    const waMessageId = await sendWhatsAppMessage(conversation.client_phone, message);
+    const waChannel = await resolveWhatsAppChannelCredentials({ officeId: user.office_id });
+    if (!waChannel.ok) {
+      return res.status(422).json({ error: 'WhatsApp (Meta) não configurado para este escritório.', code: 'WHATSAPP_NOT_CONFIGURED' });
+    }
+    const waMessageId = await sendWhatsAppMessage(conversation.client_phone, message, waChannel.credentials || {});
 
     const newStatus = action === 'resend' ? 'resent' : 'sent';
 

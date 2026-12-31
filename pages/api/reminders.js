@@ -1,13 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 import { verifyAuthAndGetUser } from '@/lib/auth';
 import { autoResyncSyncedEvents } from '@/lib/calendarSyncCore';
+import { sendOfficeNotification } from '@/lib/officeNotify';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
-const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID || 'your_whatsapp_phone_number_id_here';
-
-const WHATSAPP_API_URL = `https://graph.facebook.com/v20.0/${PHONE_NUMBER_ID}/messages`;
 
 const supabase = SUPABASE_URL && SUPABASE_SERVICE_KEY 
   ? createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY)
@@ -87,7 +84,14 @@ export default async function handler(req, res) {
       }
       
       if (send_now) {
-        await sendWhatsAppMessage(reminder.client_phone, reminder.message);
+        const notify = await sendOfficeNotification({
+          officeId: reminder.office_id,
+          phone: reminder.client_phone,
+          text: reminder.message
+        });
+        if (!notify.sent) {
+          return res.status(422).json({ error: 'WhatsApp (Meta) não configurado para este escritório.', code: 'WHATSAPP_NOT_CONFIGURED' });
+        }
         
         const { error } = await supabase
           .from('chat_reminders')
@@ -130,35 +134,4 @@ export default async function handler(req, res) {
   }
   
   return res.status(405).json({ error: 'Method not allowed' });
-}
-
-async function sendWhatsAppMessage(to, text) {
-  if (!WHATSAPP_TOKEN) {
-    console.error('[WHATSAPP] Token não configurado');
-    return;
-  }
-  
-  try {
-    const response = await fetch(WHATSAPP_API_URL, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${WHATSAPP_TOKEN}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        to,
-        type: 'text',
-        text: { body: text }
-      })
-    });
-    
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData?.error?.message || 'Erro ao enviar mensagem');
-    }
-  } catch (error) {
-    console.error('[WHATSAPP] Erro ao enviar:', error);
-    throw error;
-  }
 }
