@@ -27,6 +27,9 @@ import {
 } from '../../lib/assistantProfiles.js';
 const laborIntegration = require('../../lib/laborWebhookIntegration.js');
 const { classifyLaborIntent } = require('../../lib/laborSettlementIntent.js');
+const { handleSchedulingTurn, notifyOfficeBooking, SCHEDULING_KEY } = require('../../lib/schedulingAssistant.js');
+const { autoResyncSyncedEvents } = require('../../lib/calendarSyncCore.js');
+const { safeError } = require('../../lib/safeLogger.js');
 
 const VERIFY_TOKEN = process.env.WEBHOOK_VERIFY_TOKEN;
 const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
@@ -588,6 +591,64 @@ export default async function handler(req, res) {
 
         const { handled } = await handleConsent(conversation, textBody, from, req, outMeta(), assistantProfile.privacyReplyText);
         if (handled) return res.status(200).json({ success: true, consent: true });
+      }
+
+      // ================= AGENDAMENTO DE ATENDIMENTO (ASSISTENTE) =================
+      // Roda só para texto, antes do restante do pipeline: estado ativo em
+      // intake_data.scheduling intercepta a resposta; intencao nova so dispara
+      // quando o escritorio ativou assistant_booking_enabled + grade.
+      if (messageType === 'text' && textBody && conversation && supabase && tenantContext?.officeId) {
+        try {
+          const schedResult = await handleSchedulingTurn({
+            conversation,
+            textBody,
+            supabase,
+            officeId: tenantContext.officeId,
+            clientName,
+            normalizedPhone: normalizePhoneForMatch(from)
+          });
+          if (schedResult && schedResult.state !== undefined) {
+            const nextIntake = { ...(conversation.intake_data || {}) };
+            if (schedResult.state === null) delete nextIntake[SCHEDULING_KEY];
+            else nextIntake[SCHEDULING_KEY] = schedResult.state;
+            const { error: schedErr } = await supabase
+              .from('conversations')
+              .update({ intake_data: nextIntake })
+              .eq('id', conversation.id);
+            if (schedErr) {
+              log('scheduling_state_persist_failed', { error: sanitizeError(schedErr) });
+            } else {
+              conversation.intake_data = nextIntake;
+            }
+          }
+          if (schedResult && schedResult.handled && schedResult.reply) {
+            const savedSched = await saveMessage(conversation.id, schedResult.reply, 'ai', 'text', '', '', outMeta());
+            const schedWaId = await sendWhatsAppMessage(from, schedResult.reply);
+            if (savedSched && schedWaId) {
+              await supabase.from('messages').update({ wa_message_id: schedWaId, status: 'sent' }).eq('id', savedSched.id);
+            }
+            if (schedResult.booked && schedResult.notifyOffice) {
+              notifyOfficeBooking({
+                supabase,
+                officeId: tenantContext.officeId,
+                booking: schedResult.notifyOffice,
+                sendWhatsAppMessage,
+                log
+              }).catch(() => {});
+              autoResyncSyncedEvents({ supabaseAdmin: supabase, eventId: schedResult.booked.id, internalTable: 'appointments' })
+                .catch((e) => safeError('scheduling_autosync_error', e, {}));
+            }
+            log('response_sent', { handler: 'scheduling', booked: !!schedResult.booked, replyLength: schedResult.reply?.length || 0 });
+            return res.status(200).json({ success: true, scheduling: true, booked: !!schedResult.booked });
+          }
+          if (schedResult && !schedResult.handled && schedResult.state === null) {
+            // Estado limpo apos abandono: segue o fluxo normal com o intake atualizado
+            log('scheduling_state_cleared');
+          }
+        } catch (err) {
+          // Falha do agendamento NUNCA derruba o pipeline do assistente
+          log('scheduling_exception', { error: sanitizeError(err) });
+        }
       }
 
       // Timing sanitizado por estágio (apenas durações em ms e nome do handler —
