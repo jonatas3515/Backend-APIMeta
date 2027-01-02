@@ -233,29 +233,25 @@ export default function AdminMasterPanel() {
 
   const carregarTudo = async () => {
     setLoading(true);
+    // Cada seção popula independente: uma API lenta (ex.: landing-content)
+    // não segura a renderização das demais (ex.: Escritórios).
+    const load = (p, fn) => p.then(fn).catch(() => {});
     try {
-      const [o, m, p, c, msg, pag, mod, lnd] = await Promise.allSettled([
-        apiJson('/api/admin/offices'),
-        apiJson('/api/admin/metrics'),
-        apiJson('/api/admin/planos'),
-        apiJson('/api/admin/cupons'),
-        apiJson('/api/admin/mensagens'),
-        apiJson('/api/admin/pagamentos'),
-        apiJson('/api/admin/modelos'),
-        apiJson('/api/admin/landing-content')
+      await Promise.allSettled([
+        load(apiJson('/api/admin/offices'), (d) => setOffices(d?.offices || [])),
+        load(apiJson('/api/admin/metrics'), (d) => setMetrics(d)),
+        load(apiJson('/api/admin/planos'), (d) => setPlanos(d?.planos || [])),
+        load(apiJson('/api/admin/cupons'), (d) => setCupons(d?.cupons || [])),
+        load(apiJson('/api/admin/mensagens'), (d) => setMensagens(d?.mensagens || [])),
+        load(apiJson('/api/admin/pagamentos'), (d) => setPagamentos(d?.pagamentos || [])),
+        load(apiJson('/api/admin/modelos'), (d) => setModelos(d?.modelos || [])),
+        load(apiJson('/api/admin/landing-content'), (d) => {
+          if (d?.content) {
+            setLandingData(d.content);
+            setLandingBaseline(d.content);
+          }
+        })
       ]);
-
-      if (o.status === 'fulfilled') setOffices(o.value?.offices || []);
-      if (m.status === 'fulfilled') setMetrics(m.value);
-      if (p.status === 'fulfilled') setPlanos(p.value?.planos || []);
-      if (c.status === 'fulfilled') setCupons(c.value?.cupons || []);
-      if (msg.status === 'fulfilled') setMensagens(msg.value?.mensagens || []);
-      if (pag.status === 'fulfilled') setPagamentos(pag.value?.pagamentos || []);
-      if (mod.status === 'fulfilled') setModelos(mod.value?.modelos || []);
-      if (lnd.status === 'fulfilled' && lnd.value?.content) {
-        setLandingData(lnd.value.content);
-        setLandingBaseline(lnd.value.content);
-      }
     } catch (err) {
       safeError('admin_carregar_error', err, { component: 'AdminMasterPanel' });
     } finally {

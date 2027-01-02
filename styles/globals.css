@@ -117,16 +117,79 @@ body {
     @apply inline-flex items-center justify-center px-3 py-2 border rounded-nc text-sm font-medium transition-all duration-200;
     background-color: #1B1D1E;
     color: #e5e7eb;
-    border-color: rgba(255, 255, 255, 0.10);
+    border-color: rgba(255, 255, 255, 0.14);
   }
   .nc-btn:hover {
-    border-color: var(--office-accent-border, rgba(255, 230, 0, 0.40));
-    color: var(--office-accent, #FFE600);
+    background-color: var(--office-accent-soft, rgba(255, 230, 0, 0.14));
+    color: var(--office-accent-bar-light, #FDE047);
+    border-color: rgba(255, 255, 255, 0.14);
   }
+  /* Botão neutro: cinza sempre; hover ganha tinta suave do accent do escritório */
+  .nc-btn-quiet {
+    background-color: #1E2022;
+    color: #D4D4D4;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .nc-btn-quiet:hover {
+    background-color: var(--office-accent-soft, rgba(255, 230, 0, 0.14));
+    color: var(--office-accent-bar-light, #FDE047);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  /* Controles segmentados: sem borda/preenchimento; separador "|" visível, baixo e equidistante */
+  .nc-seg-group { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: stretch; justify-content: center; }
+  .nc-seg-flow { display: flex; flex-wrap: wrap; align-items: center; row-gap: 0.125rem; }
+  .nc-seg-group > * + *,
+  .nc-seg-flow > * + * { position: relative; }
+  .nc-seg-flow > * + * { margin-left: 0.2rem; padding-left: 0.5rem; }
+  .nc-seg-group > * + *::before,
+  .nc-seg-flow > * + *::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 12px;
+    background: rgba(255,255,255,0.85);
+  }
+  .nc-seg {
+    background: none;
+    border: none;
+    padding: 0.3rem 0.5rem;
+    color: #D4D4D4;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .nc-seg:hover, .nc-seg.nc-seg-on { color: var(--office-accent-bar-light, #FDE047); }
+  .nc-seg.nc-seg-on { font-weight: 700; }
+  .nc-seg.nc-seg-danger { color: #F87171; }
+  .nc-seg.nc-seg-danger:hover { color: #FCA5A5; }
+  .nc-seg.nc-seg-wa { color: #22C55E; }
+  .nc-seg.nc-seg-wa:hover { color: #4ADE80; }
+  /* Variante azul fixa do quiet (ex.: "+ Novo Cliente"): hover azul independente do accent */
+  .nc-btn-quiet-blue:hover {
+    background-color: rgba(37, 99, 235, 0.14);
+    color: #60A5FA;
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  /* Texto amarelo vivo sobre botão neutro (ex.: "+ Novo Caso", "Analisar IA") */
+  .nc-text-yellow { color: #FFE600 !important; }
+  /* Export PDF/Excel: texto colorido; hover usa a tinta da propria cor, independente do accent */
+  .nc-export-pdf   { color: #F87171 !important; }
+  .nc-export-pdf:hover   { background-color: rgba(239, 68, 68, 0.14) !important; }
+  .nc-export-excel { color: #34D399 !important; }
+  .nc-export-excel:hover { background-color: rgba(16, 185, 129, 0.14) !important; }
   .nc-btn-active {
     background-color: var(--office-accent, #FFE600);
     color: var(--office-accent-text, #111827);
-    border-color: var(--office-accent, #FFE600);
+    border-color: rgba(255, 255, 255, 0.14);
     @apply font-bold;
   }
   .nc-btn-active:hover {
@@ -338,6 +401,45 @@ html[data-theme="light"] .nc-internal .text-red-400 { color: #B91C1C; }
 html[data-theme="light"] .nc-internal .text-red-500 { color: #DC2626; }
 
 /* Âmbar: texto claro pensado p/ fundo escuro não pode ficar ilegível no claro */
+/* Botão neutro no tema claro: borda cinza visível, hover com tinta suave do accent */
+html[data-theme="light"] .nc-internal .nc-btn-quiet {
+  background-color: #F4F4F5;
+  color: #3F3F46;
+  border-color: #D4D4D8;
+}
+html[data-theme="light"] .nc-internal .nc-btn-quiet:hover {
+  background-color: var(--office-accent-soft, rgba(202, 138, 4, 0.12));
+  color: var(--office-accent-fg, #8A6D00);
+  border-color: #D4D4D8;
+}
+/* Painel Admin: no claro vira outline vermelho sobre fundo claro */
+html[data-theme="light"] .nc-btn-admin {
+  background-color: #FFFFFF !important;
+  color: #DC2626 !important;
+  border: 1px solid #DC2626;
+}
+html[data-theme="light"] .nc-btn-admin:hover { background-color: #FEF2F2 !important; }
+
+html[data-theme="light"] .nc-internal .nc-text-yellow { color: #EAB308 !important; }
+/* Segmentados no claro: texto escuro, separador cinza */
+html[data-theme="light"] .nc-internal .nc-seg-group > * + *::before,
+html[data-theme="light"] .nc-internal .nc-seg-flow > * + *::before { background: #18181B; }
+html[data-theme="light"] .nc-internal .nc-seg { color: #3F3F46; }
+html[data-theme="light"] .nc-internal .nc-seg:hover,
+html[data-theme="light"] .nc-internal .nc-seg.nc-seg-on { color: var(--office-accent-fg); }
+html[data-theme="light"] .nc-internal .nc-seg.nc-seg-danger { color: #DC2626; }
+html[data-theme="light"] .nc-internal .nc-seg.nc-seg-danger:hover { color: #B91C1C; }
+html[data-theme="light"] .nc-internal .nc-seg.nc-seg-wa { color: #15803D; }
+html[data-theme="light"] .nc-internal .nc-seg.nc-seg-wa:hover { color: #16A34A; }
+html[data-theme="light"] .nc-internal .nc-btn-quiet-blue:hover {
+  background-color: rgba(37, 99, 235, 0.10);
+  color: #1D4ED8;
+  border-color: #D4D4D8;
+}
+html[data-theme="light"] .nc-internal .nc-export-pdf   { color: #DC2626 !important; }
+html[data-theme="light"] .nc-internal .nc-export-pdf:hover   { background-color: rgba(220, 38, 38, 0.10) !important; }
+html[data-theme="light"] .nc-internal .nc-export-excel { color: #047857 !important; }
+html[data-theme="light"] .nc-internal .nc-export-excel:hover { background-color: rgba(4, 120, 87, 0.10) !important; }
 html[data-theme="light"] .nc-internal .text-amber-300,
 html[data-theme="light"] .nc-internal .text-amber-400 { color: #92400E; }
 html[data-theme="light"] .nc-internal .bg-amber-950\/20 { background-color: #FFFBEB; }
@@ -457,11 +559,12 @@ html[data-theme="light"] .nc-internal select option {
 html[data-theme="light"] .nc-internal .nc-btn {
   background-color: #FFFFFF;
   color: #3F3F46;
-  border-color: rgba(15, 23, 42, 0.12);
+  border-color: #D4D4D8;
 }
 html[data-theme="light"] .nc-internal .nc-btn:hover {
-  border-color: var(--office-accent-border, rgba(15, 23, 42, 0.25));
+  background-color: var(--office-accent-soft, rgba(202, 138, 4, 0.12));
   color: var(--office-accent-fg);
+  border-color: #D4D4D8;
 }
 html[data-theme="light"] .nc-internal .nc-input {
   background-color: #FFFFFF;
@@ -747,37 +850,43 @@ html[data-theme="light"] .nc-notif-panel .nc-court-tag-neutral { background-colo
 
 /* Prioridade do caso: texto colorido legivel nos dois temas */
 .nc-prio-baixa { color: #60A5FA; }
-.nc-prio-media { color: #FACC15; }
+.nc-prio-media { color: #D4D4D4; }
 .nc-prio-alta  { color: #F87171; }
 html[data-theme="light"] .nc-internal .nc-prio-baixa { color: #1D4ED8; }
-html[data-theme="light"] .nc-internal .nc-prio-media { color: #A16207; }
+html[data-theme="light"] .nc-internal .nc-prio-media { color: #3F3F46; }
 html[data-theme="light"] .nc-internal .nc-prio-alta  { color: #B91C1C; }
 
-/* Botao destrutivo suave: nunca vermelho solido berrante */
+/* Botao destrutivo: cinza sempre + texto vermelho; hover ganha tinta vermelha suave */
 .nc-btn-danger {
-  background-color: rgba(239,68,68,0.10);
+  background-color: #1E2022;
   color: #F87171;
-  border: 1px solid rgba(239,68,68,0.20);
+  border: 1px solid rgba(255,255,255,0.14);
 }
-.nc-btn-danger:hover { background-color: rgba(239,68,68,0.16); }
+.nc-btn-danger:hover { background-color: rgba(239,68,68,0.14); }
 html[data-theme="light"] .nc-internal .nc-btn-danger {
-  background-color: #FEF2F2;
+  background-color: #F4F4F5;
   color: #DC2626;
-  border-color: #FECACA;
+  border-color: #D4D4D8;
 }
 html[data-theme="light"] .nc-internal .nc-btn-danger:hover { background-color: #FEE2E2; }
+
+/* Badges "flat": fundo/borda cinza, só o texto colorido */
+.nc-badge-status-green { background-color: #1E2022; color: #34D399; border-color: rgba(255,255,255,0.14); }
+.nc-badge-status-red   { background-color: #1E2022; color: #F87171; border-color: rgba(255,255,255,0.14); }
+html[data-theme="light"] .nc-internal .nc-badge-status-green { background-color: #F4F4F5; color: #047857; border-color: #D4D4D8; }
+html[data-theme="light"] .nc-internal .nc-badge-status-red   { background-color: #F4F4F5; color: #DC2626; border-color: #D4D4D8; }
 
 /* Exportar Excel: verde suave nos dois temas */
 .nc-btn-excel {
   background-color: rgba(16,185,129,0.10);
   color: #34D399;
-  border: 1px solid rgba(16,185,129,0.20);
+  border: 1px solid rgba(255,255,255,0.14);
 }
 .nc-btn-excel:hover { background-color: rgba(16,185,129,0.16); }
 html[data-theme="light"] .nc-internal .nc-btn-excel {
   background-color: #ECFDF5;
   color: #047857;
-  border-color: #A7F3D0;
+  border-color: #D4D4D8;
 }
 html[data-theme="light"] .nc-internal .nc-btn-excel:hover { background-color: #D1FAE5; }
 
@@ -785,13 +894,13 @@ html[data-theme="light"] .nc-internal .nc-btn-excel:hover { background-color: #D
 .nc-btn-accent {
   background-color: var(--office-accent);
   color: var(--office-accent-text, #000000);
-  border: 1px solid transparent;
+  border: 1px solid rgba(255,255,255,0.14);
 }
 html[data-theme="light"] .nc-internal .nc-btn-accent,
 html[data-theme="light"] .nc-internal .nc-btn-primary {
   background-color: var(--office-btn-soft-bg, var(--office-accent-soft));
   color: var(--office-btn-soft-text, #18181B);
-  border: 1px solid var(--office-btn-soft-border, var(--office-accent-border));
+  border: 1px solid #D4D4D8;
   font-weight: 600;
 }
 html[data-theme="light"] .nc-internal .nc-btn-accent:hover,

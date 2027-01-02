@@ -155,7 +155,7 @@ export default function CaseDetailPanel({
           {onBack && (
             <button
               onClick={onBack}
-              className="mt-2 px-3 py-1.5 nc-btn-accent rounded text-sm hover:brightness-110"
+              className="mt-2 px-3 py-1.5 nc-btn-quiet rounded text-sm"
             >
               Voltar para lista
             </button>
@@ -185,7 +185,7 @@ export default function CaseDetailPanel({
         <div className="flex items-center justify-between mb-3">
           <button
             onClick={onBack}
-            className="text-sm text-[var(--office-accent-fg)] hover:underline shrink-0"
+            className="text-sm text-gray-300 hover:underline shrink-0"
           >
             ← Voltar para lista
           </button>
@@ -222,18 +222,18 @@ export default function CaseDetailPanel({
                 <span className={`text-[11px] px-2 py-0.5 rounded font-bold nc-badge ${
                   caseItem.status === 'encerrado' || caseItem.status === 'arquivado'
                     ? 'nc-badge-neutral'
-                    : 'nc-badge-emerald'
+                    : 'nc-badge-status-green'
                 }`}>
                   {caseItem.status === 'encerrado' || caseItem.status === 'arquivado' ? <span className="inline-flex items-center gap-1"><NavIcon name="folder" size={10} /> Caso Encerrado</span> : <span className="inline-flex items-center gap-1"><NavIcon name="bolt" size={10} /> Caso Ativo</span>}
                 </span>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="nc-seg-flow">
                 {userCanEdit && onEditCase && (
                   <button
                     type="button"
                     onClick={onEditCase}
-                    className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                    className="nc-seg"
                     title="Editar informações cadastrais do caso"
                   >
                     <NavIcon name="pencil" size={13} /> Editar Caso
@@ -244,11 +244,7 @@ export default function CaseDetailPanel({
                   <button
                     type="button"
                     onClick={onOpenDecisionExtractor}
-                    className={`px-2.5 py-1.5 ${
-                      hasAiAccess
-                        ? 'bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10]'
-                        : 'bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-amber-500/40'
-                    } rounded-md text-xs font-semibold shadow-xs transition flex items-center gap-1.5`}
+                    className="nc-seg"
                     title={
                       hasAiAccess
                         ? 'Analisar ato ou acórdão com o Agente de IA'
@@ -267,7 +263,7 @@ export default function CaseDetailPanel({
                 <button
                   type="button"
                   onClick={onOpenChecklist}
-                  className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                  className="nc-seg"
                   title="Gerenciar checklist de pendências"
                 >
                   <NavIcon name="tasks" size={13} /> Checklist
@@ -276,7 +272,7 @@ export default function CaseDetailPanel({
                 <button
                   type="button"
                   onClick={onOpenDocuments}
-                  className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                  className="nc-seg"
                   title="Visualizar documentos anexados"
                 >
                   <NavIcon name="file" size={13} /> Documentos
@@ -285,7 +281,7 @@ export default function CaseDetailPanel({
                 <button
                   type="button"
                   onClick={() => setShowGenerateDocModal(true)}
-                  className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                  className="nc-seg"
                   title="Gerar documento do processo a partir de modelos"
                 >
                   <NavIcon name="files" size={13} /> Gerar Documento
@@ -294,7 +290,7 @@ export default function CaseDetailPanel({
                 <button
                   type="button"
                   onClick={onOpenFee}
-                  className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                  className="nc-seg"
                   title="Simulador e gestão de honorários"
                 >
                   <NavIcon name="money" size={13} /> Honorários
@@ -304,7 +300,7 @@ export default function CaseDetailPanel({
                   <button
                     type="button"
                     onClick={() => onChangeView('insights')}
-                    className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                    className="nc-seg"
                     title="Central de Conhecimento: insights, casos similares e análise"
                   >
                     <NavIcon name="book" size={13} /> Conhecimento
@@ -315,7 +311,7 @@ export default function CaseDetailPanel({
                   <button
                     type="button"
                     onClick={onOpenRequest}
-                    className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                    className="nc-seg"
                     title="Solicitar informações ou documentos ao cliente"
                   >
                     <NavIcon name="chat" size={13} /> Solicitar
@@ -327,7 +323,7 @@ export default function CaseDetailPanel({
                   type="button"
                   onClick={handleSendAdvogadoAlert}
                   disabled={sendingAlert}
-                  className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                  className="nc-seg nc-seg-wa"
                   title="Disparar resumo e alertas deste caso para o WhatsApp de alertas do escritório"
                 >
                   <NavIcon name="bell" size={13} /> {sendingAlert ? 'Enviando Alerta...' : 'Alerta p/ Meu WhatsApp'}
@@ -347,7 +343,7 @@ export default function CaseDetailPanel({
                       href={`https://wa.me/55${cleanPhone(linkedConversation.client_phone)}?text=${encodeURIComponent(text)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                      className="nc-seg nc-seg-wa"
                       title="Abrir WhatsApp para falar com o cliente com texto pronto (sem bloqueio de 24h)"
                     >
                       <NavIcon name="smartphone" size={13} /> Avisar Cliente (WhatsApp)
@@ -360,7 +356,7 @@ export default function CaseDetailPanel({
                   <button
                     type="button"
                     onClick={() => { setShowEmailModal(true); setEmailFeedback(null); }}
-                    className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                    className="nc-seg"
                     title={`Enviar e-mail para ${linkedConversation.email} pela sua conta Google conectada`}
                   >
                     <NavIcon name="mail" size={13} /> E-mail
@@ -371,7 +367,7 @@ export default function CaseDetailPanel({
                   <button
                     type="button"
                     onClick={onFinalizeCase}
-                    className="px-3 py-1.5 bg-[#1E2022] hover:bg-[#2A2D2F] text-gray-200 border border-white/[0.10] rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5 ml-auto"
+                    className="nc-seg ml-auto"
                     title="Encerrar e finalizar caso"
                   >
                     <NavIcon name="flag" size={13} /> Finalizar Processo
@@ -385,7 +381,7 @@ export default function CaseDetailPanel({
                       const ok = await onDeleteCase();
                       if (ok) onBack();
                     }}
-                    className="px-2.5 py-1.5 nc-btn-danger rounded-lg text-xs font-bold transition flex items-center gap-1"
+                    className="nc-seg nc-seg-danger"
                     title="Excluir caso"
                   >
                     <NavIcon name="trash" size={13} /> Excluir
@@ -403,7 +399,7 @@ export default function CaseDetailPanel({
                   {caseItem.legal_area ? (
                     <span className="capitalize">{caseItem.legal_area}</span>
                   ) : (
-                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Definir</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-gray-300 hover:underline font-medium">+ Definir</button>
                   )}
                 </p>
               </div>
@@ -411,7 +407,7 @@ export default function CaseDetailPanel({
                 <p className="text-xs text-gray-500">Tipo de caso</p>
                 <p className="text-sm font-medium">
                   {caseItem.case_type || (
-                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Definir</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-gray-300 hover:underline font-medium">+ Definir</button>
                   )}
                 </p>
               </div>
@@ -421,7 +417,7 @@ export default function CaseDetailPanel({
                   {caseItem.priority ? (
                     <span className="capitalize">{caseItem.priority}</span>
                   ) : (
-                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Definir</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-gray-300 hover:underline font-medium">+ Definir</button>
                   )}
                 </p>
               </div>
@@ -438,7 +434,7 @@ export default function CaseDetailPanel({
                       )}
                     </>
                   ) : (
-                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium flex items-center gap-1">
+                    <button type="button" onClick={onEditCase} className="text-xs text-gray-300 hover:underline font-medium flex items-center gap-1">
                       <span>+ Definir prazo</span>
                     </button>
                   )}
@@ -448,7 +444,7 @@ export default function CaseDetailPanel({
                 <p className="text-xs text-gray-500">Município</p>
                 <p className="text-sm font-medium">
                   {caseItem.municipality || (
-                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Preencher</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-gray-300 hover:underline font-medium">+ Preencher</button>
                   )}
                 </p>
               </div>
@@ -458,7 +454,7 @@ export default function CaseDetailPanel({
                   {(caseItem.agency || caseItem.court_division) ? (
                     <span>{caseItem.agency || caseItem.court_division}</span>
                   ) : (
-                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Definir órgão</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-gray-300 hover:underline font-medium">+ Definir órgão</button>
                   )}
                 </p>
               </div>
@@ -468,7 +464,7 @@ export default function CaseDetailPanel({
                   {caseItem.client_role ? (
                     <span className="capitalize">{caseItem.client_role}</span>
                   ) : (
-                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Definir papel</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-gray-300 hover:underline font-medium">+ Definir papel</button>
                   )}
                 </p>
               </div>
@@ -476,7 +472,7 @@ export default function CaseDetailPanel({
                 <p className="text-xs text-gray-500">Tipo de prazo</p>
                 <p className="text-sm font-medium">
                   {caseItem.deadline_type || (
-                    <button type="button" onClick={onEditCase} className="text-xs text-[var(--office-accent-fg)] hover:underline font-medium">+ Definir tipo</button>
+                    <button type="button" onClick={onEditCase} className="text-xs text-gray-300 hover:underline font-medium">+ Definir tipo</button>
                   )}
                 </p>
               </div>
@@ -547,7 +543,7 @@ export default function CaseDetailPanel({
                       onClick={onOpenConversationSelector}
                       disabled={linking || unlinking}
                       title={linking ? 'Vinculando...' : 'Trocar conversa vinculada'}
-                      className="px-3 py-1.5 nc-btn-accent rounded text-xs font-semibold hover:brightness-110 disabled:opacity-60"
+                      className="px-3 py-1.5 nc-btn-quiet rounded text-xs font-semibold disabled:opacity-60"
                     >
                       {linking ? 'Vinculando...' : 'Trocar'}
                     </button>
@@ -574,7 +570,7 @@ export default function CaseDetailPanel({
                       onClick={onOpenConversationSelector}
                       disabled={linking}
                       title={linking ? 'Vinculando...' : 'Vincular uma conversa ativa a este caso'}
-                      className="px-3 py-1.5 nc-btn-accent rounded text-xs font-semibold hover:brightness-110 disabled:opacity-60"
+                      className="px-3 py-1.5 nc-btn-quiet rounded text-xs font-semibold disabled:opacity-60"
                     >
                       {linking ? 'Vinculando...' : 'Vincular conversa'}
                     </button>

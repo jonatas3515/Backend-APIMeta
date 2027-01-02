@@ -3,7 +3,7 @@
  */
 
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 jest.mock('../lib/apiClient', () => ({
@@ -48,10 +48,8 @@ jest.mock('next/router', () => ({
   useRouter: () => ({ push: jest.fn(), query: {}, pathname: '/dashboard', isReady: true, replace: jest.fn() })
 }));
 
-jest.mock('../components/ProcessAnalyticsPanel', () => () => <div data-testid="analytics-mock" />);
 jest.mock('../components/Sidebar', () => () => <div data-testid="sidebar-mock" />);
 jest.mock('../components/MetricsDashboard', () => () => <div data-testid="metrics-mock" />);
-jest.mock('../components/TasksQuickPanel', () => () => <div data-testid="tasks-mock" />);
 jest.mock('../components/GlobalSearch', () => () => null);
 jest.mock('../components/KeyboardShortcuts', () => () => null);
 jest.mock('../components/NotificationPermissionPrompt', () => () => null);
@@ -72,33 +70,20 @@ describe('ExecutiveDashboard', () => {
     useAuth.mockReturnValue({ authUser: { id: 'u1' }, profile: { name: 'Jonatas Costa' }, loading: false });
   });
 
-  test('renderiza KPIs com dados mockados', async () => {
+  test('renderiza resumo do dia, ações rápidas e funil inline', async () => {
     render(<ExecutiveDashboard />);
 
-    await waitFor(() => expect(screen.getByTestId('kpi-cases')).toHaveTextContent('12'));
-    expect(screen.getByTestId('kpi-patrimony')).toHaveTextContent('250.000');
-    expect(screen.getByTestId('kpi-court')).toHaveTextContent('TRT');
-    expect(screen.getByTestId('kpi-step')).toHaveTextContent('Instrução');
-    expect(screen.getByTestId('today-upcoming')).toHaveTextContent('1');
+    await waitFor(() => expect(screen.getByTestId('today-upcoming')).toHaveTextContent('1'));
     expect(screen.getByTestId('today-whatsapp')).toHaveTextContent('1');
     expect(screen.getByTestId('dashboard-greeting')).toHaveTextContent('Jonatas');
-    expect(screen.getByText('Caso Urgente')).toBeInTheDocument();
-    expect(screen.getByTestId('kpi-new-month')).toBeInTheDocument();
     expect(screen.getByTestId('action-new-case')).toBeInTheDocument();
-    expect(screen.getByTestId('tasks-mock')).toBeInTheDocument();
-  });
-
-  test('alterna entre visao executiva e funil via seletor', async () => {
-    render(<ExecutiveDashboard />);
-    await waitFor(() => expect(screen.getByTestId('kpi-cases')).toBeInTheDocument());
-    expect(screen.queryByTestId('metrics-mock')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByText(/Atendimento & Funil/));
-    await waitFor(() => expect(screen.getByTestId('metrics-mock')).toBeInTheDocument());
+    // Funil de atendimento direto na dashboard, sem sub-aba
+    expect(screen.getByTestId('metrics-mock')).toBeInTheDocument();
+    // Blocos removidos (duplicados com abas dedicadas)
+    expect(screen.queryByTestId('dashboard-view-selector')).not.toBeInTheDocument();
     expect(screen.queryByTestId('kpi-cases')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByText(/Visão Executiva & Processos/));
-    await waitFor(() => expect(screen.getByTestId('kpi-cases')).toBeInTheDocument());
+    expect(screen.queryByTestId('tasks-mock')).not.toBeInTheDocument();
+    expect(screen.queryByText('Próximos Prazos')).not.toBeInTheDocument();
   });
 });
 

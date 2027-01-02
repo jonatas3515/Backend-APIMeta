@@ -155,7 +155,7 @@ export default function UserManagement() {
 
   const getRoleColor = (role) => {
     switch (role) {
-      case 'admin': return 'nc-badge nc-badge-red';
+      case 'admin': return 'nc-badge nc-badge-status-red';
       case 'advogado': return 'nc-badge nc-badge-blue';
       case 'estagiario': return 'nc-badge nc-badge-emerald';
       default: return 'nc-badge nc-badge-neutral';
@@ -221,7 +221,7 @@ export default function UserManagement() {
                 setError('');
                 setFormData({ name: '', email: '', role: isAdvogado ? 'estagiario' : 'advogado', password: '' });
               }}
-              className="px-2.5 py-1.5 nc-btn-accent rounded-md text-xs font-medium inline-flex items-center gap-1.5"
+              className="px-2.5 py-1.5 nc-btn-quiet rounded-md text-xs font-medium inline-flex items-center gap-1.5"
             >
               {showForm ? 'Cancelar' : isAdvogado ? '+ Novo Estagiário' : '+ Novo Usuário'}
             </button>
@@ -421,7 +421,7 @@ export default function UserManagement() {
                     </span>
                   </td>
                   <td className="p-3">
-                    <span className={`px-2 py-1 rounded text-xs font-medium ${user.is_active ? 'nc-badge nc-badge-emerald' : 'nc-badge nc-badge-red'}`}>
+                    <span className={`px-2 py-1 rounded text-xs font-medium ${user.is_active ? 'nc-badge nc-badge-status-green' : 'nc-badge nc-badge-status-red'}`}>
                       {user.is_active ? 'Ativo' : 'Inativo'}
                     </span>
                   </td>

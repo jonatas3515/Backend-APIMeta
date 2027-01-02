@@ -636,7 +636,7 @@ export default function Home() {
               {isMaster?.() && (
                 <button
                   onClick={() => router.push('/admin')}
-                  className="bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs transition"
+                  className="nc-btn-admin bg-red-600 hover:bg-red-700 text-white font-medium px-2.5 py-1.5 rounded-md text-xs transition"
                   data-testid="header-admin-btn"
                 >
                   Painel Admin

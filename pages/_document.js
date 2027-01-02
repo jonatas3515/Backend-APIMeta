@@ -7,7 +7,7 @@ export default function Document() {
         <link rel="icon" href="/Logo%20transparente.png" type="image/png" />
         <script
           dangerouslySetInnerHTML={{
-            __html: "try{var m=localStorage.getItem('nc-theme-mode');document.documentElement.dataset.theme=(m==='light'||m==='dark')?m:'dark'}catch(e){document.documentElement.dataset.theme='dark'}"
+            __html: "try{var m=localStorage.getItem('nc-theme-mode');document.documentElement.dataset.theme=(m==='light'||m==='dark')?m:'light'}catch(e){document.documentElement.dataset.theme='light'}"
           }}
         />
       </Head>

@@ -114,7 +114,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
             </button>
             <button
               onClick={onNewConversation}
-              className="w-8 h-8 nc-btn-accent rounded-lg hover:brightness-110 flex items-center justify-center text-xl font-bold transition shadow-sm"
+              className="w-8 h-8 rounded-lg nc-btn-quiet flex items-center justify-center text-xl font-bold transition shadow-sm"
               title="Nova conversa"
             >
               <NavIcon name="plus" size={16} />
@@ -126,18 +126,14 @@ export default function ChatList({ conversations, selectedConversation, onSelect
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Pesquisar..."
-          className="nc-input"
+          className="nc-input !py-1.5 !text-[11px]"
         />
-        <div className="flex gap-2 mt-3">
+        <div className="nc-seg-group mt-3">
           {FILTERS.map(filter => (
             <button
               key={filter.key}
               onClick={() => setActiveFilter(filter.key)}
-              className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition border ${
-                activeFilter === filter.key
-                  ? 'nc-btn-accent shadow-sm'
-                  : 'bg-[#1E2022] text-gray-300 border-white/[0.10] hover:border-[var(--office-accent-border)] hover:text-white'
-              }`}
+              className={`nc-seg ${activeFilter === filter.key ? 'nc-seg-on' : ''}`}
               aria-label={`${filter.label} (${filterCounts[filter.key] || 0})`}
             >
               {filter.label}
@@ -153,7 +149,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
           <select
             value={triageFilters.legal_area}
             onChange={(e) => setTriageFilters({ ...triageFilters, legal_area: e.target.value })}
-            className="w-full px-2 py-1.5 bg-[#1E2022] border border-white/[0.10] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
+            className="w-full px-2 py-1 bg-[#1E2022] border border-white/[0.10] rounded-lg text-[11px] text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
           >
             {LEGAL_AREA_OPTIONS.map(opt => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -163,7 +159,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
           <select
             value={triageFilters.municipality}
             onChange={(e) => setTriageFilters({ ...triageFilters, municipality: e.target.value })}
-            className="w-full px-2 py-1.5 bg-[#1E2022] border border-white/[0.10] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
+            className="w-full px-2 py-1 bg-[#1E2022] border border-white/[0.10] rounded-lg text-[11px] text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
           >
             <option value="">Município</option>
             {uniqueValues('municipality').map(v => (
@@ -174,7 +170,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
           <select
             value={triageFilters.agency}
             onChange={(e) => setTriageFilters({ ...triageFilters, agency: e.target.value })}
-            className="w-full px-2 py-1.5 bg-[#1E2022] border border-white/[0.10] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
+            className="w-full px-2 py-1 bg-[#1E2022] border border-white/[0.10] rounded-lg text-[11px] text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
           >
             <option value="">Órgão</option>
             {uniqueValues('agency').map(v => (
@@ -185,7 +181,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
           <select
             value={triageFilters.client_role}
             onChange={(e) => setTriageFilters({ ...triageFilters, client_role: e.target.value })}
-            className="w-full px-2 py-1.5 bg-[#1E2022] border border-white/[0.10] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
+            className="w-full px-2 py-1 bg-[#1E2022] border border-white/[0.10] rounded-lg text-[11px] text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
           >
             <option value="">Papel</option>
             {uniqueValues('client_role').map(v => (
@@ -196,7 +192,7 @@ export default function ChatList({ conversations, selectedConversation, onSelect
           <select
             value={triageFilters.funnel_stage}
             onChange={(e) => setTriageFilters({ ...triageFilters, funnel_stage: e.target.value })}
-            className="w-full px-2 py-1.5 bg-[#1E2022] border border-white/[0.10] rounded-lg text-xs text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
+            className="w-full px-2 py-1 bg-[#1E2022] border border-white/[0.10] rounded-lg text-[11px] text-gray-200 focus:outline-none focus:border-[var(--office-accent)]"
             title="Filtrar por etapa do funil"
             data-testid="funnel-stage-filter"
           >

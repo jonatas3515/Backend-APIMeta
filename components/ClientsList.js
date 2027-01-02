@@ -218,7 +218,7 @@ export default function ClientsList({ onSelectClient }) {
           </h1>
           <button
             onClick={() => { setNewClientError(''); setShowNewModal(true); }}
-            className="px-2.5 py-1.5 rounded-md nc-btn-accent font-semibold text-xs hover:brightness-110 transition shadow-sm flex items-center gap-1"
+            className="px-2.5 py-1.5 rounded-md nc-btn-quiet font-semibold text-xs transition shadow-sm flex items-center gap-1"
             data-testid="btn-novo-cliente"
           >
             <NavIcon name="plus" size={13} /> Novo Cliente
@@ -237,14 +237,10 @@ export default function ClientsList({ onSelectClient }) {
         </div>
 
         {/* Filtro por letra */}
-        <div className="flex gap-1 flex-wrap">
+        <div className="nc-seg-flow">
           <button
             onClick={() => setLetterFilter('')}
-            className={`px-2 py-1 text-xs font-medium rounded transition ${
-              letterFilter === ''
-                ? 'nc-btn-accent font-bold shadow-sm'
-                : 'bg-[#1E2022] text-gray-300 border border-white/[0.10] hover:text-white hover:border-white/[0.20]'
-            }`}
+            className={`nc-seg ${letterFilter === '' ? 'nc-seg-on' : ''}`}
           >
             Todos
           </button>
@@ -252,11 +248,7 @@ export default function ClientsList({ onSelectClient }) {
             <button
               key={letter}
               onClick={() => setLetterFilter(letter)}
-              className={`px-2 py-1 text-xs font-medium rounded transition ${
-                letterFilter === letter
-                  ? 'nc-btn-accent font-bold shadow-sm'
-                  : 'bg-[#1E2022] text-gray-300 border border-white/[0.10] hover:text-white hover:border-white/[0.20]'
-              }`}
+              className={`nc-seg ${letterFilter === letter ? 'nc-seg-on' : ''}`}
             >
               {letter}
             </button>
@@ -331,7 +323,7 @@ export default function ClientsList({ onSelectClient }) {
                 </div>
 
                 <div className="hidden md:col-span-1 md:block text-center">
-                  <span className="inline-block bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border border-[var(--office-accent-border)] px-2 py-0.5 rounded text-xs font-medium">
+                  <span className="inline-block bg-[#1E2022] text-[var(--office-accent-fg)] border border-white/[0.10] px-2 py-0.5 rounded text-xs font-medium">
                     {client.msg_count?.[0]?.count || 0}
                   </span>
                 </div>
@@ -370,7 +362,7 @@ export default function ClientsList({ onSelectClient }) {
                       </div>
                       <div>
                         <span className="block text-gray-400 text-[10px]">Mensagens</span>
-                        <span className="inline-block bg-[var(--office-accent-soft)] text-[var(--office-accent-fg)] border border-[var(--office-accent-border)] px-2 py-0.5 rounded text-xs font-medium">
+                        <span className="inline-block bg-[#1E2022] text-[var(--office-accent-fg)] border border-white/[0.10] px-2 py-0.5 rounded text-xs font-medium">
                           {client.msg_count?.[0]?.count || 0}
                         </span>
                       </div>

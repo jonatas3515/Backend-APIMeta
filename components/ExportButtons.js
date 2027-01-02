@@ -24,7 +24,7 @@ export default function ExportButtons({ onPdf, onExcel, disabled = false, classN
         <button
           onClick={() => handle('pdf', onPdf)}
           disabled={disabled || loading}
-          className="px-2.5 py-1.5 nc-btn-danger rounded-md text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-2.5 py-1.5 nc-btn-quiet nc-export-pdf rounded-md text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading === 'pdf' ? 'Gerando PDF...' : <span className="inline-flex items-center gap-1.5"><NavIcon name="file" size={14} /> Exportar PDF</span>}
         </button>
@@ -33,7 +33,7 @@ export default function ExportButtons({ onPdf, onExcel, disabled = false, classN
         <button
           onClick={() => handle('excel', onExcel)}
           disabled={disabled || loading}
-          className="px-2.5 py-1.5 nc-btn-excel rounded-md text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-2.5 py-1.5 nc-btn-quiet nc-export-excel rounded-md text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading === 'excel' ? 'Gerando Excel...' : <span className="inline-flex items-center gap-1.5"><NavIcon name="chart" size={14} /> Exportar Excel</span>}
         </button>

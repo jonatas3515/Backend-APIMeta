@@ -70,14 +70,15 @@ const OfficeBadge = require('../components/OfficeBadge').default;
 const { createMocks } = require('node-mocks-http');
 
 describe('officeTheme helper', () => {
-  test('lista as 5 cores permitidas', () => {
-    expect(OFFICE_THEME_COLORS).toEqual(['red', 'yellow', 'gold', 'blue', 'green']);
+  test('lista as 4 cores permitidas', () => {
+    expect(OFFICE_THEME_COLORS).toEqual(['red', 'yellow', 'blue', 'green']);
     OFFICE_THEME_COLORS.forEach((c) => expect(OFFICE_THEMES[c]).toBeDefined());
   });
 
   test('normalizeThemeColor faz fallback para yellow em valores inválidos', () => {
     expect(normalizeThemeColor('blue')).toBe('blue');
-    expect(normalizeThemeColor('GOLD')).toBe('gold');
+    expect(normalizeThemeColor('BLUE')).toBe('blue');
+    expect(normalizeThemeColor('gold')).toBe('yellow'); // removido da paleta
     expect(normalizeThemeColor('pink')).toBe('yellow');
     expect(normalizeThemeColor(null)).toBe('yellow');
   });
@@ -90,12 +91,11 @@ describe('officeTheme helper', () => {
     expect(vars['--office-accent-text']).toBe('#FFFFFF');
     expect(vars['--office-accent-fg']).toBe('#DC2626');
     expect(vars['--office-accent-fg-light']).toBe('#B91C1C');
-    expect(officeThemeVars('gold')['--office-accent-text']).toBe('#111827');
+    expect(officeThemeVars('blue')['--office-accent-text']).toBe('#FFFFFF');
     expect(officeThemeVars('yellow')['--office-accent']).toBe('#FFE600');
     expect(officeThemeVars('yellow')['--office-accent-text']).toBe('#111827');
-    // Amarelo/dourado precisam de tom mais fechado para texto sobre fundo branco
+    // Amarelo precisa de tom mais fechado para texto sobre fundo branco
     expect(officeThemeVars('yellow')['--office-accent-fg-light']).toBe('#8A6D00');
-    expect(officeThemeVars('gold')['--office-accent-fg-light']).toBe('#7A5510');
   });
 });
 

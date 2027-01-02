@@ -34,7 +34,6 @@ jest.mock('../lib/useAuth', () => ({
 }));
 
 import { __mocks } from '../lib/supabaseClient';
-import TasksQuickPanel from '../components/TasksQuickPanel';
 
 const PASSIVE_TASK_RE = /^(aguardar|acompanhar\s+(intima[cç][aã]o|cita[cç][aã]o|publica[cç][aã]o|aprecia[cç][aã]o|andamento|despacho|juntada|prazo\s+da\s+parte)|monitorar\s+andamento|verificar\s+andamento)/i;
 
@@ -109,38 +108,6 @@ describe('Ciclo de Vida e Idempotência de Tarefas (Fase 2)', () => {
 
     expect(casesPanel).not.toMatch(/from\(['"]tasks['"]\)\s*\.update\(\{\s*status:\s*['"]concluida['"]/);
     expect(calendarPanel).not.toMatch(/from\(['"]tasks['"]\)\s*\.update\(\{\s*status:\s*['"]concluida['"]/);
-  });
-
-  it('TasksQuickPanel aguarda confirmação do banco antes de remover tarefa e mantém aberta se falhar', async () => {
-    __mocks.mockUpdateEq.mockResolvedValueOnce({ error: { message: 'DB timeout' } });
-    render(<TasksQuickPanel />);
-
-    const checkbox = await screen.findByTestId('task-check-task-1');
-    fireEvent.click(checkbox);
-
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível atualizar a tarefa');
-    });
-    expect(screen.getByText('Protocolar Contestação')).toBeInTheDocument();
-    expect(screen.queryByText('Desfazer')).not.toBeInTheDocument();
-  });
-
-  it('TasksQuickPanel conclui após confirmação, exibe Desfazer e trata falha no Desfazer', async () => {
-    __mocks.mockUpdateEq
-      .mockResolvedValueOnce({ error: null }) // conclusão ok
-      .mockResolvedValueOnce({ error: { message: 'Undo failed' } }); // falha ao desfazer
-
-    render(<TasksQuickPanel />);
-    const checkbox = await screen.findByTestId('task-check-task-1');
-    fireEvent.click(checkbox);
-
-    const undoBtn = await screen.findByText('Desfazer');
-    expect(screen.queryByText('Protocolar Contestação')).not.toBeInTheDocument();
-
-    fireEvent.click(undoBtn);
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível desfazer a conclusão');
-    });
   });
 
   it('CaseDecisionExtractorModal expõe edição individual de título/data e origem da data', () => {

@@ -158,7 +158,7 @@ export default function MetricsDashboard({ conversations }) {
         </div>
         <div className="nc-card p-4">
           <p className="text-sm text-gray-400">Taxa de Conversão</p>
-          <p className="text-2xl font-bold text-[var(--office-accent-fg)] nc-kpi-value">{metrics.conversionRate}%</p>
+          <p className="text-2xl font-bold text-gray-100">{metrics.conversionRate}%</p>
         </div>
       </div>
 

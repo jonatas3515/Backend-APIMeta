@@ -44,11 +44,11 @@ describe('normalizeThemeMode', () => {
     expect(normalizeThemeMode('light')).toBe('light');
   });
 
-  test('fallback para dark em valores inválidos', () => {
-    expect(normalizeThemeMode('blue')).toBe('dark');
-    expect(normalizeThemeMode('')).toBe('dark');
-    expect(normalizeThemeMode(null)).toBe('dark');
-    expect(normalizeThemeMode(undefined)).toBe('dark');
+  test('fallback para light em valores inválidos', () => {
+    expect(normalizeThemeMode('blue')).toBe('light');
+    expect(normalizeThemeMode('')).toBe('light');
+    expect(normalizeThemeMode(null)).toBe('light');
+    expect(normalizeThemeMode(undefined)).toBe('light');
   });
 });
 

@@ -1053,13 +1053,13 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                   <NavIcon name="back" size={18} />
                 </button>
               )}
-              <h2 className="text-base md:text-xl font-bold text-white truncate">
+              <h2 className="text-sm md:text-base font-bold text-white truncate">
                 {displayClientName(conversation, { formatPhone })}
               </h2>
             </div>
-            <p className="text-xs md:text-sm text-gray-400 truncate">{formatPhone(conversation.client_phone)}</p>
+            <p className="text-[11px] md:text-xs text-gray-400 truncate">{formatPhone(conversation.client_phone)}</p>
           </div>
-          <div className="flex items-center gap-1.5 md:gap-2 flex-shrink-0">
+          <div className="nc-seg-flow flex-shrink-0">
             {!isSpam && (
             <>
             <select
@@ -1068,7 +1068,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
               disabled={savingStage}
               title="Etapa do funil de atendimento"
               data-testid="funnel-stage-select"
-              className="text-xs font-medium border border-white/[0.10] rounded-full px-2 py-1 md:px-2.5 md:py-1.5 bg-[#1E2022] text-gray-200 max-w-[130px] md:max-w-[180px] cursor-pointer disabled:opacity-50"
+              className="nc-seg max-w-[130px] md:max-w-[180px] disabled:opacity-50"
             >
               {FUNNEL_STAGES.map(stage => (
                 <option key={stage.id} value={stage.id}>{stage.label}</option>
@@ -1079,18 +1079,14 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
             </select>
             <button
               onClick={handleOpenFunnel}
-              className="nc-btn gap-1.5 text-xs px-2 py-1"
+              className="nc-seg"
               title="Ver no Funil"
             >
               <NavIcon name="funnel" size={14} /> <span className="hidden sm:inline">Funil</span>
             </button>
             </>
             )}
-            <div className={`flex items-center gap-1.5 px-2 py-1 md:px-2.5 md:py-1.5 rounded-full text-xs font-medium border ${
-              mode === 'bot'
-                ? 'bg-[#1E2022] text-gray-200 border-white/[0.06]'
-                : 'bg-[#1E2022] text-gray-200 border-white/[0.06]'
-            }`}>
+            <div className="nc-seg" style={{ cursor: 'default' }}>
               <span className={`w-1.5 h-1.5 rounded-full ${mode === 'bot' ? 'bg-[var(--office-accent)]' : 'bg-gray-400'}`}></span>
               <span className="hidden sm:inline">{mode === 'bot' ? 'Bot Ativo' : 'Modo Humano'}</span>
               <span className="sm:hidden">{mode === 'bot' ? 'Bot' : 'Humano'}</span>
@@ -1099,7 +1095,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
             {mode === 'bot' ? (
               <button
                 onClick={() => setShowPauseMenu(!showPauseMenu)}
-                className="nc-btn gap-1.5 text-xs px-2 py-1"
+                className="nc-seg"
                 title="Pausar Bot"
                 data-testid="pause-bot-btn"
               >
@@ -1108,7 +1104,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
             ) : (
               <button
                 onClick={handleResumeBot}
-                className="nc-btn gap-1.5 text-xs px-2 py-1"
+                className="nc-seg"
                 title="Reativar Bot"
               >
                 <NavIcon name="play" size={14} /> <span className="hidden sm:inline">Reativar</span>
@@ -1138,11 +1134,11 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
         {!isSpam && (
         <div className="relative flex flex-wrap items-center gap-1.5 md:gap-2">
           {/* Desktop: botoes individuais */}
-          <div className="hidden md:flex flex-wrap items-center gap-1.5 md:gap-2">
+          <div className="hidden md:grid nc-seg-group">
           {!selectionMode ? (
             <button
               onClick={() => setSelectionMode(true)}
-              className="nc-btn gap-1.5"
+              className="nc-seg"
               title="Selecionar mensagens"
             >
               <NavIcon name="check" size={14} /> Selecionar
@@ -1154,7 +1150,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
                   setSelectionMode(false);
                   setSelectedMessages(new Set());
                 }}
-                className="nc-btn gap-1.5"
+                className="nc-seg"
                 title="Cancelar seleção"
               >
                 <NavIcon name="x" size={14} /> Cancelar
@@ -1162,7 +1158,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
               {selectedMessages.size > 0 && (
                 <button
                   onClick={deleteSelectedMessages}
-                  className="nc-btn bg-red-500/15 text-red-400 border-red-500/30 hover:bg-red-500/25"
+                  className="nc-seg nc-seg-danger"
                   title="Excluir mensagens selecionadas"
                 >
                   <NavIcon name="trash" size={14} /> Excluir ({selectedMessages.size})
@@ -1173,7 +1169,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
           
           <button
             onClick={() => setActivePanel(activePanel === 'classification' ? '' : 'classification')}
-            className={`nc-btn gap-1.5 ${activePanel === 'classification' ? 'nc-btn-active' : ''}`}
+            className={`nc-seg ${activePanel === 'classification' ? 'nc-seg-on' : ''}`}
             title="Classificação Jurídica"
           >
             <NavIcon name="cases" size={14} /> Classificar
@@ -1181,7 +1177,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
           
           <button
             onClick={() => setActivePanel(activePanel === 'reminders' ? '' : 'reminders')}
-            className={`nc-btn gap-1.5 ${activePanel === 'reminders' ? 'nc-btn-active' : ''}`}
+            className={`nc-seg ${activePanel === 'reminders' ? 'nc-seg-on' : ''}`}
             title="Lembretes"
           >
             <NavIcon name="clock" size={14} /> Lembretes
@@ -1189,7 +1185,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
           
           <button
             onClick={() => setActivePanel(activePanel === 'documents' ? '' : 'documents')}
-            className={`nc-btn gap-1.5 ${activePanel === 'documents' ? 'nc-btn-active' : ''}`}
+            className={`nc-seg ${activePanel === 'documents' ? 'nc-seg-on' : ''}`}
             title="Gerar Documento"
           >
             <NavIcon name="file" size={14} /> Documentos
@@ -1197,7 +1193,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
           
           <button
             onClick={() => setActivePanel(activePanel === 'notes' ? '' : 'notes')}
-            className={`nc-btn gap-1.5 ${activePanel === 'notes' ? 'nc-btn-active' : ''}`}
+            className={`nc-seg ${activePanel === 'notes' ? 'nc-seg-on' : ''}`}
             title="Notas Internas"
           >
             <NavIcon name="note" size={14} /> Notas
@@ -1206,7 +1202,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
           <button
             onClick={toggleConfidential}
             disabled={savingConfidential}
-            className={`nc-btn gap-1.5 ${confidential ? 'nc-btn-active' : ''}`}
+            className={`nc-seg ${confidential ? 'nc-seg-on' : ''}`}
             title={confidential ? 'Conversa sigilosa' : 'Marcar como sigilosa'}
           >
             {confidential ? <NavIcon name='lock' size={14} /> : <NavIcon name='unlock' size={14} />} Sigiloso
@@ -1214,7 +1210,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
 
           <button
             onClick={() => setShowProfile(!showProfile)}
-            className={`nc-btn gap-1.5 ${showProfile ? 'nc-btn-active' : ''}`}
+            className={`nc-seg ${showProfile ? 'nc-seg-on' : ''}`}
             title="Perfil do Cliente"
           >
             <NavIcon name="user" size={14} /> Perfil
@@ -1222,7 +1218,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
 
           <button
             onClick={() => setActivePanel(activePanel === 'signatures' ? '' : 'signatures')}
-            className={`nc-btn gap-1.5 ${activePanel === 'signatures' ? 'nc-btn-active' : ''}`}
+            className={`nc-seg ${activePanel === 'signatures' ? 'nc-seg-on' : ''}`}
             title="Assinatura Eletrônica"
           >
             <NavIcon name="signature" size={14} /> Assinatura
@@ -1634,7 +1630,7 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
               
               <div className="flex items-center justify-between mt-1.5 gap-2">
                 <div className="flex items-center gap-1.5">
-                  <p className="text-xs text-gray-400">
+                  <p className="text-[10px] text-gray-400">
                     {new Date(msg.created_at).toLocaleTimeString('pt-BR')}
                   </p>
                   {msg.direction === 'outbound' && (
@@ -1701,10 +1697,10 @@ export default function ChatWindow({ conversation, onConversationUpdate, onBack 
               </div>
               
               {msg.sender_type === 'bot' && (
-                <p className="text-[10px] font-semibold uppercase tracking-wide mt-1.5 text-gray-400"><NavIcon name="ai_assistant" size={11} className="inline-block mr-1 -mt-0.5" /> Bot</p>
+                <p className="text-[9px] font-semibold uppercase tracking-wide mt-1.5 text-gray-400"><NavIcon name="ai_assistant" size={11} className="inline-block mr-1 -mt-0.5" /> Bot</p>
               )}
               {msg.sender_type === 'human' && (
-                <p className="text-[10px] font-semibold uppercase tracking-wide mt-1.5 text-gray-400"><NavIcon name="user" size={11} className="inline-block mr-1 -mt-0.5" /> Você</p>
+                <p className="text-[9px] font-semibold uppercase tracking-wide mt-1.5 text-gray-400"><NavIcon name="user" size={11} className="inline-block mr-1 -mt-0.5" /> Você</p>
               )}
             </div>
             </div>

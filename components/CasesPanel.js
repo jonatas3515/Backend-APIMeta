@@ -1498,11 +1498,7 @@ export default function CasesPanel({ notice }) {
           {profile?.role !== 'estagiario' && (
           <button
             onClick={() => handleOpenDecisionExtractor({ isGeneral: true })}
-            className={`px-2.5 py-1.5 ${
-              canUseAi
-                ? 'nc-btn-accent hover:brightness-110 border border-transparent'
-                : 'nc-btn-accent hover:brightness-110 border border-amber-500/40'
-            } rounded-md font-semibold text-xs shadow-sm inline-flex items-center gap-1.5 transition`}
+            className={`px-2.5 py-1.5 nc-btn-quiet rounded-md text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition`}
             title={
               hasAiAccess
                 ? 'Extrair prazos, audiências, decisões e honorários usando IA'
@@ -1555,7 +1551,7 @@ export default function CasesPanel({ notice }) {
                   distribution_date: ''
                 });
               }}
-              className="px-2.5 py-1.5 nc-btn-accent hover:brightness-110 font-semibold rounded-md text-xs shadow-sm transition inline-flex items-center gap-1.5"
+              className="px-2.5 py-1.5 nc-btn-quiet rounded-md text-xs font-semibold shadow-sm transition inline-flex items-center gap-1.5"
             >
               <NavIcon name="plus" size={12} /> Novo Caso
             </button>
@@ -1564,11 +1560,11 @@ export default function CasesPanel({ notice }) {
       </div>
 
       {/* Filtros */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 mb-6">
         <select
           value={filters.status}
           onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-          className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+          className="px-2 py-1 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-[11px] focus:outline-none focus:ring-1 focus:ring-yellow-500"
         >
           <option value="">Todos os Status</option>
           <option value="prospect">Prospect</option>
@@ -1585,7 +1581,7 @@ export default function CasesPanel({ notice }) {
         <select
           value={filters.priority}
           onChange={(e) => setFilters({ ...filters, priority: e.target.value })}
-          className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+          className="px-2 py-1 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-[11px] focus:outline-none focus:ring-1 focus:ring-yellow-500"
         >
           <option value="">Todas as Prioridades</option>
           <option value="baixa">Baixa</option>
@@ -1596,7 +1592,7 @@ export default function CasesPanel({ notice }) {
         <select
           value={filters.document_status}
           onChange={(e) => setFilters({ ...filters, document_status: e.target.value })}
-          className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+          className="px-2 py-1 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-[11px] focus:outline-none focus:ring-1 focus:ring-yellow-500"
         >
           <option value="">Todos os Documentos</option>
           <option value="pending">Documentos Pendentes</option>
@@ -1606,7 +1602,7 @@ export default function CasesPanel({ notice }) {
         <select
           value={filters.legal_area}
           onChange={(e) => setSelectedArea(e.target.value)}
-          className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+          className="px-2 py-1 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-[11px] focus:outline-none focus:ring-1 focus:ring-yellow-500"
         >
           <option value="">Todas as áreas</option>
           {LEGAL_AREAS.map((area) => (
@@ -1617,7 +1613,7 @@ export default function CasesPanel({ notice }) {
         <select
           value={filters.court}
           onChange={(e) => setFilters({ ...filters, court: e.target.value })}
-          className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+          className="px-2 py-1 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-[11px] focus:outline-none focus:ring-1 focus:ring-yellow-500"
         >
           <option value="">Todos os Tribunais</option>
           <option value="TRT">TRT</option>
@@ -1631,7 +1627,7 @@ export default function CasesPanel({ notice }) {
         <select
           value={filters.procedural_step}
           onChange={(e) => setFilters({ ...filters, procedural_step: e.target.value })}
-          className="px-3 py-2 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500"
+          className="px-2 py-1 bg-neutral-900 border border-white/[0.10] rounded-lg text-gray-200 text-[11px] focus:outline-none focus:ring-1 focus:ring-yellow-500"
         >
           <option value="">Todas as Fases</option>
           <option value="conciliacao">Conciliação</option>
